@@ -1,0 +1,7 @@
+*.key
+*.pem
+.env
+credenciales/
+
+# Exportaciones de n8n: copias que pueden llevar secretos en claro (ver fuentes/INDICE.md). No se versionan.
+JSON N8N */
