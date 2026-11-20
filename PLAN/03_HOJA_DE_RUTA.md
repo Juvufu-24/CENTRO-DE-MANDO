@@ -1,0 +1,152 @@
+# 03 · Hoja de ruta — Centro de mando
+
+20/11/2026. El orden de construcción, por dependencias. Cada hito termina en algo que Nieto puede
+**comprobar con el móvil**, con su caso de control (qué se vería si no estuviera hecho). Las
+jornadas son estimaciones de las fichas, sin medir.
+
+## Antes de empezar: lo que solo puede hacer Nieto
+
+| Qué | Pregunta | Bloquea |
+|---|---|---|
+| Crear el dominio de DuckDNS | Q-A1 | Hito 1 |
+| Decidir sobre el `python3` colgado del servidor | Q-A5 | Hito 1 (recomendado) y línea L |
+| **Aprobar el cierre del puerto 5678** a internet (regla en `DOCKER-USER`, con copia) | Q-A7, § A20.3 | H0: va antes de crear la clave y el puente |
+| Crear la clave de la API de n8n (sabiendo que puede equivaler a administrador) | Q-N4, § A20.2 | H0 y Hito 1 |
+| Crear la rutina de prueba de Claude y darle su token | — | H0 (H2) |
+| Aprobar los cambios en Cerveza: entradas invocables y bifurcación de `10.` | Q-C1, § A17 | Hitos 2 y 6 |
+| Aprobar la bifurcación en MONEYS | § A17 | Hito 2 (MONEYS) |
+| Crear la integración de Notion de solo lectura y dar la URL de la vista | Q-T2 | Hito 4 |
+| Crear la cuenta de servicio lectora y compartir los dos Sheets | Q-M7 | Hitos 5 y 7 |
+
+## H0 · Comprobaciones previas (≈ 1,5 jornadas)
+
+Deciden piezas de la arquitectura (§ A18). Se hacen con flujos **de prueba nuevos** (`CM · PRUEBA`,
+`CM · PRUEBA-SUB`) y en lectura sobre los de producción.
+
+| # | Comprobación | Resultado que cambia el plan |
+|---|---|---|
+| H0-a | Un flujo publicado ejecuta con Execute Workflow un sub-flujo **sin publicar** | Sí → «la playa» no toca interruptores y los sub-flujos no entran en «todos». No → entran, y la rutina pide encenderlos |
+| H0-b | Qué campos da la API para versión publicada y borrador | Sí los da → aviso de borradores (§ A6.2). No → se compara por `versionId` y fecha, con menos certeza |
+| H0-c | Duraciones reales de importador, 1, 4, 5 y 6 en el historial (lectura) | Sustituye los 40–90 minutos de «la playa» por la cifra medida |
+| H0-d | `activate` y `deactivate` publican y despublican en 2.30.8 | No → el interruptor necesita otro camino (CLI dentro del contenedor: **descartado** por la regla 1 del servidor) y se replantea C-SW |
+| H0-e | El servidor puede enviar un formulario de n8n por POST (9C) | No → acción en el puente (§ A19.8 b) |
+| H0-f | El `errorWorkflow` de las fases de MONEYS salta cuando las lanza el puente | No → el puente avisa él mismo del fallo |
+| H0-g | Si la pantalla de crear clave de n8n 2.30.8 ofrece ámbitos (prueba: `POST /api/v1/workflows` de un flujo vacío con la clave, y borrarlo) | Sin ámbitos → la clave solo la toca `centro-n8n` (§ A20.2), que es el diseño por defecto |
+| H0-h | Que el 5678 ya no responde desde fuera y el Centro sigue llegando por `127.0.0.1` | Si responde → no se crea ni la clave ni el puente |
+| H1 | El contenedor de n8n llega a la IP pública propia | No → Q-A2 (b), con regla de `iptables` |
+| H2 | Rutina de prueba con Drive y Notion, por API, que avisa al terminar; arranque y límites diarios | Sin Drive → la identificación va a la cola del portátil |
+
+**Hecho cuando:** un archivo nuevo del repo, `MEDICIONES.md`, tiene el resultado de cada fila con la
+salida de la orden, y las secciones de `02` que dependían de él están corregidas. *Caso de control:* una fila sin salida pegada no está hecha.
+
+## Hito 1 · Cimientos: ver sin tocar (≈ 18 jornadas)
+
+**Fichas:** C-ARM-ACCESO, C-ARM-VISTAS, C-ARM-PANT, C-ARM-PIE, C-PROC-LISTA, C-REG; piezas § A1, A2,
+A3, A4 (solo la lectura de ejecuciones), A5, A12, A19.2, A19.5, A19.6 (latido; el vigía va en el
+hito 2).
+
+**Qué se ve:** la app abre con la huella y enseña los procesos reales con su estado real, leído de
+la API de n8n. No lanza ni apaga nada.
+
+**Hecho cuando:** desde el Android, la tabla dice «Apagado» o «Programado» para cada flujo del
+registro, igual que la interfaz de n8n. *Caso de control:* despublicar `CM · PRUEBA` en n8n y ver que
+la tabla cambia en menos de 2 minutos; si no cambia, la lectura no es real.
+
+## Hito 2 · Avisos que suenan (≈ 17 jornadas)
+
+**Fichas:** C-AV-PEST, C-AV-REGLAS, C-AV-N8N (familia), C-TG, C-ARM-PWA (instalación y push).
+**Cambios en otros proyectos:** bifurcación en `10.`, en `ERRORES MONEYS` y en el LANZADOR (§ A10),
+con su copia y la aprobación de Nieto. Vigía `CM · VIGÍA`.
+
+**Hecho cuando:** un error real de un flujo de Cerveza o de MONEYS suena en el móvil **con la
+pantalla apagada y la app cerrada**, y Telegram sigue recibiendo lo mismo. *Caso de control:* apagar
+`centro-web` y comprobar que el vigía avisa en el chat no silenciado en menos de 15 minutos.
+
+## Hito 3 · Mandos de n8n (≈ 10 jornadas)
+
+**Fichas:** C-LAN-N8N, C-LAN-MON (fases II y III; la I con el CSV), C-SW-FLUJO, C-SW-TODOS,
+C-PROC-ACC, C-PROC-PROG; piezas § A6.1 a A6.3, A19.12.
+
+**Orden interno:** primero todo contra `CM · PRUEBA`; luego una acción real de Cerveza de bajo riesgo
+(`cerveza.sql`, que es idempotente [INV § 6]); luego el resto.
+
+**Hecho cuando:** desde el móvil se lanza `/sync` y se ve «En curso» → «Confirmado» con el mismo
+aviso que llega a Telegram. *Caso de control:* lanzarlo dos veces seguidas: la segunda debe quedar
+rechazada («ya está en curso»).
+
+## Hito 4 · Transcripciones (≈ 7 jornadas, en paralelo al 3)
+
+**Fichas:** C-TRA-ENVIO, C-TRA-COLA, C-TRA-AVISOS, C-CAB-CER-TRA (la parte de Transcripciones).
+Antes: Q-T4 (¿una base o dos?).
+
+**Hecho cuando:** compartir un vídeo desde YouTube y desde X en el Android abre la pestaña con el link
+puesto, se envía con un toque, y al día siguiente llega «Transcripción lista». *Caso de control:* una
+fila de prueba en `En proceso` con más de 6 horas debe dar el aviso «atascada».
+
+## Hito 5 · Cerveza: protocolo y cabecera (≈ 4 jornadas)
+
+**Fichas:** C-CER-PROT, C-CAB-CER-TRA (Cerveza).
+
+**Hecho cuando:** la pestaña enseña los códigos en `pendiente_revision` y `pdt_identificación` del
+Sheet real y su número coincide con un filtro hecho a mano en el Sheet. *Caso de control:* cambiar el
+`ESTADO` de una fila de prueba y ver «nuevo» en menos de 10 minutos.
+
+## Hito 6 · Claude: comandos y consultas (≈ 12 jornadas)
+
+**Fichas:** C-CMD (familia), C-CMD-IDENT, C-CMD-MARCAS, C-CMD-ARMON, C-CMD-FORMATO, C-CMD-FOTO,
+C-CON-CANAL, C-CON-SPLIT (solo el contrato y la guía de alta: las skills son de MONEYS); piezas
+§ A7, A19.3, A19.8, A19.9.
+
+**Hecho cuando:** (a) con el portátil apagado, el botón de marcas dice «en cola»; al encenderlo, corre
+y avisa. (b) La identificación corre en la nube sobre una carpeta **de prueba** y deja su
+`_listado.txt`. (c) Una consulta de prueba vuelve a la pantalla y el `grep` de § A7.4 no la encuentra
+en el servidor. *Caso de control de (c):* repetir el `grep` con un texto que sí se registró (el id de
+la consulta): debe aparecer, para demostrar que el `grep` busca bien.
+
+## Hito 7 · Rutinas y «la playa» (≈ 4 jornadas): escenario de aceptación
+
+**Fichas:** C-RUT, C-RUT-PLAYA, C-RUT-PLAYA-FALLOS. Necesita los hitos 3 y 6, y Q-C1.
+
+**Hecho cuando:** con Nieto delante, el hermano sube **3 fotos** a su carpeta y Nieto, desde el
+móvil y lejos del ordenador, las publica con un toque y la huella. Se anota la duración real de cada
+paso. *Caso de control:* repetirlo con RAMA LOTE apagado y comprobar que la comprobación previa lo
+detecta (o que H0-a lo hace innecesario).
+
+## Hito 8 · MONEYS: guía, bloqueos, revisiones y cifras (≈ 9 jornadas)
+
+**Fichas:** C-MON-GUIA, C-MON-BLOQ-DESBLOQ, C-REV, C-CAB-MON; pieza § A11, A19.7. Antes: Q-M3
+(¿duplicado de octubre?), Q-M7, Q-M9.
+
+**Hecho cuando:** la guía dice, con los datos de ese día, lo que diría Nieto mirando Splitwise y el
+Sheet. **Caso de control fijo: octubre** debe salir «consolidación pendiente de revisión; próximo
+paso: fase III» (si aún no se ha hecho la III) y la fase III debe estar **bloqueada** hasta cerrar la
+revisión.
+
+**Las cifras de MONEYS** (C-CAB-MON) esperan a Q-M8 y Q-M11, que son trabajo de MONEYS.
+
+## Línea L · Independencia del portátil (no bloqueante, al final)
+
+§ A7.5. **Primer paso, medir:** Whisper `small` y `medium` en `int8` sobre un audio de 10 minutos en
+el Oracle, con las demás apps en marcha. **Criterio:** `medium` en ≤ 2× la duración del audio →
+viable. Después, Claude Code en ARM64 con `setup-token`: 10 ejecuciones sin colgarse, < 60 s cada una.
+Cada pieza que pase la prueba se mueve con su propia ficha; la que no, se queda en el portátil.
+
+## Grafo de dependencias
+
+```
+Nieto (Q-A1, Q-A5, Q-N4) ─► H0 ─► Hito 1 ─┬─► Hito 2 ─┬─► Hito 3 ─┬─► Hito 7 (la playa)
+                                          │           │           │
+                                          │           ├─► Hito 4  │
+                                          │           │           │
+                                          │           └─► Hito 6 ─┘
+                                          ├─► Hito 5
+                                          └─► Hito 8 (necesita Hito 2 para los avisos de las fases)
+                                                              └─► Línea L, al final
+```
+
+## Total
+
+**≈ 80 a 90 jornadas** de construcción (suma de las fichas, unas 80, más los cimientos comunes que no
+tienen ficha propia), más el trabajo de Cerveza y MONEYS de § A17. **Gasto recurrente nuevo: cero
+euros.** El servidor es el mismo, Web Push es gratuito, y Claude va a cargo de la suscripción (P2). La
+única API de pago en juego ya existía (Q-C6).
