@@ -60,7 +60,9 @@ lo que recomiendo y qué cambia según tu respuesta. El plan sigue con lo que no
 
 ## Acceso y servidor
 
-### Q-A2 · ¿Cómo llegan los avisos de n8n al Centro?
+### Q-A2 · ¿Cómo llegan los avisos de n8n al Centro? — **resuelta por medición (M-05)**
+- **21/11/2026:** el contenedor de n8n llega al dominio público propio (200). Vale la opción (a), sin
+  tocar el cortafuegos. Se deja el texto original debajo como registro.
 - **Opciones.** (a) Por el dominio público, con HTTPS y token: no toca el cortafuegos, pero necesita
   que el contenedor llegue a la IP pública propia (hito H1). (b) Por el puente de Docker
   (`172.18.0.1:8020`), como la web de la colección: exige una regla de `iptables` con `-I`.
@@ -218,11 +220,15 @@ lo que recomiendo y qué cambia según tu respuesta. El plan sigue con lo que no
 
 ## Transcripciones
 
-### Q-T1 · ¿Está desplegada la v2 de la cola (con «Forzar Whisper»)?
+### Q-T1 · ¿Está desplegada la v2 de la cola (con «Forzar Whisper»)? — **casi resuelta (M-09)**
+- **21/11/2026:** el formulario del servidor, la base de Notion y `worker.py` ya la tienen. Falta ver
+  en H0 que el flujo publicado la pasa a Notion. La pestaña «Enviar» lleva la casilla.
 - **Duda.** Hay tres versiones del flujo, y la v2 añade un campo `forzar_whisper` [INV § TRANS].
 - **Qué cambia.** Si está desplegada, la pestaña de envío tiene esa casilla.
 
 ### Q-T2 · La vista de `Pendiente` en Notion y una integración de lectura
+- **21/11/2026 (M-08):** la base solo tiene la vista por defecto; **no existe una vista de
+  `Pendiente`**. Hay que crearla (un filtro por `Estado`) para el acceso directo.
 - **Qué hace falta.** La URL de la vista de `Pendiente` (para el acceso directo) y una integración
   interna de Notion **solo de lectura**, con acceso únicamente a la «Cola de tareas». Solo tú puedes
   crearla.
@@ -254,7 +260,9 @@ lo que recomiendo y qué cambia según tu respuesta. El plan sigue con lo que no
 - **Recomiendo** llevar «Último cierre» a una celda del Sheet y a una clave del contrato (trabajo de
   MONEYS), y quitar «Sin conciliar» de v1. Se decide junto con Q-M8.
 
-### Q-T4 · ¿El webhook de la cola y el `worker.py` usan la misma base de Notion?
+### Q-T4 · ¿El webhook de la cola y el `worker.py` usan la misma base de Notion? — **cerrada (M-07)**
+- **21/11/2026: sí, es la misma.** El flujo escribe en la base y el worker lee su fuente de datos. No
+  hace falta que contestes nada.
 - **Duda.** Según el inventario, el flujo vivo escribe en una base y el original importado a mano en
   otra, la que el `worker.py` llama `QUEUE_DATA_SOURCE_ID`. Puede ser lo mismo con dos ids (la API
   nueva de Notion distingue la base de su fuente de datos) o dos colas distintas.
@@ -305,3 +313,19 @@ lo que recomiendo y qué cambia según tu respuesta. El plan sigue con lo que no
   límite.
 - **Recomiendo (a)** para las tareas programadas (marcas, armonización, formato) y (b) para las skills
   sueltas.
+
+---
+
+## Nuevas, salidas de las mediciones del 21/11/2026 (`MEDICIONES.md`)
+
+### Q-C10 · ¿Es privado el repositorio de Cerveza en GitHub?
+- **Duda.** Tiene un remoto en GitHub (M-11), y en él está el `X-Auth-Token` literal de `0.3`. Desde el
+  portátil no he podido ver si es público o privado.
+- **Qué hace falta.** Que lo mires en GitHub. Si es público, el token debe rotarse cuanto antes, con o
+  sin Centro de mando.
+
+### Q-C11 · La puerta 1 de armonización no encontraría su prompt
+- **Duda.** La tarea trabaja en `Desktop\CLAUDE CODE\CERVEZAS CODE`, que no tiene los prompts de
+  armonización; están en `CERVEZA\CERVEZAS CODE\5. PROMPTS\` (M-12).
+- **Recomiendo** apuntarla a la carpeta buena cuando pase a rutina o a la cola del portátil
+  (C-CMD-ARMON). Es trabajo de Cerveza; hoy la tarea está desactivada y no hace daño.

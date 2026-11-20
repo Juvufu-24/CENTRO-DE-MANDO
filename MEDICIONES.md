@@ -1,0 +1,42 @@
+# MEDICIONES — Centro de mando
+
+Lo que se ha comprobado de verdad, con su orden o su fuente, para sustituir hipótesis del plan. Es el
+archivo que pide `PLAN/03_HOJA_DE_RUTA.md` para los resultados de H0, H1 y H2. Solo lectura: nada de
+lo de aquí cambió ningún sistema.
+
+## 21/11/2026 (noche) — antes de la revisión de Nieto
+
+Hecho sin clave de n8n ni permisos nuevos: lecturas locales, el conector de Notion y órdenes de
+consulta en el servidor por `conectar.sh`. **H0 sigue pendiente**: necesita la clave de la API de n8n y
+el cierre del 5678.
+
+| # | Qué se comprobó | Resultado | Fuente | Qué cambia en el plan |
+|---|---|---|---|---|
+| M-01 | ¿`ubuntu` tiene `sudo` sin contraseña y acceso a Docker? (S-01) | **Sí a las dos.** Está en los grupos `sudo` y `docker`, y `sudo -n true` funciona sin contraseña | `id ubuntu`, `sudo -n true` | S-01 deja de ser hipótesis: el usuario propio `centro` (§ A20.1) es **obligatorio**, no una mejora |
+| M-02 | ¿Cerraría el 5678 borrar la regla de `INPUT`? (S-03) | **No.** Docker lo publica con `DNAT` en `nat/DOCKER` (`! -i <puente> --dport 5678 → 172.18.0.2:5678`), y el tráfico pasa por `FORWARD → DOCKER-USER → DOCKER-FORWARD`, no por `INPUT`. `DOCKER-USER` está vacía | `iptables -t nat -S DOCKER`, `iptables -S FORWARD`, `iptables -S DOCKER-USER` | S-03 confirmado. La regla de `INPUT` para el 5678 no sirve de nada hoy. El cierre va en `DOCKER-USER` (§ A20.3) |
+| M-03 | ¿Hay IPv6 pública por la que también se viera el 5678? | **No.** Ninguna dirección IPv6 global; solo IPv4 (`enp0s6`) | `ip -6 addr show scope global` | El cierre solo necesita la regla de IPv4 |
+| M-04 | El puerto en el `docker-compose.yml` de n8n | `"5678:5678"` (todas las interfaces) | `grep` de la línea `ports` (no se leyó el resto del archivo) | La alternativa de publicar solo en `127.0.0.1` exige recrear el contenedor: sigue descartada (§ A20.3) |
+| M-05 | **H1:** ¿el contenedor de n8n llega a la IP pública propia? | **Sí.** Desde dentro del contenedor, `https://moneys-juvufu.duckdns.org/salud` → **200**. Y `http://172.18.0.1:8000/salud` → 200 | `docker exec n8n_n8n_1 node -e "fetch(...)"` (solo `GET` a una sonda pública) | **Q-A2 se resuelve por (a):** los eventos y la verificación del puente van por el dominio público del Centro, sin tocar el cortafuegos |
+| M-06 | Red del contenedor de n8n | `n8n_default`, IP `172.18.0.2`, pasarela `172.18.0.1` | `docker inspect` | Cuadra con el `DNAT` de M-02 |
+| M-07 | **Q-T4:** ¿el webhook de la cola y `worker.py` usan la misma base de Notion? | **Sí, es la misma.** El flujo publicado escribe en la base «Cola de tareas», y `worker.py` lee su **fuente de datos**, que es la única de esa base. La API nueva de Notion les da ids distintos; la exportación antigua usaba el id de la fuente de datos | Comparación de ids sin imprimirlos en ningún documento + `notion-fetch` de la base | Q-T4 cerrada: no hay dos colas. Riesgo R-15 descartado |
+| M-08 | Propiedades de la cola de Notion | `Título`, `Entrada`, `Estado` (Pendiente, En proceso, Pendiente de formato, Hecho, Fallido, Rechazado), `Motivo del fallo`, `Resultado` (URL a la página generada), `Lectura generada` (relación con «Lecturas pendientes»), `Origen`, `Tipo`, `Forzar Whisper`, fechas de entrada, inicio y proceso | `notion-fetch` de la base | Cierra los datos de C-TRA-AVISOS y C-TRA-COLA: motivo y enlace existen. **La base solo tiene la vista por defecto: no hay una vista de `Pendiente`**, así que el acceso directo (C-TRA-COLA) necesita que Nieto la cree, o un enlace filtrado (Q-T2) |
+| M-09 | **Q-T1:** ¿está desplegada la casilla «Forzar Whisper»? | **El formulario del servidor sí la tiene** (`/var/www/entrada/entrada.html`, del 01/08, 4 apariciones de `forzar_whisper`), la base de Notion tiene la propiedad y `worker.py` la lee. Que el flujo publicado la pase a Notion es **muy probable**, pero no está comprobado: la exportación del flujo es del 27/07 | `grep` en el servidor, `notion-fetch`, `worker.py` | La pestaña «Enviar» lleva la casilla. Se confirma en H0 leyendo el flujo publicado |
+| M-10 | Campos que envía el formulario | `entrada` (el link o la ruta) y `forzar_whisper`, por `POST` JSON a `/webhook/cola-transcripcion`, sin cabecera de autenticación | `entrada.html` local | C-TRA-ENVIO reenvía exactamente esos dos campos. El webhook **no pide autenticación**: cualquiera que conozca la URL puede encolar (ya pasa hoy) |
+| M-11 | ¿Está el repositorio de Cerveza en GitHub? (F-14) | **Sí**: tiene un remoto `origin` en GitHub. No se pudo comprobar si es público o privado (no hay `gh` en el portátil) | `git remote -v` | Es el repositorio donde está el `X-Auth-Token` literal. Sigue la decisión de § A20.12: **ninguna rutina recibe acceso a él** hasta que se rote el token. **Nieto debería comprobar si es privado** |
+| M-12 | La carpeta de trabajo de la puerta 1 de armonización | La tarea programada trabaja en `Desktop\CLAUDE CODE\CERVEZAS CODE`, que **solo tiene un prompt antiguo** de octubre. Los prompts de armonización están en `CERVEZA\CERVEZAS CODE\5. PROMPTS\` | `ls` de las dos carpetas | **La puerta 1, tal como está programada, no encontraría su prompt.** Hallazgo para Cerveza; C-CMD-ARMON debe apuntar a la carpeta buena |
+| M-13 | `/api/stats` y `/salud` de la web de la colección | Existen. `/api/stats` **pide sesión** (`@login_required`) y da `total_items`, `total_marcas`, `total_familias`, `total_origenes`, `por_tipo` y `ultima_alta`. **`/salud` no pide sesión** y da `{"ok", "items"}` | `4. COMPONENTES/WEB/app.py` y `db.py` | La cifra «Piezas» de C-CAB-CER se puede leer de `/salud` por `127.0.0.1:8000` sin credenciales. Las demás (`ultima_alta` para «Último lote») necesitan un acceso de máquina a `/api/stats`: trabajo de Cerveza |
+| M-14 | Cuántos días guarda n8n las ejecuciones | El contenedor no tiene variables `EXECUTIONS_*`: rige el valor por defecto, **borrado activado a las 336 h (14 días)** o a las 10.000 ejecuciones | `docker inspect` (solo nombres de variables) + [docs.n8n.io, Execution data](https://docs.n8n.io/hosting/scaling/execution-data/) | **Las ejecuciones de octubre ya no existen.** El detector `n8n.ejecucion_ok` de la guía no puede ver nada de más de 14 días: confirma que hace falta `cualquiera_de` (§ A19.7). H0 (c) solo medirá duraciones de los últimos 14 días |
+| M-15 | Qué impide a RAMA LOTE procesar dos veces | `_log.csv` en PDT LISTAR (`listado` / `escrito_sheet`): nunca reprocesa una foto con estado, y si una foto de un ítem ya está, salta el ítem entero. Además mueve cada foto a ITEMS LISTADOS tras escribirla. Un `_listado.txt` que cite fotos borradas hace fallar la ejecución (`FOTO_NO_ENCONTRADA_EN_DRIVE`) | `CERVEZAS CODE\CLAUDE.md`, «Log de control en Drive» | La carrera de la rutina (§ A19.11) no duplica piezas, pero sí puede **parar** RAMA LOTE si el listado está desfasado. C-RUT-PLAYA-FALLOS ya lo trata como fallo con reintento |
+| M-16 | ¿Sigue el `python3` colgado? | **Sí**: 37 días, 99,8 % de una CPU y 3,9 GB | `ps -p 1047593` | Q-A5 sigue abierta |
+
+### Lo que queda para H0 (necesita a Nieto)
+
+Por orden: el cierre del 5678 (Q-A7), la clave de la API de n8n (Q-N4), los dos flujos de prueba y
+las comprobaciones H0-a a H0-h. H2 (rutinas de Claude) necesita que Nieto cree la rutina de prueba.
+
+### Para la revisión de Nieto
+
+Las preguntas abiertas están también en una hoja para contestar de un toque, con la recomendación
+marcada: https://claude.ai/artifact/4yfe9rHTMJ3fMu552viPXX (privada). Las respuestas se guardan en la
+base del artifact, en la colección `respuestas`, y desde ahí se aplican a `PLAN/PREGUNTAS.md`, al
+plan y a los documentos de cada proyecto.

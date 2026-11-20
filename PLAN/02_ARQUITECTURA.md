@@ -687,7 +687,7 @@ con flujos de prueba nuevos, nunca ejecutando uno de producción.
 | Hito | Qué se comprueba | Qué cambia según el resultado |
 |---|---|---|
 | H0 · n8n | (a) Si un flujo publicado ejecuta con Execute Workflow un sub-flujo **sin publicar** (con dos flujos de prueba). (b) Qué campos da la API para «versión publicada» frente a «borrador». (c) Duraciones reales de 3, 4, 5 y 6 en el historial de ejecuciones (lectura). (d) Que `activate` y `deactivate` publican y despublican en 2.30.8 | (a) decide si «todos» incluye sub-flujos y si «la playa» necesita interruptores. (b) decide el aviso de borradores (§ A6.2). (c) da los tiempos de § A15 |
-| H1 · red | Que el contenedor de n8n llega a `https://mando-juvufu.duckdns.org` (salida a la IP pública propia) | Si no llega, la entrada de eventos usa el puente de Docker (**Q-A2**) |
+| H1 · red | Que el contenedor de n8n llega a `https://mando-juvufu.duckdns.org` (salida a la IP pública propia) | **Hecho el 21/11/2026 (M-05): llega** (200 a otro dominio propio). La entrada de eventos va por el dominio público |
 | H2 · rutinas | Una rutina de prueba con los conectores de Drive y Notion, disparada por API, que avisa al Centro al terminar: si funciona, cuánto tarda en arrancar y cuántas ejecuciones por día admite el plan | Si no hay conector de Drive en las rutinas, la identificación de PDT LISTAR va a la cola del portátil |
 
 ## A19. Piezas añadidas durante las fichas (fase 3)
