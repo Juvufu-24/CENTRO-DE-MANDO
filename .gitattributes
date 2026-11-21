@@ -1,0 +1,2 @@
+# Los scripts que corren en bash (y en el servidor) siempre con finales de linea de Unix.
+*.sh text eol=lf
