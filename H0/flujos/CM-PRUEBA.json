@@ -1,0 +1,99 @@
+{
+  "name": "CM · PRUEBA",
+  "nodes": [
+    {
+      "id": "2b77def9-0122-4546-b5e7-90e82ed0d18f",
+      "name": "Webhook - Prueba",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "2b77def9-0122-4546-b5e7-90e82ed0d18f",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cm-prueba-81aa815a771c",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "a4cb4428-441d-45aa-a003-2f5639ff7652",
+      "name": "Llamar a CM · PRUEBA-SUB",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [480, 300],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_ID_DE_CM_PRUEBA_SUB",
+          "mode": "list",
+          "cachedResultName": "CM · PRUEBA-SUB"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "48a55799-e6c1-42b4-bd7c-0b49c7b75db1",
+      "name": "Responder - sub-flujo bien",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [740, 220],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { padre: 'ok', sub: $json } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "67724b33-ca6a-4462-b17c-739effb4e77c",
+      "name": "Responder - sub-flujo falló",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [740, 400],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { padre: 'ok', sub: 'error', detalle: $json.error ? $json.error.message || $json.error : $json } }}",
+        "options": {
+          "responseCode": 500
+        }
+      }
+    },
+    {
+      "id": "2a767df0-20b1-4e8d-a50b-bf21404b5a9f",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 40],
+      "parameters": {
+        "content": "## CM · PRUEBA (hito H0 del Centro de mando)\nFlujo de prueba, sin datos reales. Se publica solo durante H0 y se borra al terminar.\n**Tras importar:** en «Llamar a CM · PRUEBA-SUB», elige CM · PRUEBA-SUB en la lista. NO publiques el sub-flujo: la prueba H0-a es justo ver si se puede llamar sin publicar.",
+        "height": 200,
+        "width": 520
+      }
+    }
+  ],
+  "connections": {
+    "Webhook - Prueba": {
+      "main": [[{ "node": "Llamar a CM · PRUEBA-SUB", "type": "main", "index": 0 }]]
+    },
+    "Llamar a CM · PRUEBA-SUB": {
+      "main": [
+        [{ "node": "Responder - sub-flujo bien", "type": "main", "index": 0 }],
+        [{ "node": "Responder - sub-flujo falló", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "meta": { "instanceId": "manual-import" }
+}

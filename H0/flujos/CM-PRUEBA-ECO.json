@@ -1,0 +1,57 @@
+{
+  "name": "CM · PRUEBA-ECO",
+  "nodes": [
+    {
+      "id": "b6e3f1d8-4a27-4c95-8e0f-13c7a2d9e5b4",
+      "name": "Recibir aviso de la rutina",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "b6e3f1d8-4a27-4c95-8e0f-13c7a2d9e5b4",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cm-prueba-eco-542b661c479c",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "e8a14c3f-7d52-4b16-a9c0-5f2e6b8d1a73",
+      "name": "Anotar",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [480, 300],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            { "id": "1", "name": "lanzamiento_id", "value": "={{ $json.body.lanzamiento_id }}", "type": "string" },
+            { "id": "2", "name": "recibido", "value": "={{ $now.toISO() }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4c9f2e7a-b158-4d36-8e2b-a07d3f61c948",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 60],
+      "parameters": {
+        "content": "## CM · PRUEBA-ECO (H2)\nRecibe el aviso final de la **rutina de prueba de Claude** (hace de Centro de mando mientras no existe). El script mide cuánto tarda en llegar. Se publica solo durante H2.",
+        "height": 160,
+        "width": 480
+      }
+    }
+  ],
+  "connections": {
+    "Recibir aviso de la rutina": {
+      "main": [[{ "node": "Anotar", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "meta": { "instanceId": "manual-import" }
+}

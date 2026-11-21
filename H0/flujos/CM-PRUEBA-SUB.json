@@ -1,0 +1,91 @@
+{
+  "name": "CM · PRUEBA-SUB",
+  "nodes": [
+    {
+      "id": "c7a9d40f-54cb-4c1c-ab34-447967cbb10c",
+      "name": "Al ser llamado",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "46ccf7c2-fc64-4338-8491-b7e4f353e6dd",
+      "name": "¿Pide fallar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [460, 300],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "typeValidation": "loose" },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.body ? $json.body.falla : $json.falla }}",
+              "rightValue": "si",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8cea94fc-70a0-4573-8f3b-66ca7ad1a609",
+      "name": "Fallar a propósito",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [700, 200],
+      "parameters": {
+        "errorMessage": "Fallo provocado por la prueba H0-f del Centro de mando"
+      }
+    },
+    {
+      "id": "79b069ac-0fbe-4e45-89d7-aace9ec2d6a9",
+      "name": "Eco",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [700, 400],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            { "id": "1", "name": "eco", "value": "sub-ok", "type": "string" },
+            { "id": "2", "name": "hora", "value": "={{ $now.toISO() }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "65e0e6f5-7754-4098-b9d4-9f437ea1818b",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 40],
+      "parameters": {
+        "content": "## CM · PRUEBA-SUB (H0)\n**No lo publiques.** Tras importar, en ⚙ Configuración → Error workflow, elige **CM · PRUEBA-ERR** (prueba H0-f).\nResponde «sub-ok»; si recibe `falla = si`, falla a propósito.",
+        "height": 180,
+        "width": 500
+      }
+    }
+  ],
+  "connections": {
+    "Al ser llamado": {
+      "main": [[{ "node": "¿Pide fallar?", "type": "main", "index": 0 }]]
+    },
+    "¿Pide fallar?": {
+      "main": [
+        [{ "node": "Fallar a propósito", "type": "main", "index": 0 }],
+        [{ "node": "Eco", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "meta": { "instanceId": "manual-import" }
+}

@@ -28,6 +28,11 @@ el cierre del 5678.
 | M-14 | Cuántos días guarda n8n las ejecuciones | El contenedor no tiene variables `EXECUTIONS_*`: rige el valor por defecto, **borrado activado a las 336 h (14 días)** o a las 10.000 ejecuciones | `docker inspect` (solo nombres de variables) + [docs.n8n.io, Execution data](https://docs.n8n.io/hosting/scaling/execution-data/) | **Las ejecuciones de octubre ya no existen.** El detector `n8n.ejecucion_ok` de la guía no puede ver nada de más de 14 días: confirma que hace falta `cualquiera_de` (§ A19.7). H0 (c) solo medirá duraciones de los últimos 14 días |
 | M-15 | Qué impide a RAMA LOTE procesar dos veces | `_log.csv` en PDT LISTAR (`listado` / `escrito_sheet`): nunca reprocesa una foto con estado, y si una foto de un ítem ya está, salta el ítem entero. Además mueve cada foto a ITEMS LISTADOS tras escribirla. Un `_listado.txt` que cite fotos borradas hace fallar la ejecución (`FOTO_NO_ENCONTRADA_EN_DRIVE`) | `CERVEZAS CODE\CLAUDE.md`, «Log de control en Drive» | La carrera de la rutina (§ A19.11) no duplica piezas, pero sí puede **parar** RAMA LOTE si el listado está desfasado. C-RUT-PLAYA-FALLOS ya lo trata como fallo con reintento |
 | M-16 | ¿Sigue el `python3` colgado? | **Sí**: 37 días, 99,8 % de una CPU y 3,9 GB | `ps -p 1047593` | Q-A5 sigue abierta |
+| M-17 | **F-02:** ¿tiene la API un endpoint para ejecutar un flujo? | **No.** La especificación de la instancia (`/api/v1/openapi.yml`, legible sin clave) solo tiene `executions/{id}/retry` y `executions/{id}/stop`, nunca «ejecutar» un flujo | `curl` a la especificación desde el servidor | Confirmado: el puente `CM · PUENTE` es necesario (§ A6.1) |
+| M-18 | **H0-d:** ¿`activate` publica? | **Sí.** Su resumen es «Publish a workflow. In n8n v1, this action was termed activating a workflow», y admite un `versionId` opcional: «If not provided, the latest version is used» | Especificación de la instancia | Confirmado el riesgo R-04 **y su remedio**: el Centro debe encender pasando el `versionId` publicado, para no subir borradores. Existe además `GET /workflows/{id}/{versionId}` para leer versiones |
+| M-19 | ¿Se puede «Detener» una ejecución de n8n? (C-PROC-STOP) | **Sí:** `POST /executions/{id}/stop` y `POST /executions/stop` | Especificación de la instancia | «Detener» puede entrar en v1 para n8n (sigue sin existir para Claude) |
+| M-20 | ¿Se pueden leer las tablas de datos de n8n por la API? | **Sí:** `/data-tables/{id}/rows` | Especificación de la instancia | La tabla `Fase II_Procesados` de MONEYS podría ser un detector de la fase II para la guía (§ A11), en solo lectura |
+| M-21 | La regla para cerrar el 5678 | `iptables -C DOCKER-USER -i enp0s6 -p tcp -m conntrack --ctorigdstport 5678 --ctdir ORIGINAL -j DROP` → «Bad rule»: **sintaxis válida y todavía no aplicada** | `iptables -C` (solo comprueba) | La orden de `GUIA_TAREAS_NIETO.md` está verificada |
 
 ### Lo que queda para H0 (necesita a Nieto)
 
@@ -40,3 +45,9 @@ Las preguntas abiertas están también en una hoja para contestar de un toque, c
 marcada: https://claude.ai/artifact/4yfe9rHTMJ3fMu552viPXX (privada). Las respuestas se guardan en la
 base del artifact, en la colección `respuestas`, y desde ahí se aplican a `PLAN/PREGUNTAS.md`, al
 plan y a los documentos de cada proyecto.
+
+Lo que solo puede hacer Nieto para empezar (dominio, cierre del 5678, clave de n8n, flujos de prueba,
+rutina de prueba…) está paso a paso en `GUIA_TAREAS_NIETO.md`, y como lista de seguimiento con
+casillas en https://claude.ai/artifact/ENDp4V9KGa4Kf4vRRJBxRL (privada; colección `tareas`). El kit de
+H0 está en `H0/`: los cinco flujos de prueba validados y `h0.sh`, que guarda sus resultados en
+`H0/resultados/`.

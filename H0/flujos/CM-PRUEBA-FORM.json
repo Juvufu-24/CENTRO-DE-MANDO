@@ -1,0 +1,64 @@
+{
+  "name": "CM · PRUEBA-FORM",
+  "nodes": [
+    {
+      "id": "03b8224a-b768-4e03-9137-c59f642d5ca8",
+      "name": "Formulario de prueba",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [240, 300],
+      "webhookId": "03b8224a-b768-4e03-9137-c59f642d5ca8",
+      "parameters": {
+        "formTitle": "CM · prueba de formulario",
+        "formDescription": "Prueba H0-e del Centro de mando. No es la de cambiar fotos: no guarda nada.",
+        "formFields": {
+          "values": [
+            { "fieldLabel": "codigo", "requiredField": true },
+            { "fieldLabel": "foto", "fieldType": "file", "multipleFiles": false, "requiredField": true }
+          ]
+        },
+        "options": {
+          "path": "cm-prueba-form-d9a6b8ecd688"
+        }
+      }
+    },
+    {
+      "id": "5f0c1e2a-8b3d-4c7e-9a61-2d4f8e0b7c19",
+      "name": "Qué ha llegado",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [480, 300],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            { "id": "1", "name": "codigo", "value": "={{ $json.codigo }}", "type": "string" },
+            { "id": "2", "name": "trae_archivo", "value": "={{ Object.keys($binary || {}).length > 0 }}", "type": "boolean" }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9d2b7a44-1c6e-4f08-b3a5-7e81c0d95f26",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 60],
+      "parameters": {
+        "content": "## CM · PRUEBA-FORM (H0-e)\n¿Puede el servidor enviar un formulario de n8n por POST, como hará el Centro con 9C? Se publica solo durante la prueba. **Tras importar**, copia la URL de producción del formulario (doble clic en el nodo) para el script.",
+        "height": 180,
+        "width": 500
+      }
+    }
+  ],
+  "connections": {
+    "Formulario de prueba": {
+      "main": [[{ "node": "Qué ha llegado", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "meta": { "instanceId": "manual-import" }
+}

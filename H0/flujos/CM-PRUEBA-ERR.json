@@ -1,0 +1,51 @@
+{
+  "name": "CM · PRUEBA-ERR",
+  "nodes": [
+    {
+      "id": "168ed7b2-fd5f-4511-8ee3-9993b6ef21e4",
+      "name": "Al fallar un flujo de prueba",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "parameters": {}
+    },
+    {
+      "id": "d03f7c43-8fbf-4451-a007-c656fdde5213",
+      "name": "Anotar el fallo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [480, 300],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            { "id": "1", "name": "flujo", "value": "={{ $json.workflow.name }}", "type": "string" },
+            { "id": "2", "name": "visto", "value": "={{ $now.toISO() }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "fba4c801-6716-43c0-92de-7c6d5fbc1b61",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 60],
+      "parameters": {
+        "content": "## CM · PRUEBA-ERR (H0-f)\nReceptor de errores **solo de los flujos de prueba**. No avisa a nadie: la prueba mira si aparece una ejecución suya. No lo publiques (la documentación dice que no hace falta: eso también se comprueba).",
+        "height": 170,
+        "width": 480
+      }
+    }
+  ],
+  "connections": {
+    "Al fallar un flujo de prueba": {
+      "main": [[{ "node": "Anotar el fallo", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "meta": { "instanceId": "manual-import" }
+}
