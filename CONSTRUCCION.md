@@ -25,7 +25,9 @@ hay que pararlos a mano.
 
 | 5f | Lanzar (y acuse del puente en 60 s en el vigilante): `POST /api/procesos/<id>/lanzar` y `GET /api/lanzamientos/<id>/verificar` contra un puente simulado | `app/centro/lanzar.py` | A6.1, A20.4, A20.14, C-LAN-N8N | Sin huella no sale nada; parámetros cerrados (lista, rango, sin texto ni de más); el permiso de EDU no lanza JORGE; no se lanza lo que está en curso; con el token del puente y un `lanzamiento_id` inventado, «no válido»; verificación de un solo uso, para esa acción y esos parámetros, y caduca a los 2 min |
 
-Suite: **96 tests en verde** al cerrar.
+| 5g | Retención de 90 días y copia diaria de la base (14 días) | `app/centro/mantenimiento.py` | A4, A20.12 | Poda sin perder el último evento de cada proceso; una copia por día con la API de backup de SQLite, 14 guardadas y legibles |
+
+Suite: **98 tests en verde** al cerrar.
 
 ## A medias
 
@@ -43,7 +45,8 @@ Suite: **96 tests en verde** al cerrar.
   (§ A5.5) sí está: lo que el puente no verifica en ese tiempo queda en Error. El puente real (`CM · PUENTE`) no existe: hay que crearlo en
   n8n, con su credencial, cuando Nieto apruebe tocar n8n. El caso de control «un `POST` desde fuera no
   ejecuta ningún destino» solo se puede cerrar con el puente real.
-- **Lectura de n8n:** sin retención de 90 días ni copia diaria de la base (§ A20.12).
+- **Mantenimiento:** falta la copia semanal fuera de la VM (§ A20.12) y no borrar los avisos sin resolver
+  (no hay avisos todavía).
 
 ## Desviaciones del plan y su motivo
 

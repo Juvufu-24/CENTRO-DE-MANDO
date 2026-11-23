@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 import time
 
-from . import db, registro as reg, salud, vigilante
+from . import db, mantenimiento, registro as reg, salud, vigilante
 from .config import Config
 
 log = logging.getLogger("centro-tareas")
@@ -45,7 +45,18 @@ def main() -> None:
     sondas = salud.cargar_config(config.salud)
     log.info("arranca con %d procesos y %d sondas", len(registro), len(sondas))
     while True:
-        r = ciclo(config, registro, db.ahora(), n8n, sondas)
+        ahora = db.ahora()
+        r = ciclo(config, registro, ahora, n8n, sondas)
+        try:
+            c = db.conectar(config.db)
+            try:
+                mantenimiento.podar(c, ahora)
+            finally:
+                c.close()
+            if config.copias:
+                mantenimiento.copiar(config.db, config.copias, ahora)
+        except Exception as ex:
+            log.warning("mantenimiento: %s", type(ex).__name__)
         if r["sin_senal"]:
             log.info("sin señal: %s", ", ".join(r["sin_senal"]))
         time.sleep(config.vigilante_cada_s)

@@ -18,6 +18,8 @@ class Config:
     n8n_servicio_url: str = field(default_factory=lambda: os.environ.get("CENTRO_N8N_URL", "http://127.0.0.1:8021"))
     # Token interno entre centro-web/centro-tareas y centro-n8n (no es la clave de n8n).
     n8n_servicio_token: str = field(default_factory=lambda: os.environ.get("CENTRO_N8N_TOKEN_INTERNO", ""))
+    # Carpeta de las copias diarias (§ A20.12); vacía = sin copias (en local)
+    copias: str = field(default_factory=lambda: os.environ.get("CENTRO_COPIAS", ""))
     latido_max_s: int = 180
     vigilante_cada_s: int = 60
 
