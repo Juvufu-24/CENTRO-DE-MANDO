@@ -23,7 +23,9 @@ hay que pararlos a mano.
 | 5d | Pantalla mínima de Procesos | `app/centro/templates/`, `app/centro/static/` | C-PROC-LISTA, C-ARM-PANT, A20.10 | Sin `<script>` ni estilos en línea; textos con `textContent`; comprobada en el navegador contra el arranque local |
 | 5e | Pie de salud: sondas HTTP y TCP con el umbral único y `GET /api/salud` | `app/centro/salud.py`, `config/salud.yaml` | C-ARM-PIE, A12, A20.9 | Colección caída: ámbar a 1 min, rojo a 2, verde sola al volver; sin latido, «el vigilante no responde» y pie rojo; umbral por motor; nunca se guarda el cuerpo de una respuesta |
 
-Suite: **87 tests en verde** al cerrar.
+| 5f | Lanzar: `POST /api/procesos/<id>/lanzar` y `GET /api/lanzamientos/<id>/verificar` contra un puente simulado | `app/centro/lanzar.py` | A6.1, A20.4, A20.14, C-LAN-N8N | Sin huella no sale nada; parámetros cerrados (lista, rango, sin texto ni de más); el permiso de EDU no lanza JORGE; no se lanza lo que está en curso; con el token del puente y un `lanzamiento_id` inventado, «no válido»; verificación de un solo uso, para esa acción y esos parámetros, y caduca a los 2 min |
+
+Suite: **95 tests en verde** al cerrar.
 
 ## A medias
 
@@ -37,6 +39,10 @@ Suite: **87 tests en verde** al cerrar.
 - **Salud:** solo las sondas de n8n, colección, MONEYS y el conversor a PDF (sin `systemctl is-active`).
   Faltan servidor (carga, memoria, disco y el proceso > 90 % de CPU, que hoy señalaría el `python3`
   colgado), certificados, Notion, Claude y portátil. Las sondas aún no generan avisos (hito 2).
+- **Lanzar:** sin el bloqueo de la guía de MONEYS (§ A11.3: la guía no está construida) ni el error por
+  falta de acuse del puente en 60 s (§ A5.5). El puente real (`CM · PUENTE`) no existe: hay que crearlo en
+  n8n, con su credencial, cuando Nieto apruebe tocar n8n. El caso de control «un `POST` desde fuera no
+  ejecuta ningún destino» solo se puede cerrar con el puente real.
 - **Lectura de n8n:** sin retención de 90 días ni copia diaria de la base (§ A20.12).
 
 ## Desviaciones del plan y su motivo
@@ -74,7 +80,10 @@ Suite: **87 tests en verde** al cerrar.
 11. **Los cambios de interruptor se anotan en una tabla `acciones`**, no como eventos: los eventos de
     § A19.4 (`interruptor`, `lanzamiento`…) no caben en los seis estados del contrato y romperían el
     calculador. Cuando se haga el registro (C-REG) habrá que unir las dos fuentes.
-12. **Preguntas abiertas usadas con su recomendación:** Q-A3 (sesión de 30 días), Q-A4 (sin PIN),
+12. **El lanzamiento caduca a los 2 minutos** si el puente no lo verifica (el plan no da la cifra; § A5.5
+    da 60 s para el acuse). Y el puente se identifica en `/verificar` con un token propio
+    (`CENTRO_TOKEN_PUENTE_SHA256`), distinto del de emisor de n8n.
+13. **Preguntas abiertas usadas con su recomendación:** Q-A3 (sesión de 30 días), Q-A4 (sin PIN),
     Q-A8 (todo lo que escribe en Cerveza pide huella), Q-N1 (un borrador queda fuera del encendido en
     bloque y pide permiso expreso de uno en uno), Q-N2 (7, 9A y 9C fuera de «todos»), Q-N3 (receptores con
     candado), Q-M5 (MONEYS sin resumen ni procesados), Q-A2 resuelta por M-05.
@@ -101,6 +110,6 @@ tamaños de § A20.8, certificado, copia `/opt/centro.bak-<fecha>` (regla dura 3
 2. **SSE** (`/api/vivo`), las sondas que faltan del pie (C-ARM-PIE) y lo que queda de C-ARM-PANT.
 3. **Hito 2, avisos:** productores por tipo y fusión de duplicados (C-AV-N8N), pestaña (C-AV-PEST),
    reglas (C-AV-REGLAS), push (C-ARM-PWA).
-4. **Hito 3, lanzar:** `POST /api/procesos/<id>/lanzar` y `GET /api/lanzamientos/<id>/verificar` (§ A20.4,
-   § A20.14) contra un puente simulado.
+4. **Hito 3:** el acuse de 60 s del puente, los eventos del puente con `lanzamiento_id` y el botón
+   «Lanzar ahora» en la fila (C-PROC-ACC), en cuanto WebAuthn emita permisos.
 5. Interruptores en la pantalla (Mandos), en cuanto WebAuthn emita permisos.

@@ -1,0 +1,125 @@
+"""Lanzar (§ A6.1, § A20.4, § A20.14) contra un puente simulado."""
+import json
+from datetime import timedelta
+
+import pytest
+
+from centro import acceso, db
+from conftest import TOKENS_CLARO, sha
+
+TOKEN_PUENTE = "token-del-puente-de-prueba-de-32-bytes-o-mas"
+
+
+class PuenteFalso:
+    """Imita el primer tramo de CM · PUENTE: responde 202 y guarda lo recibido."""
+
+    def __init__(self, codigo=202):
+        self.recibido, self.codigo = [], codigo
+
+    def __call__(self, cuerpo):
+        self.recibido.append(cuerpo)
+        return self.codigo
+
+
+@pytest.fixture
+def puente(app):
+    p = PuenteFalso()
+    app.config["PUENTE"] = p
+    app.config["PUENTE_TOKEN_SHA256"] = sha(TOKEN_PUENTE)
+    return p
+
+
+@pytest.fixture
+def huella(config, reloj):
+    def emitir(parametros):
+        c = db.conectar(config.db)
+        try:
+            return acceso.emitir_permiso(c, "nieto", "lanzar", parametros, reloj())
+        finally:
+            c.close()
+    return emitir
+
+
+def _lanzar(cliente, pid, parametros=None, permiso=None):
+    h = {"X-Permiso": permiso} if permiso else {}
+    return cliente.post(f"/api/procesos/{pid}/lanzar", json={"parametros": parametros or {}}, headers=h)
+
+
+def _verificar(anonimo, lid, accion, parametros, token=TOKEN_PUENTE):
+    return anonimo.get(f"/api/lanzamientos/{lid}/verificar",
+                       query_string={"accion": accion, "parametros": json.dumps(parametros)},
+                       headers={"Authorization": f"Bearer {token}"})
+
+
+def test_lanzar_pide_huella_y_llega_al_puente(cliente, anonimo, puente, huella):
+    assert _lanzar(cliente, "cerveza.fotos-web").status_code == 403
+    assert puente.recibido == []
+    r = _lanzar(cliente, "cerveza.fotos-web", permiso=huella({"id": "cerveza.fotos-web"}))
+    assert r.status_code == 202
+    lid = r.get_json()["lanzamiento_id"]
+    assert puente.recibido == [{"accion": "cerveza.sync", "parametros": {}, "lanzamiento_id": lid}]
+    # El puente pregunta: válido una vez, y nunca más
+    assert _verificar(anonimo, lid, "cerveza.sync", {}).get_json() == {"valido": True}
+    assert _verificar(anonimo, lid, "cerveza.sync", {}).status_code == 403
+
+
+def test_caso_de_control_lanzamiento_inventado(anonimo, puente):
+    """§ A20.4: con el token correcto y un lanzamiento_id inventado, el puente no ejecuta nada."""
+    r = _verificar(anonimo, "inventado", "cerveza.sync", {})
+    assert r.status_code == 403 and r.get_json()["valido"] is False
+
+
+def test_verificar_exige_token_del_puente_y_lo_mismo_que_se_creo(cliente, anonimo, puente, huella):
+    params = {"mes": 10, "anio": 2026}
+    r = _lanzar(cliente, "moneys.fase3", params, huella({"id": "moneys.fase3", **params}))
+    lid = r.get_json()["lanzamiento_id"]
+    assert _verificar(anonimo, lid, "moneys.fase3", params, token=TOKENS_CLARO["n8n"]).status_code == 401
+    assert _verificar(anonimo, lid, "moneys.fase2", params).status_code == 403  # otra acción
+    assert _verificar(anonimo, lid, "moneys.fase3", {"mes": 9, "anio": 2026}).status_code == 403  # otros parámetros
+    assert _verificar(anonimo, lid, "moneys.fase3", params).status_code == 200
+
+
+def test_el_lanzamiento_caduca(cliente, anonimo, puente, huella, reloj):
+    lid = _lanzar(cliente, "cerveza.sql", permiso=huella({"id": "cerveza.sql"})).get_json()["lanzamiento_id"]
+    reloj.dt += timedelta(minutes=2, seconds=1)
+    assert _verificar(anonimo, lid, "cerveza.sql", {}).status_code == 403
+
+
+def test_parametros_cerrados(cliente, puente, huella):
+    """§ A20.10: listas y rangos cerrados; nada que no esté declarado."""
+    assert _lanzar(cliente, "cerveza.importador", {"coleccion": "OTRA"}).status_code == 400
+    assert _lanzar(cliente, "cerveza.importador", {}).status_code == 400
+    assert _lanzar(cliente, "cerveza.importador", {"coleccion": "EDU", "extra": 1}).status_code == 400
+    assert _lanzar(cliente, "moneys.fase2", {"mes": 13, "anio": 2026}).status_code == 400
+    assert _lanzar(cliente, "moneys.fase2", {"mes": "11", "anio": 2026}).status_code == 400
+    assert _lanzar(cliente, "moneys.fase2", {"mes": True, "anio": 2026}).status_code == 400
+    ok = _lanzar(cliente, "cerveza.importador", {"coleccion": "EDU"}, huella({"id": "cerveza.importador", "coleccion": "EDU"}))
+    assert ok.status_code == 202
+    # El permiso es para esos parámetros: el de EDU no lanza JORGE
+    t = huella({"id": "cerveza.importador", "coleccion": "EDU"})
+    assert _lanzar(cliente, "cerveza.importador", {"coleccion": "JORGE"}, t).status_code == 403
+
+
+def test_no_se_lanza_lo_que_esta_en_curso(cliente, puente, huella, config, reloj):
+    from centro.eventos import guardar
+    c = db.conectar(config.db)
+    try:
+        guardar(c, "n8n", {"id_evento": "1:iniciado", "proceso": "cerveza.sql", "proyecto": "cerveza",
+                           "estado": "iniciado", "ocurrido_en": db.iso(reloj() - timedelta(minutes=1))})
+    finally:
+        c.close()
+    r = _lanzar(cliente, "cerveza.sql", permiso=huella({"id": "cerveza.sql"}))
+    assert r.status_code == 409 and puente.recibido == []
+
+
+def test_dos_lanzamientos_seguidos_no(cliente, puente, huella):
+    assert _lanzar(cliente, "cerveza.sql", permiso=huella({"id": "cerveza.sql"})).status_code == 202
+    assert _lanzar(cliente, "cerveza.sql", permiso=huella({"id": "cerveza.sql"})).status_code == 409
+    assert len(puente.recibido) == 1
+
+
+def test_sin_accion_del_puente_o_puente_que_rechaza(cliente, puente, huella):
+    assert _lanzar(cliente, "cerveza.rama-lote").status_code == 409  # Q-C1: sin entrada invocable
+    puente.codigo = 500
+    r = _lanzar(cliente, "cerveza.marcas", permiso=huella({"id": "cerveza.marcas"}))
+    assert r.status_code == 502

@@ -44,6 +44,15 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
         c.close()
     app.config["N8N"] = ClienteN8n(config.n8n_servicio_url, config.n8n_servicio_token)
     app.register_blueprint(interruptores.bp)
+    from . import lanzar
+    c = db.conectar(config.db)
+    try:
+        c.executescript(lanzar.ESQUEMA)
+    finally:
+        c.close()
+    app.config["PUENTE"] = lanzar.puente_por_defecto()
+    app.config["PUENTE_TOKEN_SHA256"] = os.environ.get("CENTRO_TOKEN_PUENTE_SHA256", "").lower()
+    app.register_blueprint(lanzar.bp)
     from . import salud as salud_motores
     app.config["SONDAS"] = salud_motores.cargar_config(config.salud)
     app.register_blueprint(salud_motores.bp)
