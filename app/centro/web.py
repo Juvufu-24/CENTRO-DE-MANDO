@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 from datetime import timedelta
 
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template
 
 from . import db, registro as reg
 from .config import Config, cargar_tokens_emisores
@@ -69,6 +69,10 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
         if ultimo is None or reloj() - ultimo > timedelta(seconds=config.latido_max_s):
             return jsonify(ok=False), 503
         return jsonify(ok=True), 200
+
+    @app.get("/")
+    def inicio():
+        return render_template("index.html")
 
     @app.get("/api/registro")
     @acceso.requiere_sesion

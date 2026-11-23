@@ -89,3 +89,13 @@ def test_permiso_atado_a_accion_y_parametros_y_de_un_solo_uso(config, app, reloj
         assert c.execute("SELECT COUNT(*) FROM permisos_reauth WHERE hash = ?", (t,)).fetchone()[0] == 0
     finally:
         c.close()
+
+
+def test_la_pagina_no_lleva_scripts_en_linea(anonimo):
+    """§ A20.10: CSP sin unsafe-inline, así que la página no puede llevar <script> ni style en línea."""
+    r = anonimo.get("/")
+    html = r.get_data(as_text=True)
+    assert r.status_code == 200 and "<script src=" in html
+    assert "<script>" not in html and "style=" not in html and "onclick" not in html
+    js = anonimo.get("/static/app.js").get_data(as_text=True)
+    assert "innerHTML" not in js

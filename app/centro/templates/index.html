@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Centro de mando</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<main id="acceso" class="acceso" hidden>
+  <h1>Centro de mando</h1>
+  <p class="nota">La llave de acceso con la huella llega en la siguiente versión. Mientras, la contraseña de respaldo.</p>
+  <form id="form-acceso">
+    <label for="contrasena">Contraseña</label>
+    <input id="contrasena" type="password" autocomplete="current-password" required>
+    <button type="submit">Entrar</button>
+    <p id="error-acceso" class="error" role="alert"></p>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header class="cabecera">
+    <h1>Centro de mando</h1>
+    <nav class="pestanas" id="pestanas" aria-label="Proyecto">
+      <button data-proyecto="" class="activa">Todos</button>
+      <button data-proyecto="cerveza">Cerveza</button>
+      <button data-proyecto="moneys">MONEYS</button>
+      <button data-proyecto="transcripciones">Transcripciones</button>
+    </nav>
+  </header>
+
+  <section id="atencion" class="atencion" hidden aria-label="Requiere tu atención">
+    <h2>Requiere tu atención</h2>
+    <ul id="lista-atencion"></ul>
+  </section>
+
+  <section class="contadores" id="contadores" aria-label="Filtrar por estado"></section>
+
+  <section aria-label="Procesos">
+    <p id="vacio" class="vacio" hidden>Ningún proceso con este filtro.</p>
+    <p id="cargando" class="vacio">Cargando…</p>
+    <ul id="procesos" class="procesos"></ul>
+  </section>
+
+  <footer class="pie" id="pie" role="status"></footer>
+</div>
+</body>
+</html>
