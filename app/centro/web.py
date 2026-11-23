@@ -1,6 +1,7 @@
 """centro-web: la app Flask (§ A1). En el servidor: gunicorn -w 1 --threads 16 'centro.web:crear_app()'."""
 from __future__ import annotations
 
+import os
 from datetime import timedelta
 
 from flask import Flask, jsonify
@@ -9,7 +10,8 @@ from . import db, registro as reg
 from .config import Config, cargar_tokens_emisores
 
 
-def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, str] | None = None) -> Flask:
+def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, str] | None = None,
+              clave_hash: str | None = None) -> Flask:
     config = config or Config()
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 16 * 1024  # § A20.5: 16 KB por evento (la ruta del CSV tendrá el suyo)
@@ -17,7 +19,16 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     app.config["RELOJ"] = reloj
     app.config["REGISTRO"] = reg.cargar(config.procesos)  # si el registro está mal, no arranca
     app.config["TOKENS"] = cargar_tokens_emisores() if tokens is None else tokens
+    app.config["CLAVE_HASH"] = os.environ.get("CENTRO_CLAVE_HASH", "") if clave_hash is None else clave_hash
+    app.config["DETRAS_DE_NGINX"] = os.environ.get("CENTRO_DETRAS_DE_NGINX") == "1"
     db.iniciar(config.db)
+    from . import acceso
+    c = db.conectar(config.db)
+    try:
+        acceso.iniciar(c)
+    finally:
+        c.close()
+    app.register_blueprint(acceso.bp)
 
     from .eventos import bp as eventos_bp, cargar_emisores
     app.config["EMISORES"] = cargar_emisores(config.emisores, app.config["REGISTRO"])
@@ -51,8 +62,8 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
         return jsonify(ok=True), 200
 
     @app.get("/api/registro")
+    @acceso.requiere_sesion
     def ver_registro():
-        # Pendiente: sesión (§ A2). Solo datos de configuración, sin secretos.
         r = app.config["REGISTRO"]
         return jsonify(datos=[{"id": p.id, "proyecto": p.proyecto, "nombre": p["nombre"], "motor": p.motor,
                                "interruptor": p.interruptor, "pide_huella": p.pide_huella}
@@ -63,5 +74,4 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
 
 
 if __name__ == "__main__":  # arranque local (en el servidor, gunicorn)
-    import os
     crear_app().run(host="127.0.0.1", port=int(os.environ.get("CENTRO_PUERTO", "8020")))

@@ -39,11 +39,32 @@ def config(tmp_path):
                   n8n_servicio_url="http://centro-n8n.prueba", n8n_servicio_token="interno")
 
 
+CLAVE_PRUEBA = "contraseña-de-prueba-de-veinte-o-mas"
+_HASH = None
+
+
+def _hash():
+    global _HASH
+    if _HASH is None:
+        from centro.acceso import hash_clave
+        _HASH = hash_clave(CLAVE_PRUEBA)
+    return _HASH
+
+
 @pytest.fixture
 def app(config, reloj):
-    return crear_app(config, reloj=reloj, tokens={k: sha(v) for k, v in TOKENS_CLARO.items()})
+    return crear_app(config, reloj=reloj, tokens={k: sha(v) for k, v in TOKENS_CLARO.items()}, clave_hash=_hash())
+
+
+@pytest.fixture
+def anonimo(app):
+    return app.test_client()
 
 
 @pytest.fixture
 def cliente(app):
-    return app.test_client()
+    """Cliente con sesión abierta por contraseña."""
+    c = app.test_client()
+    r = c.post("/api/acceso/contrasena", json={"contrasena": CLAVE_PRUEBA})
+    assert r.status_code == 200
+    return c

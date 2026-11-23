@@ -28,7 +28,11 @@ def main() -> int:
     clave_n8n = secrets.token_urlsafe(24)
     interno = secrets.token_urlsafe(24)
     token_n8n = secrets.token_urlsafe(32)
+    contrasena = secrets.token_urlsafe(18)
+    sys.path.insert(0, str(APP))
+    from centro.acceso import hash_clave
     base = dict(os.environ)
+    base["CENTRO_CLAVE_HASH"] = hash_clave(contrasena)
     base.update({
         "PYTHONPATH": str(APP),
         "PYTHONIOENCODING": "utf-8",
@@ -53,6 +57,7 @@ def main() -> int:
         time.sleep(1.0)
     print("\nCentro de mando en local: http://127.0.0.1:8020/salud")
     print(f"Token de emisor «n8n» para esta sesión: {token_n8n}")
+    print(f"Contraseña de esta sesión (POST /api/acceso/contrasena): {contrasena}")
     print("Ctrl+C para parar.\n")
     try:
         while all(p.poll() is None for _, p in procesos):

@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 from flask import Blueprint, current_app, jsonify
 
 from . import db
+from .acceso import requiere_sesion
 from .registro import Proceso
 
 MAD = ZoneInfo("Europe/Madrid")
@@ -163,8 +164,8 @@ def fuente_estado(c, ahora: datetime) -> tuple[str, str | None]:
 
 
 @bp.get("/api/procesos")
+@requiere_sesion
 def api_procesos():
-    # Pendiente: sesión (§ A2, C-ARM-ACCESO). Hoy no se despliega: solo local.
     registro = current_app.config["REGISTRO"]
     ahora = current_app.config["RELOJ"]()
     c = db.conectar(current_app.config["CENTRO"].db)
