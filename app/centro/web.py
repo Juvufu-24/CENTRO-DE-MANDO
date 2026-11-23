@@ -22,6 +22,8 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     from .eventos import bp as eventos_bp, cargar_emisores
     app.config["EMISORES"] = cargar_emisores(config.emisores, app.config["REGISTRO"])
     app.register_blueprint(eventos_bp)
+    from .estados import bp as procesos_bp
+    app.register_blueprint(procesos_bp)
 
     @app.after_request
     def cabeceras(r):
