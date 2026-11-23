@@ -1,0 +1,51 @@
+"""centro-tareas: el trabajo de fondo (§ A1). Cada minuto: latido, lectura de n8n y vigilante.
+
+En el servidor: `python -m centro.tareas` como `centro-tareas.service` (Restart=always, § A19.6).
+"""
+from __future__ import annotations
+
+import logging
+import time
+
+from . import db, registro as reg, vigilante
+from .config import Config
+
+log = logging.getLogger("centro-tareas")
+
+
+def ciclo(config: Config, registro: reg.Registro, ahora, n8n=None) -> dict:
+    """Una vuelta. `n8n` es un cliente de centro-n8n (o None si no hay); si falla, el resto sigue."""
+    db.iniciar(config.db)  # idempotente: no depende de que centro-web haya arrancado antes
+    c = db.conectar(config.db)
+    try:
+        db.latir(c, "centro-tareas", ahora)
+        leido = False
+        if n8n is not None:
+            try:
+                n8n.sincronizar(c, registro, ahora)
+                leido = True
+            except Exception as ex:  # n8n caído no para al vigilante ni al latido
+                log.warning("no se pudo leer n8n: %s", type(ex).__name__)
+        nuevos = vigilante.revisar(c, registro, ahora)
+        return {"n8n_leido": leido, "sin_senal": nuevos}
+    finally:
+        c.close()
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    config = Config()
+    db.iniciar(config.db)
+    registro = reg.cargar(config.procesos)
+    from .n8n_cliente import ClienteN8n
+    n8n = ClienteN8n(config.n8n_servicio_url, config.n8n_servicio_token)
+    log.info("arranca con %d procesos", len(registro))
+    while True:
+        r = ciclo(config, registro, db.ahora(), n8n)
+        if r["sin_senal"]:
+            log.info("sin señal: %s", ", ".join(r["sin_senal"]))
+        time.sleep(config.vigilante_cada_s)
+
+
+if __name__ == "__main__":
+    main()
