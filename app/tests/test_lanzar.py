@@ -123,3 +123,24 @@ def test_sin_accion_del_puente_o_puente_que_rechaza(cliente, puente, huella):
     puente.codigo = 500
     r = _lanzar(cliente, "cerveza.marcas", permiso=huella({"id": "cerveza.marcas"}))
     assert r.status_code == 502
+
+
+def test_sin_acuse_del_puente_en_60_s_es_error(cliente, anonimo, puente, huella, config, reloj):
+    """§ A5.5: si el puente no verifica en 60 s, error de lanzamiento; uno verificado no."""
+    from centro import registro as reg, vigilante
+    from centro.config import RAIZ_REPO
+    R = reg.cargar(RAIZ_REPO / "config" / "procesos")
+    _lanzar(cliente, "cerveza.sql", permiso=huella({"id": "cerveza.sql"}))
+    lid2 = _lanzar(cliente, "cerveza.marcas", permiso=huella({"id": "cerveza.marcas"})).get_json()["lanzamiento_id"]
+    _verificar(anonimo, lid2, "cerveza.marcas", {})
+    c = db.conectar(config.db)
+    try:
+        assert vigilante.sin_acuse(c, R, reloj() + timedelta(seconds=59)) == []
+        assert vigilante.sin_acuse(c, R, reloj() + timedelta(seconds=61)) == ["cerveza.sql"]
+        assert vigilante.sin_acuse(c, R, reloj() + timedelta(seconds=62)) == []  # no se repite
+    finally:
+        c.close()
+    reloj.dt += timedelta(seconds=61)
+    filas = {f["id"]: f for f in cliente.get("/api/procesos").get_json()["datos"]["procesos"]}
+    assert filas["cerveza.sql"]["estado"] == "error"
+    assert filas["cerveza.marcas"]["estado"] != "error"

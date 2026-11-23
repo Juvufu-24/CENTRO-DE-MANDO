@@ -49,8 +49,35 @@ def _sin_senal(c, p: Proceso, clave: str, ahora: datetime, texto: str) -> bool:
     })
 
 
+ACUSE = timedelta(seconds=60)
+
+
+def sin_acuse(c: sqlite3.Connection, registro: Registro, ahora: datetime) -> list[str]:
+    """§ A5.5: lo lanzado desde el Centro que el puente no ha verificado en 60 s es un error de lanzamiento."""
+    try:
+        filas = c.execute("SELECT id, proceso, creado FROM lanzamientos WHERE estado = 'enviado' AND creado <= ?",
+                          (db.iso(ahora - ACUSE),)).fetchall()
+    except sqlite3.OperationalError:  # la tabla la crea centro-web; sin ella no hay lanzamientos
+        return []
+    fallidos = []
+    for f in filas:
+        p = registro.get(f["proceso"])
+        c.execute("UPDATE lanzamientos SET estado = 'sin_acuse' WHERE id = ? AND estado = 'enviado'", (f["id"],))
+        if p is None:
+            continue
+        if guardar(c, "centro", {
+            "id_evento": f"lanzamiento:{f['id']}:sin_acuse", "proceso": p.id, "proyecto": p.proyecto,
+            "estado": "fallido", "ocurrido_en": db.iso(ahora), "recibido_en": db.iso(ahora), "origen": "vigilante",
+            "resumen": f"El puente no confirmó el lanzamiento de las {_hhmm(db.leer_iso(f['creado']))}",
+            "lanzamiento_id": f["id"],
+        }):
+            fallidos.append(p.id)
+    return fallidos
+
+
 def revisar(c: sqlite3.Connection, registro: Registro, ahora: datetime) -> list[str]:
     """Una pasada. Devuelve los ids de proceso que acaban de quedar «Sin señal»."""
+    sin_acuse(c, registro, ahora)
     nuevos: list[str] = []
     for p in registro:
         # v1: solo n8n. Los procesos de Claude se vigilan cuando exista su adaptador (§ A7):
