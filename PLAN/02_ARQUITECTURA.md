@@ -975,3 +975,20 @@ inserta la regla si no está. *Caso de control:* tras un reinicio de prueba (con
 - **Los avisos de Claude solo cubren lo que lanza el Centro** (rutinas y cola del portátil). Lo que
   Nieto lanza a mano desde el chat o desde Claude Code no se ve. Para cubrirlo, cada prompt de tarea
   terminaría con su `POST` de evento (**Q-C9**).
+
+## A21. Ajustes que trajo la interfaz v2 (23/11/2026)
+
+La maqueta v2 (`INTERFAZ_V2.md`, https://claude.ai/artifact/JMzN8AiEhchGRTiBmCZg7Y) encontró tres
+cosas al dibujar el plan. Se deciden aquí, pendientes de que Nieto revise la maqueta:
+
+- **«Todos» son 13 flujos, no 16:** con § A19.13 (fuera 7, 9A y 9C; dentro 11), quedan 10 de
+  Cerveza, 2 de MONEYS y 1 de Transcripciones. El 16 de § A6.3 era un ejemplo; manda la lista del
+  registro.
+- **No hay vistas «Preguntar» ni «Ajustes»:** el canal de consultas (C-CON-CANAL) vive en **Mandos**,
+  y las reglas de avisos y la gestión del móvil (C-AV-REGLAS, C-ARM-PWA) en **Preferencias**.
+- **La rutina de «la playa» enseña la suma de los `procesados` de cada tanda** («34 movidas»), no un
+  total del origen, que no existe (§ A19.13).
+
+Además, la maqueta baja la navegación al pie en el móvil (Procesos · Mandos · Avisos · Enviar · Más) y
+deja el selector de la C en escritorio. Es una decisión de diseño de la maqueta, no del plan: vale si
+Nieto la da por buena al revisarla.
