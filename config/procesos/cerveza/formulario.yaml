@@ -1,0 +1,31 @@
+id: cerveza.formulario
+proyecto: cerveza
+nombre: 9A FORMULARIO DISEÑADO
+motor: n8n
+n8n:
+  workflow_id: 7UwJuPs1G0anptxl
+  accion_puente: null
+  interruptor: normal
+  en_todos: false
+  orden: 100
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- sheet_maestro
+gasta: []
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 30
+horario: []
+margen_min: 20
+avisos_proximos: []
+ciclo: null
+nota: 'Formulario: fuera de «todos» (§ A19.13).'

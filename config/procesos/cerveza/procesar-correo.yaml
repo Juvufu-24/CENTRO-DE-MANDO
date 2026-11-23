@@ -1,0 +1,34 @@
+id: cerveza.procesar-correo
+proyecto: cerveza
+nombre: 0.4 Núcleo Procesar Correo
+motor: n8n
+n8n:
+  workflow_id: G2CijqdGamLC2Hhz
+  accion_puente: null
+  interruptor: normal
+  en_todos: true
+  orden: 80
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- sheet_maestro
+- drive
+gasta:
+- anthropic_api
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 30
+horario: []
+margen_min: 20
+avisos_proximos: []
+ciclo: null
+nota: 'Gmail Trigger con sondeo cada minuto: corre solo si llega correo, sin horario
+  vigilable.'

@@ -1,0 +1,33 @@
+id: cerveza.barrido
+proyecto: cerveza
+nombre: 4. BARRIDO DE ENRIQUECIMIENTO
+motor: n8n
+n8n:
+  workflow_id: Rr874Wzu2UA2v67U
+  accion_puente: cerveza.enriquecer
+  interruptor: normal
+  en_todos: true
+  orden: 40
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- sheet_maestro
+gasta:
+- anthropic_api
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 60
+horario:
+- cron: 0 2,13 * * *
+  zona: Europe/Madrid
+margen_min: 20
+avisos_proximos: []
+ciclo: null

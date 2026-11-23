@@ -1,0 +1,32 @@
+id: cerveza.sql
+proyecto: cerveza
+nombre: 6. SQL (Sheet -> web)
+motor: n8n
+n8n:
+  workflow_id: Q0eDeja1cyYI1TJO
+  accion_puente: cerveza.sql
+  interruptor: normal
+  en_todos: true
+  orden: 60
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- web
+gasta: []
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 30
+horario:
+- cron: 0 4,15 * * *
+  zona: Europe/Madrid
+margen_min: 20
+avisos_proximos: []
+ciclo: null

@@ -1,0 +1,40 @@
+id: moneys.fase3
+proyecto: moneys
+nombre: 3. FASE III Export Sheets
+motor: n8n
+n8n:
+  workflow_id: MbU7OlFoNgqi6uIH
+  accion_puente: moneys.fase3
+  interruptor: normal
+  en_todos: false
+  orden: 100
+lanzar:
+  parametros:
+  - nombre: mes
+    tipo: entero
+    min: 1
+    max: 12
+  - nombre: anio
+    tipo: entero
+    min: 2024
+    max: 2030
+  reconfirmar: true
+  riesgo: null
+escribe:
+- sheet_moneys
+gasta: []
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 30
+horario: []
+margen_min: 20
+avisos_proximos: []
+ciclo: null
+nota: 'Sub-flujo sin disparador propio: fuera de «todos» hasta H0-a (§ A6.3). La lanza
+  el puente con mes y año.'

@@ -1,0 +1,30 @@
+id: cerveza.armonizacion-1
+proyecto: cerveza
+nombre: Armonización, puerta 1
+motor: claude-portatil
+claude:
+  tarea: armonizacion-puerta-1-semanal
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- notion
+gasta:
+- cuota_claude
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 90
+horario:
+- cron: 0 11 * * 2
+  zona: Europe/Madrid
+margen_min: 60
+avisos_proximos: []
+ciclo: null
+nota: 'M-12: tal como está programada no encontraría su prompt. Hoy enabled:false.'

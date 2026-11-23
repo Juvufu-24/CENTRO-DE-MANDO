@@ -1,0 +1,30 @@
+id: cerveza.consultas
+proyecto: cerveza
+nombre: 7. CONSULTAS COLECCIÓN
+motor: n8n
+n8n:
+  workflow_id: PW4jq94z6tDhdVr1
+  accion_puente: null
+  interruptor: normal
+  en_todos: false
+  orden: 100
+lanzar:
+  parametros: []
+  reconfirmar: false
+  riesgo: null
+escribe: []
+gasta: []
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 30
+horario: []
+margen_min: 20
+avisos_proximos: []
+ciclo: null
+nota: 'Fuera de «todos» (§ A19.13, Q-N2): Telegram y webhook, sin horario.'

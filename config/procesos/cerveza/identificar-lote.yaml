@@ -1,0 +1,28 @@
+id: cerveza.identificar-lote
+proyecto: cerveza
+nombre: Identificación de PDT LISTAR
+motor: claude-nube
+claude:
+  tarea: identificar-lote-cerveza
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- drive
+gasta:
+- cuota_claude
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 90
+horario: []
+margen_min: 60
+avisos_proximos: []
+ciclo: null
+nota: 'Ad hoc: la lanza Nieto. Escribe _listado.txt en PDT LISTAR.'

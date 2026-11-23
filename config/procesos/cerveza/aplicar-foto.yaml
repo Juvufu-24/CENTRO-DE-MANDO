@@ -1,0 +1,35 @@
+id: cerveza.aplicar-foto
+proyecto: cerveza
+nombre: 9D APLICAR FOTO NUEVA
+motor: n8n
+n8n:
+  workflow_id: JKrTgteWNroNvfDM
+  accion_puente: null
+  interruptor: normal
+  en_todos: true
+  orden: 10
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- drive
+- sheet_maestro
+gasta: []
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 30
+horario:
+- cron: 0 */12 * * *
+  zona: Europe/Madrid
+margen_min: 30
+avisos_proximos: []
+ciclo: null
+nota: «Cada 12 h» del inventario; el minuto y la hora de partida se confirman en H0
+  (hipótesis).

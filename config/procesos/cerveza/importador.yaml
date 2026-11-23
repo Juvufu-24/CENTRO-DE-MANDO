@@ -1,0 +1,40 @@
+id: cerveza.importador
+proyecto: cerveza
+nombre: 3. IMPORTADOR DE COLECCIONES
+motor: n8n
+n8n:
+  workflow_id: OzAw7HA2ytBfOq2d
+  accion_puente: cerveza.importar
+  interruptor: normal
+  en_todos: true
+  orden: 20
+lanzar:
+  parametros:
+  - nombre: coleccion
+    tipo: lista
+    valores:
+    - EDU
+    - NACHO TALONA
+    - JORGE
+    - A.NIETO
+  reconfirmar: true
+  riesgo: null
+escribe:
+- sheet_maestro
+gasta:
+- anthropic_api
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 60
+horario:
+- cron: 0 6 * * *
+  zona: Europe/Madrid
+margen_min: 20
+avisos_proximos: []
+ciclo: null

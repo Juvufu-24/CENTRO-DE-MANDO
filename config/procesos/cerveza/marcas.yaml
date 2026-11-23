@@ -1,0 +1,32 @@
+id: cerveza.marcas
+proyecto: cerveza
+nombre: 8. MARCAS Y ARTÍCULOS
+motor: n8n
+n8n:
+  workflow_id: aPhtRSZh4gFpfoSa
+  accion_puente: cerveza.marcas
+  interruptor: normal
+  en_todos: true
+  orden: 70
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- sheet_maestro
+gasta: []
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 60
+horario:
+- cron: 0 12 * * 5
+  zona: Europe/Madrid
+margen_min: 20
+avisos_proximos: []
+ciclo: null

@@ -1,0 +1,33 @@
+id: cerveza.rama-lote
+proyecto: cerveza
+nombre: 1. RAMA LOTE
+motor: n8n
+n8n:
+  workflow_id: qLh2HjUqGozf39Oq
+  accion_puente: null
+  interruptor: normal
+  en_todos: true
+  orden: 30
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- sheet_maestro
+- drive
+gasta: []
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 30
+horario: []
+margen_min: 20
+avisos_proximos: []
+ciclo: null
+nota: Drive Trigger cada 60 min. Sin acción del puente hasta Q-C1; sale de «todos»
+  cuando la tenga (§ A20.14).

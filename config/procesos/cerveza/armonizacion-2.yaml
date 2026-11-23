@@ -1,0 +1,32 @@
+id: cerveza.armonizacion-2
+proyecto: cerveza
+nombre: Armonización, puerta 2
+motor: claude-portatil
+claude:
+  tarea: armonizacion-puerta-2-semanal
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- sheet_maestro
+- notion
+- drive
+gasta:
+- cuota_claude
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 90
+horario:
+- cron: 0 17 * * 6
+  zona: Europe/Madrid
+margen_min: 60
+avisos_proximos: []
+ciclo: null
+nota: Única que escribe en el maestro. Hoy enabled:false.

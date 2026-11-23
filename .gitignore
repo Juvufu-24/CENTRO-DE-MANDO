@@ -5,3 +5,12 @@ credenciales/
 
 # Exportaciones de n8n: copias que pueden llevar secretos en claro (ver fuentes/INDICE.md). No se versionan.
 JSON N8N */
+
+# App local
+__pycache__/
+.pytest_cache/
+app/local/
+*.db
+*.db-wal
+*.db-shm
+.venv/

@@ -1,0 +1,32 @@
+id: cerveza.protocolo-marcas
+proyecto: cerveza
+nombre: Protocolo de marcas semanal
+motor: claude-portatil
+claude:
+  tarea: protocolo-marcas-semanal
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- sheet_maestro
+- notion
+- drive
+gasta:
+- cuota_claude
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 90
+horario:
+- cron: 0 10 * * 2
+  zona: Europe/Madrid
+margen_min: 60
+avisos_proximos: []
+ciclo: null
+nota: Necesita archivos locales y la cuenta de servicio del portátil. Hoy enabled:false.

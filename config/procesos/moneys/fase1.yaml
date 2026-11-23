@@ -1,0 +1,35 @@
+id: moneys.fase1
+proyecto: moneys
+nombre: 1. FASE I Imputs
+motor: n8n
+n8n:
+  workflow_id: Nr7Chj5RIUqzwBvV
+  accion_puente: null
+  interruptor: normal
+  en_todos: true
+  orden: 10
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- splitwise
+gasta:
+- anthropic_api
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 60
+horario:
+- cron: 0 14 * * 1
+  zona: Europe/Madrid
+margen_min: 120
+avisos_proximos: []
+ciclo: null
+nota: Drive Trigger con sondeo semanal; «lunes 14:00» sale del sticky, no del nodo
+  (hipótesis, H0).

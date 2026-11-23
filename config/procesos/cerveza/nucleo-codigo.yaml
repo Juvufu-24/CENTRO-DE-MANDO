@@ -1,0 +1,30 @@
+id: cerveza.nucleo-codigo
+proyecto: cerveza
+nombre: 0.1 Núcleo Asignar Código
+motor: n8n
+n8n:
+  workflow_id: AMnjNZiENu7wJVH2
+  accion_puente: null
+  interruptor: normal
+  en_todos: false
+  orden: 100
+lanzar:
+  parametros: []
+  reconfirmar: false
+  riesgo: null
+escribe: []
+gasta: []
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 30
+horario: []
+margen_min: 20
+avisos_proximos: []
+ciclo: null
+nota: 'Sub-flujo sin disparador propio: fuera de «todos» hasta H0-a (§ A6.3).'

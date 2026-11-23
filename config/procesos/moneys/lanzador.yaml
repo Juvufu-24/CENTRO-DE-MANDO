@@ -1,0 +1,29 @@
+id: moneys.lanzador
+proyecto: moneys
+nombre: 0. LANZADOR MONEYS
+motor: n8n
+n8n:
+  workflow_id: ZauW70JlBolUqnsc
+  accion_puente: null
+  interruptor: normal
+  en_todos: true
+  orden: 20
+lanzar:
+  parametros: []
+  reconfirmar: false
+  riesgo: null
+escribe: []
+gasta: []
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 30
+horario: []
+margen_min: 20
+avisos_proximos: []
+ciclo: null

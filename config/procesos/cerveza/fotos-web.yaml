@@ -1,0 +1,33 @@
+id: cerveza.fotos-web
+proyecto: cerveza
+nombre: 5. FOTOS WEB
+motor: n8n
+n8n:
+  workflow_id: L0ngfO6gTBYdwLZU
+  accion_puente: cerveza.sync
+  interruptor: normal
+  en_todos: true
+  orden: 50
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- drive
+- web
+gasta: []
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 30
+horario:
+- cron: 0 3,14 * * *
+  zona: Europe/Madrid
+margen_min: 20
+avisos_proximos: []
+ciclo: null

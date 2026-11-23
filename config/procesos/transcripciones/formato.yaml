@@ -1,0 +1,30 @@
+id: transcripciones.formato
+proyecto: transcripciones
+nombre: Formato de transcripciones (Cowork)
+motor: claude-nube
+claude:
+  tarea: transcripciones
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- notion
+gasta:
+- cuota_claude
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 90
+horario:
+- cron: 0 9 * * *
+  zona: Europe/Madrid
+margen_min: 60
+avisos_proximos: []
+ciclo: null
+nota: 'Hoy enabled:false y migratedToRemote: se vigila cuando Nieto la reactive.'

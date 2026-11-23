@@ -1,0 +1,30 @@
+id: moneys.errores
+proyecto: moneys
+nombre: ERRORES MONEYS
+motor: n8n
+n8n:
+  workflow_id: x0jrrlNRP4iHbLYh
+  accion_puente: null
+  interruptor: siempre
+  en_todos: false
+  orden: 100
+lanzar:
+  parametros: []
+  reconfirmar: false
+  riesgo: null
+escribe: []
+gasta: []
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 30
+horario: []
+margen_min: 20
+avisos_proximos: []
+ciclo: null
+nota: 'Receptor de errores: candado (§ A6.3).'

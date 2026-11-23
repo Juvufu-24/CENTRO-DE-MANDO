@@ -1,0 +1,32 @@
+id: transcripciones.cola
+proyecto: transcripciones
+nombre: Cola Transcripción - Entrada (Webhook a Notion)
+motor: n8n
+n8n:
+  workflow_id: 862yEdXdOdWJGnui
+  accion_puente: null
+  interruptor: normal
+  en_todos: true
+  orden: 10
+lanzar:
+  parametros: []
+  reconfirmar: true
+  riesgo: null
+escribe:
+- notion
+gasta: []
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 30
+horario: []
+margen_min: 20
+avisos_proximos: []
+ciclo: null
+nota: Webhook POST cola-transcripcion, sin horario. La pestaña Enviar reenvía aquí
+  (P3).
