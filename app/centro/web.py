@@ -35,6 +35,15 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     app.register_blueprint(eventos_bp)
     from .estados import bp as procesos_bp
     app.register_blueprint(procesos_bp)
+    from . import interruptores
+    from .n8n_cliente import ClienteN8n
+    c = db.conectar(config.db)
+    try:
+        c.executescript(interruptores.ESQUEMA)
+    finally:
+        c.close()
+    app.config["N8N"] = ClienteN8n(config.n8n_servicio_url, config.n8n_servicio_token)
+    app.register_blueprint(interruptores.bp)
 
     @app.after_request
     def cabeceras(r):
