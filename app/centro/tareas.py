@@ -7,13 +7,13 @@ from __future__ import annotations
 import logging
 import time
 
-from . import db, registro as reg, vigilante
+from . import db, registro as reg, salud, vigilante
 from .config import Config
 
 log = logging.getLogger("centro-tareas")
 
 
-def ciclo(config: Config, registro: reg.Registro, ahora, n8n=None) -> dict:
+def ciclo(config: Config, registro: reg.Registro, ahora, n8n=None, sondas=None, sonda=None) -> dict:
     """Una vuelta. `n8n` es un cliente de centro-n8n (o None si no hay); si falla, el resto sigue."""
     db.iniciar(config.db)  # idempotente: no depende de que centro-web haya arrancado antes
     c = db.conectar(config.db)
@@ -27,7 +27,10 @@ def ciclo(config: Config, registro: reg.Registro, ahora, n8n=None) -> dict:
             except Exception as ex:  # n8n caído no para al vigilante ni al latido
                 log.warning("no se pudo leer n8n: %s", type(ex).__name__)
         nuevos = vigilante.revisar(c, registro, ahora)
-        return {"n8n_leido": leido, "sin_senal": nuevos}
+        estados_salud = {}
+        if sondas:
+            estados_salud = salud.pasada(c, sondas, ahora, sonda or salud.sondear)
+        return {"n8n_leido": leido, "sin_senal": nuevos, "salud": estados_salud}
     finally:
         c.close()
 
@@ -39,9 +42,10 @@ def main() -> None:
     registro = reg.cargar(config.procesos)
     from .n8n_cliente import ClienteN8n
     n8n = ClienteN8n(config.n8n_servicio_url, config.n8n_servicio_token)
-    log.info("arranca con %d procesos", len(registro))
+    sondas = salud.cargar_config(config.salud)
+    log.info("arranca con %d procesos y %d sondas", len(registro), len(sondas))
     while True:
-        r = ciclo(config, registro, db.ahora(), n8n)
+        r = ciclo(config, registro, db.ahora(), n8n, sondas)
         if r["sin_senal"]:
             log.info("sin señal: %s", ", ".join(r["sin_senal"]))
         time.sleep(config.vigilante_cada_s)

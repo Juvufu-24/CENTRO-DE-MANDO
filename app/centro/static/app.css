@@ -48,4 +48,4 @@ button { min-height: 44px; font: inherit; cursor: pointer; }
 .vacio { margin: 1rem; color: var(--suave); }
 .pie { position: fixed; bottom: 0; left: 0; right: 0; padding: .5rem 1rem; font-size: .85rem;
   background: var(--fondo); border-top: 1px solid var(--linea); }
-.verde { color: var(--verde); } .rojo { color: var(--rojo); }
+.verde { color: var(--verde); } .rojo { color: var(--rojo); } .ambar { color: var(--ambar); }

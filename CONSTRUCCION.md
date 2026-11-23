@@ -5,6 +5,9 @@ llamada a un sistema real (Oracle, n8n, Notion, Sheets, Drive, Splitwise, Telegr
 los JSON de `JSON N8N */` ni archivos de claves. Rama: `claude/dazzling-hawking-45fba6`, sin push.
 
 Arranque y pruebas: `app/LEEME.md` (`python app/arrancar_local.py`; `python -m pytest app -q -p no:anyio`).
+En local, las sondas de salud usan `config/salud.local.yaml` (solo el n8n simulado). Si se para
+`arrancar_local.py` matando el proceso en vez de con Ctrl+C, sus cuatro hijos siguen vivos en Windows y
+hay que pararlos a mano.
 
 ## Piezas hechas (cada una con sus tests y su commit)
 
@@ -18,8 +21,9 @@ Arranque y pruebas: `app/LEEME.md` (`python app/arrancar_local.py`; `python -m p
 | 5b | Acceso: contraseña de respaldo, sesión de 30 días, frenos, permisos de un solo uso | `app/centro/acceso.py` | A2, A19.1, A20.6 | Cookie `HttpOnly; Secure; SameSite=Strict`; 10 fallos/IP/15 min → 429; 50 al día → bloqueo hasta reactivar por SSH; permiso atado a acción y parámetros, un uso, 5 min |
 | 5c | Interruptores: uno por flujo y «todos» (por proyecto y global) | `app/centro/interruptores.py` | C-SW-FLUJO, C-SW-TODOS, A6.3, P10 | Sin huella no cambia nada; candado intocable; apagar todo deja 0 publicados y los receptores encendidos; encender excluye el borrador y queda «mixto: 9 de 10»; uno que falla no para a los demás ni se deshace; el maestro es el real si alguien toca n8n |
 | 5d | Pantalla mínima de Procesos | `app/centro/templates/`, `app/centro/static/` | C-PROC-LISTA, C-ARM-PANT, A20.10 | Sin `<script>` ni estilos en línea; textos con `textContent`; comprobada en el navegador contra el arranque local |
+| 5e | Pie de salud: sondas HTTP y TCP con el umbral único y `GET /api/salud` | `app/centro/salud.py`, `config/salud.yaml` | C-ARM-PIE, A12, A20.9 | Colección caída: ámbar a 1 min, rojo a 2, verde sola al volver; sin latido, «el vigilante no responde» y pie rojo; umbral por motor; nunca se guarda el cuerpo de una respuesta |
 
-Suite: **82 tests en verde** al cerrar.
+Suite: **87 tests en verde** al cerrar.
 
 ## A medias
 
@@ -28,8 +32,11 @@ Suite: **82 tests en verde** al cerrar.
   interruptores no se pueden usar desde la pantalla. Faltan también la lista de aparatos y su
   revocación (§ A19.1), el alta de una segunda llave con huella o código del vigía (§ A20.6) y los avisos
   de cada entrada con contraseña.
-- **Pantalla:** solo la vista Procesos. Sin SSE (`/api/vivo`): pregunta cada 15 s. Sin pie de salud por
-  motor (C-ARM-PIE, § A12), sin navegación al pie del móvil de la maqueta v2, sin Mandos ni Avisos.
+- **Pantalla:** solo la vista Procesos, con el pie de salud. Sin SSE (`/api/vivo`): pregunta cada 15 s.
+  Sin navegación al pie del móvil de la maqueta v2, sin Mandos ni Avisos.
+- **Salud:** solo las sondas de n8n, colección, MONEYS y el conversor a PDF (sin `systemctl is-active`).
+  Faltan servidor (carga, memoria, disco y el proceso > 90 % de CPU, que hoy señalaría el `python3`
+  colgado), certificados, Notion, Claude y portátil. Las sondas aún no generan avisos (hito 2).
 - **Lectura de n8n:** sin retención de 90 días ni copia diaria de la base (§ A20.12).
 
 ## Desviaciones del plan y su motivo
@@ -91,7 +98,7 @@ tamaños de § A20.8, certificado, copia `/opt/centro.bak-<fecha>` (regla dura 3
 
 1. **WebAuthn** (C-ARM-ACCESO): registro de la primera llave con contraseña, entrada con huella y
    emisión de permisos de reconfirmación (la tabla y el consumo ya están).
-2. **Pie de salud y SSE** (C-ARM-PIE, § A12, `/api/vivo`), y lo que queda de C-ARM-PANT.
+2. **SSE** (`/api/vivo`), las sondas que faltan del pie (C-ARM-PIE) y lo que queda de C-ARM-PANT.
 3. **Hito 2, avisos:** productores por tipo y fusión de duplicados (C-AV-N8N), pestaña (C-AV-PEST),
    reglas (C-AV-REGLAS), push (C-ARM-PWA).
 4. **Hito 3, lanzar:** `POST /api/procesos/<id>/lanzar` y `GET /api/lanzamientos/<id>/verificar` (§ A20.4,

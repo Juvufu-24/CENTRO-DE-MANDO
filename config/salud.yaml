@@ -1,0 +1,22 @@
+# Sondas de salud de los motores (§ A12, C-ARM-PIE). Umbral único de § A20.9: una sonda se pone
+# ámbar al primer fallo y roja (y suena) tras `fallos_para_rojo` fallos seguidos, configurable por motor.
+# Solo lecturas del propio servidor, sin credenciales: un GET a /salud o abrir una conexión TCP.
+fallos_para_rojo: 2
+sondas:
+  n8n:
+    nombre: n8n
+    tipo: http
+    url: http://127.0.0.1:5678/healthz
+  coleccion:
+    nombre: Web de la colección
+    tipo: http
+    url: http://127.0.0.1:8000/salud
+  moneys:
+    nombre: Panel MONEYS
+    tipo: http
+    url: http://127.0.0.1:8010/salud
+  pdf:
+    nombre: Conversor a PDF
+    tipo: tcp            # solo abrir la conexión: nunca pedir /pdf ni usar su token
+    host: 172.18.0.1
+    puerto: 3000

@@ -1,0 +1,7 @@
+# Sondas para el arranque local (app/arrancar_local.py): solo el n8n simulado.
+fallos_para_rojo: 2
+sondas:
+  n8n:
+    nombre: n8n (simulado)
+    tipo: http
+    url: http://127.0.0.1:5679/healthz

@@ -9,6 +9,7 @@ const GRAVES = new Set(["sin_senal", "error", "revision"]);
 const MOTORES = { "n8n": "n8n", "claude-nube": "Claude (nube)", "claude-portatil": "Claude (portátil)", "servidor": "servidor" };
 
 let datos = null;
+let salud = null;
 let filtroEstado = "todos";
 let filtroProyecto = "";
 
@@ -36,6 +37,10 @@ async function cargar() {
   if (r.status === 401) { mostrarAcceso(); return; }
   if (!r.ok) { pintarPie(null, "el Centro no responde: enseño la última lectura"); return; }
   datos = await r.json();
+  try {
+    const rs = await fetch("/api/salud", { credentials: "same-origin" });
+    salud = rs.ok ? await rs.json() : null;
+  } catch (e) { salud = null; }
   $("acceso").hidden = true;
   $("app").hidden = false;
   pintar();
@@ -111,6 +116,15 @@ function pintarPie(d, problema) {
   const pie = $("pie");
   pie.replaceChildren();
   if (problema) { pie.append(el("span", "rojo", problema)); }
+  if (salud && salud.datos) {
+    const sd = salud.datos;
+    if (!sd.vigilante_vivo) pie.append(el("span", "rojo", "● " + sd.aviso_vigilante + " · "));
+    for (const m of sd.motores) {
+      const clase = m.estado === "verde" ? "verde" : m.estado === "rojo" ? "rojo" : "ambar";
+      const txt = m.estado === "verde" ? "en línea" : m.estado === "rojo" ? "no responde" : m.estado === "ambar" ? "1 fallo" : "sin dato";
+      pie.append(el("span", clase, "● " + m.nombre + " " + txt + " · "));
+    }
+  }
   if (d) {
     const txt = { fresco: "n8n leído", viejo: "lectura vieja", sin_respuesta: "n8n sin leer" }[d.fuente_estado] || d.fuente_estado;
     pie.append(el("span", d.fuente_estado === "fresco" ? "verde" : "rojo", "● " + txt),

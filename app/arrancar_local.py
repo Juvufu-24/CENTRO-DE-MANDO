@@ -37,6 +37,7 @@ def main() -> int:
         "PYTHONPATH": str(APP),
         "PYTHONIOENCODING": "utf-8",
         "CENTRO_N8N_URL": "http://127.0.0.1:8021",
+        "CENTRO_SALUD": str(APP.parent / "config" / "salud.local.yaml"),
         "CENTRO_N8N_TOKEN_INTERNO": interno,
         "CENTRO_TOKEN_N8N_SHA256": hashlib.sha256(token_n8n.encode()).hexdigest(),
     })

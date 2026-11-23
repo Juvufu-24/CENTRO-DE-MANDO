@@ -61,6 +61,8 @@ def crear_app(api_key: str, estado: EstadoN8n | None = None) -> Flask:
     @app.before_request
     def clave():
         est.peticiones.append((request.method, request.path, dict(request.args)))
+        if request.path == "/healthz":
+            return jsonify(status="ok")  # como el real: sin clave
         if not hmac.compare_digest(request.headers.get("X-N8N-API-KEY", ""), api_key):
             return jsonify(message="unauthorized"), 401
 
