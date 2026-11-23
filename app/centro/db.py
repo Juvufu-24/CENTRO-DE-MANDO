@@ -1,0 +1,101 @@
+"""SQLite en modo WAL (§ A1). Una conexión por uso; el esquema se crea si no existe."""
+from __future__ import annotations
+
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+
+ESQUEMA = """
+CREATE TABLE IF NOT EXISTS eventos (
+    n            INTEGER PRIMARY KEY AUTOINCREMENT,
+    emisor       TEXT NOT NULL,
+    id_evento    TEXT NOT NULL,
+    proceso      TEXT NOT NULL,
+    proyecto     TEXT NOT NULL,
+    estado       TEXT NOT NULL,
+    ocurrido_en  TEXT NOT NULL,
+    recibido_en  TEXT NOT NULL,
+    origen       TEXT,
+    resumen      TEXT,
+    procesados   INTEGER,
+    duracion_segundos INTEGER,
+    execution_url TEXT,
+    ejecucion_id TEXT,
+    lanzamiento_id TEXT,
+    UNIQUE (emisor, id_evento)
+);
+CREATE INDEX IF NOT EXISTS eventos_proceso ON eventos (proceso, ocurrido_en);
+
+CREATE TABLE IF NOT EXISTS latidos (
+    nombre TEXT PRIMARY KEY,
+    en     TEXT NOT NULL
+);
+
+-- Estado publicado de cada flujo, tal como lo leyó centro-n8n la última vez (§ A6.3: el real).
+CREATE TABLE IF NOT EXISTS flujos (
+    workflow_id TEXT PRIMARY KEY,
+    publicado   INTEGER NOT NULL,
+    borrador_distinto INTEGER,
+    leido_en    TEXT NOT NULL
+);
+
+-- Ejecuciones leídas de la API de n8n, sin datos de nodos (§ A6.4, P15).
+CREATE TABLE IF NOT EXISTS ejecuciones (
+    id          TEXT PRIMARY KEY,
+    workflow_id TEXT NOT NULL,
+    estado      TEXT NOT NULL,
+    empezo_en   TEXT,
+    acabo_en    TEXT,
+    leido_en    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ejecuciones_flujo ON ejecuciones (workflow_id, empezo_en);
+
+CREATE TABLE IF NOT EXISTS usuarios (
+    id   INTEGER PRIMARY KEY,
+    nombre TEXT UNIQUE NOT NULL,
+    rol  TEXT NOT NULL DEFAULT 'admin'
+);
+"""
+
+
+def ahora() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
+def leer_iso(texto: str) -> datetime:
+    dt = datetime.fromisoformat(texto.replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        raise ValueError("fecha sin zona horaria")
+    return dt.astimezone(timezone.utc)
+
+
+def conectar(ruta: str) -> sqlite3.Connection:
+    Path(ruta).parent.mkdir(parents=True, exist_ok=True)
+    c = sqlite3.connect(ruta, timeout=10, isolation_level=None)
+    c.row_factory = sqlite3.Row
+    c.execute("PRAGMA journal_mode=WAL")
+    c.execute("PRAGMA busy_timeout=10000")
+    c.execute("PRAGMA foreign_keys=ON")
+    return c
+
+
+def iniciar(ruta: str) -> None:
+    c = conectar(ruta)
+    try:
+        c.executescript(ESQUEMA)
+    finally:
+        c.close()
+
+
+def latir(c: sqlite3.Connection, nombre: str, cuando: datetime | None = None) -> None:
+    c.execute("INSERT INTO latidos (nombre, en) VALUES (?, ?) "
+              "ON CONFLICT(nombre) DO UPDATE SET en = excluded.en", (nombre, iso(cuando or ahora())))
+
+
+def ultimo_latido(c: sqlite3.Connection, nombre: str) -> datetime | None:
+    f = c.execute("SELECT en FROM latidos WHERE nombre = ?", (nombre,)).fetchone()
+    return leer_iso(f["en"]) if f else None
