@@ -4,7 +4,7 @@ nombre: 1. RAMA LOTE
 motor: n8n
 n8n:
   workflow_id: qLh2HjUqGozf39Oq
-  accion_puente: null
+  accion_puente: cerveza.lote
   interruptor: normal
   en_todos: true
   orden: 30
@@ -29,5 +29,6 @@ horario: []
 margen_min: 20
 avisos_proximos: []
 ciclo: null
-nota: Drive Trigger cada 60 min. Sin acción del puente hasta Q-C1; sale de «todos»
-  cuando la tenga (§ A20.14).
+nota: Drive Trigger cada 60 min. Acción del puente «cerveza.lote» con la recomendación
+  de Q-C1 (Cerveza le da una entrada invocable); sale de «todos» cuando la tenga de
+  verdad (§ A20.14).

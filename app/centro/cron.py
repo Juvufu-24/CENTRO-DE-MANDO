@@ -99,3 +99,28 @@ class Cron:
                     return min(futuros)
             dia += timedelta(days=1)
         return None
+
+
+DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
+
+
+def describir(expr: str) -> str:
+    """«0 3,14 * * *» → «cada día a las 03:00 y 14:00» (C-SW-FLUJO). Lo que no reconoce, tal cual."""
+    try:
+        m, h, dia, mes, dow = expr.split()
+    except ValueError:
+        return expr
+    if dia != "*" or mes != "*" or not m.isdigit():
+        return expr
+    if h.startswith("*/") and h[2:].isdigit() and dow == "*":
+        return f"cada {int(h[2:])} h"
+    horas = h.split(",")
+    if not all(x.isdigit() for x in horas):
+        return expr
+    lista = [f"{int(x):02d}:{int(m):02d}" for x in horas]
+    cuando = lista[0] if len(lista) == 1 else ", ".join(lista[:-1]) + " y " + lista[-1]
+    if dow == "*":
+        return f"cada día a las {cuando}"
+    if dow.isdigit() and int(dow) <= 7:
+        return f"los {DIAS[int(dow) % 7]} a las {cuando}"
+    return expr

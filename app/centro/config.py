@@ -13,6 +13,7 @@ class Config:
     db: str = field(default_factory=lambda: os.environ.get("CENTRO_DB", str(RAIZ_REPO / "app" / "local" / "centro.db")))
     procesos: str = field(default_factory=lambda: os.environ.get("CENTRO_PROCESOS", str(RAIZ_REPO / "config" / "procesos")))
     emisores: str = field(default_factory=lambda: os.environ.get("CENTRO_EMISORES", str(RAIZ_REPO / "config" / "emisores.yaml")))
+    rutinas: str = field(default_factory=lambda: os.environ.get("CENTRO_RUTINAS", str(RAIZ_REPO / "config" / "rutinas")))
     salud: str = field(default_factory=lambda: os.environ.get("CENTRO_SALUD", str(RAIZ_REPO / "config" / "salud.yaml")))
     # Dónde escucha centro-n8n. En el servidor, un socket local (§ A20.2); en local, 127.0.0.1.
     n8n_servicio_url: str = field(default_factory=lambda: os.environ.get("CENTRO_N8N_URL", "http://127.0.0.1:8021"))
@@ -21,7 +22,7 @@ class Config:
     # Carpeta de las copias diarias (§ A20.12); vacía = sin copias (en local)
     copias: str = field(default_factory=lambda: os.environ.get("CENTRO_COPIAS", ""))
     latido_max_s: int = 180
-    vigilante_cada_s: int = 60
+    vigilante_cada_s: int = field(default_factory=lambda: int(os.environ.get("CENTRO_CICLO_S", "60")))
 
 
 def cargar_tokens_emisores() -> dict[str, str]:

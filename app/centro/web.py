@@ -14,48 +14,30 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
               clave_hash: str | None = None) -> Flask:
     config = config or Config()
     app = Flask(__name__)
-    app.config["MAX_CONTENT_LENGTH"] = 16 * 1024  # § A20.5: 16 KB por evento (la ruta del CSV tendrá el suyo)
+    app.config["MAX_CONTENT_LENGTH"] = 16 * 1024  # § A20.5: 16 KB por petición (la ruta del CSV tendrá el suyo)
     app.config["CENTRO"] = config
     app.config["RELOJ"] = reloj
     app.config["REGISTRO"] = reg.cargar(config.procesos)  # si el registro está mal, no arranca
     app.config["TOKENS"] = cargar_tokens_emisores() if tokens is None else tokens
     app.config["CLAVE_HASH"] = os.environ.get("CENTRO_CLAVE_HASH", "") if clave_hash is None else clave_hash
     app.config["DETRAS_DE_NGINX"] = os.environ.get("CENTRO_DETRAS_DE_NGINX") == "1"
+    # Solo en local: carga en la página un autenticador WebAuthn de prueba (no es una llave de verdad)
+    app.config["AUTENTICADOR_PRUEBA"] = os.environ.get("CENTRO_AUTENTICADOR_PRUEBA") == "1"
     db.iniciar(config.db)
-    from . import acceso
-    c = db.conectar(config.db)
-    try:
-        acceso.iniciar(c)
-    finally:
-        c.close()
-    app.register_blueprint(acceso.bp)
 
-    from .eventos import bp as eventos_bp, cargar_emisores
-    app.config["EMISORES"] = cargar_emisores(config.emisores, app.config["REGISTRO"])
-    app.register_blueprint(eventos_bp)
-    from .estados import bp as procesos_bp
-    app.register_blueprint(procesos_bp)
-    from . import interruptores
+    from . import (acceso, avisos, enviar, estados, eventos, interruptores, lanzar, llaves, mandos, rutinas,
+                   salud as salud_motores)
     from .n8n_cliente import ClienteN8n
-    c = db.conectar(config.db)
-    try:
-        c.executescript(interruptores.ESQUEMA)
-    finally:
-        c.close()
+    app.config["EMISORES"] = eventos.cargar_emisores(config.emisores, app.config["REGISTRO"])
     app.config["N8N"] = ClienteN8n(config.n8n_servicio_url, config.n8n_servicio_token)
-    app.register_blueprint(interruptores.bp)
-    from . import lanzar
-    c = db.conectar(config.db)
-    try:
-        c.executescript(lanzar.ESQUEMA)
-    finally:
-        c.close()
     app.config["PUENTE"] = lanzar.puente_por_defecto()
+    app.config["CLAUDE_NUBE"] = lanzar.nube_por_defecto()
     app.config["PUENTE_TOKEN_SHA256"] = os.environ.get("CENTRO_TOKEN_PUENTE_SHA256", "").lower()
-    app.register_blueprint(lanzar.bp)
-    from . import salud as salud_motores
+    app.config["COLA"] = enviar.cola_por_defecto()
     app.config["SONDAS"] = salud_motores.cargar_config(config.salud)
-    app.register_blueprint(salud_motores.bp)
+    app.config["RUTINAS"] = rutinas.cargar(config.rutinas, app.config["REGISTRO"])
+    for m in (acceso, llaves, eventos, estados, interruptores, lanzar, salud_motores, avisos, rutinas, enviar, mandos):
+        app.register_blueprint(m.bp)
 
     @app.after_request
     def cabeceras(r):
@@ -63,6 +45,9 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
         r.headers["Content-Security-Policy"] = ("default-src 'self'; script-src 'self'; "
                                                 "img-src 'self' data:; frame-ancestors 'none'")
         r.headers["X-Content-Type-Options"] = "nosniff"
+        r.headers["Referrer-Policy"] = "same-origin"
+        if r.mimetype == "application/json":
+            r.headers["Cache-Control"] = "no-store"
         return r
 
     @app.get("/salud")
@@ -84,7 +69,7 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
 
     @app.get("/")
     def inicio():
-        return render_template("index.html")
+        return render_template("index.html", autenticador_prueba=app.config["AUTENTICADOR_PRUEBA"])
 
     @app.get("/api/registro")
     @acceso.requiere_sesion
@@ -99,4 +84,4 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
 
 
 if __name__ == "__main__":  # arranque local (en el servidor, gunicorn)
-    crear_app().run(host="127.0.0.1", port=int(os.environ.get("CENTRO_PUERTO", "8020")))
+    crear_app().run(host="127.0.0.1", port=int(os.environ.get("CENTRO_PUERTO", "8020")), threaded=True)

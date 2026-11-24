@@ -70,13 +70,21 @@ def test_caso_de_control_lanzamiento_inventado(anonimo, puente):
 
 
 def test_verificar_exige_token_del_puente_y_lo_mismo_que_se_creo(cliente, anonimo, puente, huella):
+    params = {"coleccion": "EDU"}
+    r = _lanzar(cliente, "cerveza.importador", params, huella({"id": "cerveza.importador", **params}))
+    lid = r.get_json()["lanzamiento_id"]
+    assert _verificar(anonimo, lid, "cerveza.importar", params, token=TOKENS_CLARO["n8n"]).status_code == 401
+    assert _verificar(anonimo, lid, "cerveza.sync", params).status_code == 403  # otra acción
+    assert _verificar(anonimo, lid, "cerveza.importar", {"coleccion": "JORGE"}).status_code == 403  # otros parámetros
+    assert _verificar(anonimo, lid, "cerveza.importar", params).status_code == 200
+
+
+def test_las_fases_de_moneys_solo_desde_la_guia(cliente, puente, huella):
+    """§ A11.3: la guía comprueba el bloqueo justo antes de lanzar; sin guía, no se lanza la fase."""
     params = {"mes": 10, "anio": 2026}
     r = _lanzar(cliente, "moneys.fase3", params, huella({"id": "moneys.fase3", **params}))
-    lid = r.get_json()["lanzamiento_id"]
-    assert _verificar(anonimo, lid, "moneys.fase3", params, token=TOKENS_CLARO["n8n"]).status_code == 401
-    assert _verificar(anonimo, lid, "moneys.fase2", params).status_code == 403  # otra acción
-    assert _verificar(anonimo, lid, "moneys.fase3", {"mes": 9, "anio": 2026}).status_code == 403  # otros parámetros
-    assert _verificar(anonimo, lid, "moneys.fase3", params).status_code == 200
+    assert r.status_code == 409 and "guía" in r.get_json()["error"]
+    assert puente.recibido == []
 
 
 def test_el_lanzamiento_caduca(cliente, anonimo, puente, huella, reloj):
@@ -90,9 +98,11 @@ def test_parametros_cerrados(cliente, puente, huella):
     assert _lanzar(cliente, "cerveza.importador", {"coleccion": "OTRA"}).status_code == 400
     assert _lanzar(cliente, "cerveza.importador", {}).status_code == 400
     assert _lanzar(cliente, "cerveza.importador", {"coleccion": "EDU", "extra": 1}).status_code == 400
-    assert _lanzar(cliente, "moneys.fase2", {"mes": 13, "anio": 2026}).status_code == 400
-    assert _lanzar(cliente, "moneys.fase2", {"mes": "11", "anio": 2026}).status_code == 400
-    assert _lanzar(cliente, "moneys.fase2", {"mes": True, "anio": 2026}).status_code == 400
+    from centro.lanzar import validar_parametros
+    fase2 = cliente.application.config["REGISTRO"].get("moneys.fase2")
+    for malo in ({"mes": 13, "anio": 2026}, {"mes": "11", "anio": 2026}, {"mes": True, "anio": 2026}):
+        with pytest.raises(ValueError):
+            validar_parametros(fase2, malo)
     ok = _lanzar(cliente, "cerveza.importador", {"coleccion": "EDU"}, huella({"id": "cerveza.importador", "coleccion": "EDU"}))
     assert ok.status_code == 202
     # El permiso es para esos parámetros: el de EDU no lanza JORGE
@@ -119,7 +129,7 @@ def test_dos_lanzamientos_seguidos_no(cliente, puente, huella):
 
 
 def test_sin_accion_del_puente_o_puente_que_rechaza(cliente, puente, huella):
-    assert _lanzar(cliente, "cerveza.rama-lote").status_code == 409  # Q-C1: sin entrada invocable
+    assert _lanzar(cliente, "cerveza.formulario").status_code == 409  # un formulario: sin entrada invocable
     puente.codigo = 500
     r = _lanzar(cliente, "cerveza.marcas", permiso=huella({"id": "cerveza.marcas"}))
     assert r.status_code == 502

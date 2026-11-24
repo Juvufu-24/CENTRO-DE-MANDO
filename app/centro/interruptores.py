@@ -25,10 +25,15 @@ CREATE TABLE IF NOT EXISTS acciones (
 """
 
 
-def _anotar(c, accion, parametros, resultado):
+def anotar(c, usuario, accion, parametros, resultado, ahora):
+    """Lo que hace Nieto queda en el registro (§ A19.4): interruptores, lanzamientos, avisos, ajustes."""
     c.execute("INSERT INTO acciones (en, usuario, accion, parametros, resultado) VALUES (?,?,?,?,?)",
-              (db.iso(current_app.config["RELOJ"]()), g.usuario, accion,
+              (db.iso(ahora), usuario, accion,
                json.dumps(parametros, ensure_ascii=False), json.dumps(resultado, ensure_ascii=False)))
+
+
+def _anotar(c, accion, parametros, resultado):
+    anotar(c, g.usuario, accion, parametros, resultado, current_app.config["RELOJ"]())
 
 
 def _permiso(c, accion, parametros) -> bool:
@@ -42,7 +47,23 @@ def _grupo(ambito):
 
 
 def _lectura():
-    return {f["workflow_id"]: f for f in current_app.config["N8N"].flujos()}
+    """Relee n8n y guarda lo leído: el estado que enseñan las pantallas es el real (§ A6.3)."""
+    leido = {f["workflow_id"]: f for f in current_app.config["N8N"].flujos()}
+    guardar_lectura(leido.values(), current_app.config["RELOJ"]())
+    return leido
+
+
+def guardar_lectura(flujos, ahora):
+    c = db.conectar(current_app.config["CENTRO"].db)
+    try:
+        for f in flujos:
+            c.execute("INSERT INTO flujos (workflow_id, publicado, borrador_distinto, leido_en) VALUES (?,?,?,?) "
+                      "ON CONFLICT(workflow_id) DO UPDATE SET publicado=excluded.publicado, "
+                      "borrador_distinto=excluded.borrador_distinto, leido_en=excluded.leido_en",
+                      (f["workflow_id"], int(bool(f["publicado"])),
+                       None if f.get("borrador_distinto") is None else int(f["borrador_distinto"]), db.iso(ahora)))
+    finally:
+        c.close()
 
 
 def estado_maestro(grupo, leido) -> dict:
@@ -92,6 +113,8 @@ def cambiar_uno(proceso_id):
         codigo, r = n8n.encender(p.workflow_id, aceptar) if encender else n8n.apagar(p.workflow_id)
         resultado = {"codigo": codigo, "publicado": (r or {}).get("publicado"), "error": (r or {}).get("error")}
         _anotar(c, accion, params, resultado)
+        if codigo == 200 and r and "workflow_id" in r:
+            guardar_lectura([r], current_app.config["RELOJ"]())
     finally:
         c.close()
     if codigo == 409:

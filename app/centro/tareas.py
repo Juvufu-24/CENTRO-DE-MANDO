@@ -6,14 +6,22 @@ from __future__ import annotations
 
 import logging
 import time
+from types import SimpleNamespace
 
-from . import db, mantenimiento, registro as reg, salud, vigilante
+from . import avisos, db, mantenimiento, registro as reg, rutinas, salud, vigilante
 from .config import Config
 
 log = logging.getLogger("centro-tareas")
 
 
-def ciclo(config: Config, registro: reg.Registro, ahora, n8n=None, sondas=None, sonda=None) -> dict:
+def contexto(config: Config, registro) -> SimpleNamespace:
+    """Lo que necesitan las rutinas para lanzar sus pasos, igual que en centro-web."""
+    from . import lanzar, rutinas
+    return SimpleNamespace(config={"REGISTRO": registro, "RUTINAS": rutinas.cargar(config.rutinas, registro),
+                                   "PUENTE": lanzar.puente_por_defecto(), "CLAUDE_NUBE": lanzar.nube_por_defecto()})
+
+
+def ciclo(config: Config, registro: reg.Registro, ahora, n8n=None, sondas=None, sonda=None, ctx=None) -> dict:
     """Una vuelta. `n8n` es un cliente de centro-n8n (o None si no hay); si falla, el resto sigue."""
     db.iniciar(config.db)  # idempotente: no depende de que centro-web haya arrancado antes
     c = db.conectar(config.db)
@@ -30,6 +38,12 @@ def ciclo(config: Config, registro: reg.Registro, ahora, n8n=None, sondas=None, 
         estados_salud = {}
         if sondas:
             estados_salud = salud.pasada(c, sondas, ahora, sonda or salud.sondear)
+        if ctx is not None:
+            try:
+                rutinas.avanzar(c, ctx, ahora)
+            except Exception as ex:
+                log.warning("rutinas: %s", ex)
+        avisos.procesar(c, registro, ahora)
         return {"n8n_leido": leido, "sin_senal": nuevos, "salud": estados_salud}
     finally:
         c.close()
@@ -43,10 +57,11 @@ def main() -> None:
     from .n8n_cliente import ClienteN8n
     n8n = ClienteN8n(config.n8n_servicio_url, config.n8n_servicio_token)
     sondas = salud.cargar_config(config.salud)
+    ctx = contexto(config, registro)
     log.info("arranca con %d procesos y %d sondas", len(registro), len(sondas))
     while True:
         ahora = db.ahora()
-        r = ciclo(config, registro, ahora, n8n, sondas)
+        r = ciclo(config, registro, ahora, n8n, sondas, ctx=ctx)
         try:
             c = db.conectar(config.db)
             try:

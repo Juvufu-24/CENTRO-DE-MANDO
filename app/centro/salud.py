@@ -62,8 +62,13 @@ def registrar(c, motor: str, umbral: int, ok: bool, ahora: datetime) -> str:
 
 
 def pasada(c, sondas: dict, ahora: datetime, sonda=sondear) -> dict[str, str]:
-    c.executescript(ESQUEMA)
-    return {m: registrar(c, m, s["umbral"], sonda(s), ahora) for m, s in sondas.items()}
+    from .avisos import salud_cambio
+    out = {}
+    for m, s in sondas.items():
+        f = c.execute("SELECT estado FROM salud WHERE motor = ?", (m,)).fetchone()
+        out[m] = registrar(c, m, s["umbral"], sonda(s), ahora)
+        salud_cambio(c, m, s["nombre"], f["estado"] if f else None, out[m], ahora)
+    return out
 
 
 @bp.get("/api/salud")

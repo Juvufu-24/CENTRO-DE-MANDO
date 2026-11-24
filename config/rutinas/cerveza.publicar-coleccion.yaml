@@ -1,0 +1,35 @@
+# Rutina de «la playa» (§ A8, § A19.11, C-RUT-PLAYA). La ejecuta centro-tareas como una máquina de
+# estados guardada en la base: sobrevive a un reinicio. Huella una vez para toda la rutina.
+# Nunca toca un interruptor (P10).
+id: cerveza.publicar-coleccion
+proyecto: cerveza
+nombre: Publicar las fotos de una colección
+descripcion: importar → identificar → dar de alta → enriquecer → subir y sincronizar
+parametros:
+  - {nombre: coleccion, tipo: lista, valores: [EDU, NACHO TALONA, JORGE, A.NIETO]}
+reconfirmar: true
+# Qué hacer si el flujo de un paso está apagado. H0-a dirá si el puente puede ejecutarlo apagado:
+# mientras no se mida, se avisa en la comprobación previa y no se para (recomendación de la maqueta v2).
+si_flujo_apagado: avisar
+si_falla: parar
+pasos:
+  - nombre: Importar la colección
+    proceso: cerveza.importador
+    con: {coleccion: "{coleccion}"}
+    repetir_hasta: sin_pendientes      # el importador mueve como mucho 17 (EDU) o 20 por vez
+    max_repeticiones: 5                # 40 fotos en el peor caso: 3 tandas y la de «sin pendientes»
+    texto: "Importando · tanda {tanda} · {suma} movidas"
+  - nombre: Identificar PDT LISTAR
+    proceso: cerveza.identificar-lote  # rutina de Claude en la nube
+    texto: "Identificando con Claude"
+  - nombre: Dar de alta
+    proceso: cerveza.rama-lote         # necesita su entrada invocable (Q-C1)
+    texto: "Dando de alta"
+  - nombre: Enriquecer
+    proceso: cerveza.barrido
+    repetir_hasta: sin_pendientes      # lote de 10: hipótesis, se lee en H0
+    max_repeticiones: 8
+    texto: "Enriqueciendo · tanda {tanda} · {suma} hechas"
+  - nombre: Subir y sincronizar
+    proceso: cerveza.fotos-web         # llama a 6. SQL al terminar
+    texto: "Publicando en la web"

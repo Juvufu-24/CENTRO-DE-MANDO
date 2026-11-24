@@ -77,6 +77,13 @@ def guardar(c: sqlite3.Connection, emisor: str, ev: dict) -> bool:
     return cur.rowcount == 1
 
 
+def marcar_lanzamiento(c, ev: dict) -> None:
+    """El evento de un proceso lanzado desde el Centro mueve su lanzamiento (en curso o terminado)."""
+    nuevo = "en_curso" if ev["estado"] in ("iniciado", "esperando") else "terminado"
+    c.execute("UPDATE lanzamientos SET estado = ? WHERE id = ? AND proceso = ? AND estado != 'terminado'",
+              (nuevo, ev["lanzamiento_id"], ev["proceso"]))
+
+
 def validar(cuerpo, registro: Registro, permitidos: set[str]) -> dict:
     if not isinstance(cuerpo, dict):
         raise ValueError("el cuerpo debe ser un objeto JSON")
@@ -131,6 +138,8 @@ def recibir():
     c = db.conectar(current_app.config["CENTRO"].db)
     try:
         nuevo = guardar(c, emisor, ev)
+        if nuevo and ev.get("lanzamiento_id"):
+            marcar_lanzamiento(c, ev)
     finally:
         c.close()
     if not nuevo:

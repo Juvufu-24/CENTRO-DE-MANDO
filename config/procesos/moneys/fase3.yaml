@@ -5,7 +5,7 @@ motor: n8n
 n8n:
   workflow_id: MbU7OlFoNgqi6uIH
   accion_puente: moneys.fase3
-  interruptor: normal
+  interruptor: ninguno
   en_todos: false
   orden: 100
 lanzar:
@@ -35,6 +35,8 @@ confirma:
 horario: []
 margen_min: 20
 avisos_proximos: []
-ciclo: null
-nota: 'Sub-flujo sin disparador propio: fuera de «todos» hasta H0-a (§ A6.3). La lanza
-  el puente con mes y año.'
+ciclo:
+  guia: moneys-mensual
+  fase: III
+nota: 'Sub-flujo sin disparador propio: sin interruptor en el Centro hasta H0-a (§
+  A6.3). La lanza el puente con mes y año.'

@@ -1,8 +1,8 @@
 """Acceso (§ A2, § A19.1, § A20.6): contraseña de respaldo, sesión de 30 días, frenos de intentos
 y permisos de reconfirmación de un solo uso atados a la acción y a sus parámetros.
 
-Lo que falta (siguiente sesión): la llave de acceso WebAuthn, que es la forma normal de entrar y la
-única que emite permisos de reconfirmación. Hasta entonces `emitir_permiso` solo lo llaman las pruebas.
+La llave de acceso WebAuthn vive en `llaves.py`: es la forma normal de entrar y la única que llama a
+`emitir_permiso` (fuera de las pruebas).
 
 Generar el hash de la contraseña (va en CENTRO_CLAVE_HASH del .env, nunca la contraseña):
     python -m centro.acceso hash
@@ -108,16 +108,28 @@ def entrar_con_contrasena():
             if dia >= MAX_DIA:
                 c.execute("INSERT OR REPLACE INTO ajustes_acceso VALUES ('contrasena_bloqueada', '1')")
             return jsonify(error="contraseña incorrecta"), 401
-        token = secrets.token_urlsafe(32)
-        c.execute("INSERT INTO sesiones (hash, usuario, creada, caduca, via) VALUES (?,?,?,?,?)",
-                  (_sha(token), "nieto", db.iso(ahora), db.iso(ahora + DURACION_SESION), "contrasena"))
-        # Pendiente (§ A20.6): avisar por push y por el chat del vigía de cada entrada con contraseña.
+        token = abrir_sesion(c, "nieto", "contrasena", ahora)
+        # § A20.6: cada entrada con contraseña avisa (el push y el chat del vigía, pendientes).
+        from .avisos import crear
+        crear(c, tipo="Acceso", regla="acceso", titulo="Entrada con la contraseña de respaldo", ahora=ahora,
+              grave=False, detalle=f"Desde {ip}. Si no has sido tú, cambia la contraseña.")
     finally:
         c.close()
     r = jsonify(ok=True)
+    poner_cookie(r, token)
+    return r
+
+
+def abrir_sesion(c, usuario: str, via: str, ahora) -> str:
+    token = secrets.token_urlsafe(32)
+    c.execute("INSERT INTO sesiones (hash, usuario, creada, caduca, via) VALUES (?,?,?,?,?)",
+              (_sha(token), usuario, db.iso(ahora), db.iso(ahora + DURACION_SESION), via))
+    return token
+
+
+def poner_cookie(r, token: str) -> None:
     r.set_cookie(COOKIE, token, max_age=int(DURACION_SESION.total_seconds()), httponly=True,
                  secure=True, samesite="Strict", path="/")
-    return r
 
 
 @bp.post("/api/acceso/salir")
@@ -134,19 +146,30 @@ def salir():
     return r
 
 
-def usuario_de_la_sesion() -> str | None:
+def _sesion():
     token = request.cookies.get(COOKIE)
     if not token:
         return None
     ahora = current_app.config["RELOJ"]()
     c = db.conectar(current_app.config["CENTRO"].db)
     try:
-        f = c.execute("SELECT usuario, caduca, revocada FROM sesiones WHERE hash = ?", (_sha(token),)).fetchone()
+        f = c.execute("SELECT usuario, caduca, revocada, via FROM sesiones WHERE hash = ?", (_sha(token),)).fetchone()
     finally:
         c.close()
     if not f or f["revocada"] or db.leer_iso(f["caduca"]) <= ahora:
         return None
-    return f["usuario"]
+    return f
+
+
+def usuario_de_la_sesion() -> str | None:
+    f = _sesion()
+    return f["usuario"] if f else None
+
+
+def via_de_la_sesion() -> str | None:
+    """«contrasena» o «llave»: cómo se abrió la sesión de esta cookie."""
+    f = _sesion()
+    return f["via"] if f else None
 
 
 def requiere_sesion(vista):

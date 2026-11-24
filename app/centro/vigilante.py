@@ -78,6 +78,8 @@ def sin_acuse(c: sqlite3.Connection, registro: Registro, ahora: datetime) -> lis
 def revisar(c: sqlite3.Connection, registro: Registro, ahora: datetime) -> list[str]:
     """Una pasada. Devuelve los ids de proceso que acaban de quedar «Sin señal»."""
     sin_acuse(c, registro, ahora)
+    from .lanzar import caducar_cola
+    caducar_cola(c, registro, ahora)
     nuevos: list[str] = []
     for p in registro:
         # v1: solo n8n. Los procesos de Claude se vigilan cuando exista su adaptador (§ A7):

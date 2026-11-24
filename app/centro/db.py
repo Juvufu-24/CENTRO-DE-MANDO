@@ -84,11 +84,24 @@ def conectar(ruta: str) -> sqlite3.Connection:
 
 
 def iniciar(ruta: str) -> None:
+    """Crea todas las tablas (las de cada módulo también): ningún proceso depende de que otro arranque antes."""
+    from . import acceso, avisos, interruptores, lanzar, llaves, rutinas, salud, enviar
     c = conectar(ruta)
     try:
         c.executescript(ESQUEMA)
+        for m in (acceso, avisos, interruptores, lanzar, llaves, rutinas, salud, enviar):
+            c.executescript(m.ESQUEMA)
+        # Columnas añadidas después de la primera versión (bases ya creadas)
+        _anadir(c, "lanzamientos", {"motor": "TEXT", "rutina": "TEXT"})
     finally:
         c.close()
+
+
+def _anadir(c, tabla: str, columnas: dict[str, str]) -> None:
+    hay = {f["name"] for f in c.execute(f"PRAGMA table_info({tabla})")}
+    for nombre, tipo in columnas.items():
+        if nombre not in hay:
+            c.execute(f"ALTER TABLE {tabla} ADD COLUMN {nombre} {tipo}")
 
 
 def latir(c: sqlite3.Connection, nombre: str, cuando: datetime | None = None) -> None:

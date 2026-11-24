@@ -1,0 +1,102 @@
+"""Lo que pintan Mandos y Registro (interfaz v2). Solo lectura de la base: el estado publicado es el que
+leyó `centro-n8n` la última vez (cada minuto, y justo después de cada cambio de interruptor)."""
+from __future__ import annotations
+
+import json
+
+from flask import Blueprint, current_app, jsonify
+
+from . import acceso, db
+from .cron import describir
+from .estados import calcular, cuando, fuente_estado, proxima, situaciones, NOMBRES
+from .interruptores import AMBITOS, estado_maestro
+from .lanzar import bloqueo_guia, entrada
+
+bp = Blueprint("mandos", __name__)
+
+
+def _horario(p) -> str:
+    if p["horario"]:
+        return " · ".join(describir(h["cron"]) for h in p["horario"])
+    return {"cerveza.procesar-correo": "mira el correo cada minuto", "cerveza.rama-lote": "mira PDT LISTAR cada 60 min",
+            "transcripciones.cola": "recibe links por webhook", "cerveza.consultas": "responde a la web y al bot",
+            "cerveza.centro-mando-tg": "espera órdenes del bot", "moneys.lanzador": "espera órdenes del bot",
+            "moneys.fase1": "mira la carpeta TRADE REPUBLIC"}.get(p.id, "sin hora (espera su disparo)")
+
+
+def item(p, sit, leidos, ahora) -> dict:
+    est = calcular(p, sit, ahora)
+    accion, motivo = entrada(p)
+    guia = bloqueo_guia(p)
+    sig = proxima(p, ahora)
+    f = leidos.get(p.workflow_id) if p.workflow_id else None
+    return {
+        "id": p.id, "proyecto": p.proyecto, "nombre": p["nombre"], "motor": p.motor,
+        "interruptor": p.interruptor, "en_todos": bool((p.get("n8n") or {}).get("en_todos")),
+        "publicado": None if f is None else bool(f["publicado"]),
+        "borrador_distinto": None if f is None or f["borrador_distinto"] is None else bool(f["borrador_distinto"]),
+        "horario": _horario(p), "proxima": db.iso(sig) if sig else None,
+        "estado": est, "estado_nombre": NOMBRES[est], "cuando": cuando(p, est, sit, ahora),
+        "lanzable": accion is not None and guia is None, "motivo_no": motivo or guia,
+        "parametros": p["lanzar"]["parametros"], "pide_huella": p.pide_huella,
+        "gasta": p["gasta"], "escribe": p["escribe"], "nota": p.get("nota"),
+    }
+
+
+@bp.get("/api/mandos")
+@acceso.requiere_sesion
+def mandos():
+    app = current_app
+    registro = app.config["REGISTRO"]
+    ahora = app.config["RELOJ"]()
+    c = db.conectar(app.config["CENTRO"].db)
+    try:
+        sit = situaciones(c, registro)
+        leidos = {f["workflow_id"]: f for f in c.execute("SELECT * FROM flujos")}
+        fuente, leido_en = fuente_estado(c, ahora)
+    finally:
+        c.close()
+    proyectos = {}
+    for p in registro:
+        d = proyectos.setdefault(p.proyecto, {"flujos": [], "candados": [], "sub": [], "claude": []})
+        it = item(p, sit[p.id], leidos, ahora)
+        if p.motor == "n8n":
+            grupo = {"normal": "flujos", "siempre": "candados", "ninguno": "sub"}[p.interruptor]
+            d[grupo].append(it)
+        else:
+            d["claude"].append(it)
+    for d in proyectos.values():
+        d["flujos"].sort(key=lambda x: (not x["en_todos"], registro.get(x["id"])["n8n"].get("orden", 100), x["id"]))
+    todos = {a: estado_maestro(registro.en_todos(None if a == "global" else a),
+                               {k: {"publicado": bool(v["publicado"])} for k, v in leidos.items()}) for a in AMBITOS}
+    return jsonify(datos={"proyectos": proyectos, "todos": todos}, leido_en=leido_en or db.iso(ahora),
+                   fuente_estado=fuente)
+
+
+@bp.get("/api/actividad")
+@acceso.requiere_sesion
+def actividad():
+    """Registro (C-REG): eventos y acciones de Nieto, lo más reciente primero. De MONEYS, sin detalle."""
+    app = current_app
+    registro = app.config["REGISTRO"]
+    c = db.conectar(app.config["CENTRO"].db)
+    try:
+        filas = []
+        for e in c.execute("SELECT * FROM eventos ORDER BY ocurrido_en DESC, n DESC LIMIT 150"):
+            p = registro.get(e["proceso"])
+            filas.append({"en": e["ocurrido_en"], "tipo": "evento", "proyecto": e["proyecto"],
+                          "titulo": p["nombre"] if p else e["proceso"], "estado": e["estado"],
+                          "texto": None if (p and p.sin_detalle) else e["resumen"],
+                          "procesados": None if (p and p.sin_detalle) else e["procesados"],
+                          "origen": e["origen"] or e["emisor"], "execution_url": e["execution_url"]})
+        for a in c.execute("SELECT * FROM acciones ORDER BY en DESC, n DESC LIMIT 100"):
+            par = json.loads(a["parametros"] or "{}")
+            p = registro.get(par.get("id", "")) if isinstance(par.get("id"), str) else None
+            filas.append({"en": a["en"], "tipo": "accion", "proyecto": p.proyecto if p else None,
+                          "titulo": a["accion"], "estado": "accion",
+                          "texto": p["nombre"] if p else ", ".join(f"{k}: {v}" for k, v in par.items()),
+                          "procesados": None, "origen": a["usuario"], "execution_url": None})
+    finally:
+        c.close()
+    filas.sort(key=lambda x: x["en"], reverse=True)
+    return jsonify(datos=filas[:200])

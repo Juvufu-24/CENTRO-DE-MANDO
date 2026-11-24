@@ -5,7 +5,7 @@ motor: n8n
 n8n:
   workflow_id: zfgHFO1sK1Savdvq
   accion_puente: null
-  interruptor: normal
+  interruptor: ninguno
   en_todos: false
   orden: 100
 lanzar:
@@ -27,5 +27,5 @@ horario: []
 margen_min: 20
 avisos_proximos: []
 ciclo: null
-nota: 'Sub-flujo sin disparador propio: fuera de «todos» hasta H0-a (§ A6.3). La llama
-  0.4.'
+nota: 'Sub-flujo sin disparador propio: sin interruptor en el Centro hasta H0-a (§
+  A6.3). La llama 0.4.'
