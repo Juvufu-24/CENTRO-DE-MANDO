@@ -1,20 +1,30 @@
-"""Arranque local de las cuatro piezas, todas contra el n8n simulado. Nada sale de 127.0.0.1.
+"""Arranque local del Centro de mando, todo contra simulados. Nada sale de 127.0.0.1.
 
-    python app/arrancar_local.py
+    python app/arrancar_local.py                         # con Windows Hello (o la llave que ofrezca el navegador)
+    python app/arrancar_local.py --autenticador-prueba   # con un autenticador de prueba en la página
+    python app/arrancar_local.py --desplazar 100         # puertos 8120, 8121, 5779 y 5780 (si los otros están ocupados)
+    python app/arrancar_local.py --base app/local/otra.db  # otra base (por defecto, app/local/centro.db)
 
-- n8n simulado        127.0.0.1:5679
-- centro-n8n          127.0.0.1:8021  (la única que conoce la clave, aquí la del simulado)
-- centro-web          127.0.0.1:8020  (/salud, /api/registro, POST /api/eventos)
-- centro-tareas       cada minuto: latido, lectura de n8n y vigilante
+Abre http://localhost:8020 (no 127.0.0.1: WebAuthn no acepta una IP como dominio).
 
-Las claves y tokens se generan al vuelo para esta sesión y no se escriben en ningún archivo, salvo el
-token de emisor de prueba, que se imprime para poder mandar eventos a mano.
+- n8n simulado         127.0.0.1:5679  (con datos de ejemplo)
+- puente falso         127.0.0.1:5680  (CM · PUENTE, rutinas de Claude y webhook de la cola, simulados)
+- centro-n8n           127.0.0.1:8021  (la única pieza del Centro que conoce la clave de n8n)
+- centro-web           127.0.0.1:8020
+- centro-tareas        cada 5 s en local (60 s en el servidor): latido, lectura de n8n, vigilante,
+                       avisos y rutinas
+
+Las claves y tokens se generan al vuelo para esta sesión y no se escriben en ningún archivo. La
+contraseña de la sesión se imprime para poder entrar y registrar la llave. La base (`app/local/centro.db`)
+sí se conserva entre arranques, con las llaves registradas.
 """
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import secrets
+import socket
 import subprocess
 import sys
 import time
@@ -23,42 +33,83 @@ from pathlib import Path
 APP = Path(__file__).resolve().parent
 
 
+def sha(t: str) -> str:
+    return hashlib.sha256(t.encode()).hexdigest()
+
+
+def opcion(nombre, defecto):
+    if nombre in sys.argv:
+        i = sys.argv.index(nombre)
+        if i + 1 < len(sys.argv):
+            return sys.argv[i + 1]
+    return defecto
+
+
+def ocupado(puerto: int) -> bool:
+    with socket.socket() as s:
+        s.settimeout(0.3)
+        return s.connect_ex(("127.0.0.1", puerto)) == 0
+
+
 def main() -> int:
     sys.stdout.reconfigure(line_buffering=True, encoding="utf-8")
-    clave_n8n = secrets.token_urlsafe(24)
-    interno = secrets.token_urlsafe(24)
-    token_n8n = secrets.token_urlsafe(32)
+    prueba = "--autenticador-prueba" in sys.argv
+    d = int(opcion("--desplazar", "0"))
+    web, servicio, n8n, puente_p = 8020 + d, 8021 + d, 5679 + d, 5680 + d
+    # En Windows dos servidores pueden enlazar el mismo puerto sin error: se comprueba antes
+    en_uso = [x for x in (web, servicio, n8n, puente_p) if ocupado(x)]
+    if en_uso:
+        print(f"Puertos ocupados: {en_uso}. ¿Hay otro arranque local en marcha? Páralo o usa --desplazar 100.")
+        return 2
+    t = {k: secrets.token_urlsafe(32) for k in
+         ("n8n_api", "interno", "emisor_n8n", "emisor_rutina_lote", "emisor_rutina_formato", "puente", "nube")}
     contrasena = secrets.token_urlsafe(18)
     sys.path.insert(0, str(APP))
     from centro.acceso import hash_clave
     base = dict(os.environ)
-    base["CENTRO_CLAVE_HASH"] = hash_clave(contrasena)
     base.update({
-        "PYTHONPATH": str(APP),
-        "PYTHONIOENCODING": "utf-8",
-        "CENTRO_N8N_URL": "http://127.0.0.1:8021",
+        "PYTHONPATH": str(APP), "PYTHONIOENCODING": "utf-8",
+        "CENTRO_CLAVE_HASH": hash_clave(contrasena),
+        "CENTRO_ORIGEN": f"http://localhost:{web}", "CENTRO_RP_ID": "localhost",
+        "CENTRO_PUERTO": str(web), "CENTRO_N8N_PUERTO": str(servicio), "N8N_FALSO_PUERTO": str(n8n),
+        "PUENTE_FALSO_PUERTO": str(puente_p),
+        "CENTRO_AUTENTICADOR_PRUEBA": "1" if prueba else "0",
+        "CENTRO_MODO_LOCAL": "1", "CENTRO_CICLO_S": "5",
+        "CENTRO_N8N_URL": f"http://127.0.0.1:{servicio}", "CENTRO_N8N_TOKEN_INTERNO": t["interno"],
         "CENTRO_SALUD": str(APP.parent / "config" / "salud.local.yaml"),
-        "CENTRO_N8N_TOKEN_INTERNO": interno,
-        "CENTRO_TOKEN_N8N_SHA256": hashlib.sha256(token_n8n.encode()).hexdigest(),
+        "CENTRO_TOKEN_N8N_SHA256": sha(t["emisor_n8n"]),
+        "CENTRO_TOKEN_RUTINA_IDENTIFICAR_LOTE_SHA256": sha(t["emisor_rutina_lote"]),
+        "CENTRO_TOKEN_RUTINA_FORMATO_SHA256": sha(t["emisor_rutina_formato"]),
+        "CENTRO_PUENTE_URL": f"http://127.0.0.1:{puente_p}/webhook/centro-mando", "CENTRO_PUENTE_TOKEN": t["puente"],
+        "CENTRO_TOKEN_PUENTE_SHA256": sha(t["puente"]),
+        "CENTRO_CLAUDE_NUBE_URL": f"http://127.0.0.1:{puente_p}", "CENTRO_CLAUDE_NUBE_TOKEN": t["nube"],
+        "CENTRO_COLA_WEBHOOK": f"http://127.0.0.1:{puente_p}/webhook/cola-transcripcion",
     })
+    if "--base" in sys.argv:
+        base["CENTRO_DB"] = str(Path(opcion("--base", "")).resolve())
+    puente = {"CENTRO_URL": f"http://127.0.0.1:{web}", "N8N_URL": f"http://127.0.0.1:{n8n}", "N8N_API_KEY": t["n8n_api"],
+              "PUENTE_TOKEN": t["puente"], "EMISOR_N8N_TOKEN": t["emisor_n8n"], "CLAUDE_NUBE_TOKEN": t["nube"],
+              "TOKENS_RUTINA": json.dumps({"identificar-lote-cerveza": t["emisor_rutina_lote"],
+                                           "transcripciones": t["emisor_rutina_formato"]})}
     piezas = [
-        ("n8n-simulado", [sys.executable, str(APP / "simulados" / "n8n_falso.py")], {"N8N_API_KEY": clave_n8n}),
-        ("centro-n8n", [sys.executable, "-m", "centro_n8n"],
-         {"N8N_API_KEY": clave_n8n, "N8N_URL": "http://127.0.0.1:5679"}),
+        ("n8n-simulado", [sys.executable, str(APP / "simulados" / "n8n_falso.py")], {"N8N_API_KEY": t["n8n_api"]}),
+        ("puente-falso", [sys.executable, str(APP / "simulados" / "puente_falso.py")], puente),
+        ("centro-n8n", [sys.executable, "-m", "centro_n8n"], {"N8N_API_KEY": t["n8n_api"], "N8N_URL": f"http://127.0.0.1:{n8n}"}),
         ("centro-web", [sys.executable, "-m", "centro.web"], {}),
         ("centro-tareas", [sys.executable, "-m", "centro.tareas"], {}),
     ]
     procesos = []
     for nombre, orden, extra in piezas:
         env = dict(base)
+        env.pop("N8N_API_KEY", None)  # la clave de n8n solo la ven centro-n8n y los simulados (§ A20.2)
         env.update(extra)
-        if nombre != "centro-n8n" and nombre != "n8n-simulado":
-            env.pop("N8N_API_KEY", None)  # la clave de n8n solo la ve centro-n8n (§ A20.2)
         procesos.append((nombre, subprocess.Popen(orden, cwd=APP, env=env)))
         time.sleep(1.0)
-    print("\nCentro de mando en local: http://127.0.0.1:8020/salud")
-    print(f"Token de emisor «n8n» para esta sesión: {token_n8n}")
-    print(f"Contraseña de esta sesión (POST /api/acceso/contrasena): {contrasena}")
+    print(f"\nCentro de mando en local: http://localhost:{web}  (no 127.0.0.1: WebAuthn no acepta una IP)")
+    print(f"Contraseña de esta sesión: {contrasena}")
+    print(f"Token de emisor «n8n» de esta sesión (para mandar eventos a mano): {t['emisor_n8n']}")
+    print("Autenticador: " + ("DE PRUEBA en la página (no es Windows Hello)" if prueba else
+                              "el del navegador (Windows Hello). Si no lo ofrece: --autenticador-prueba"))
     print("Ctrl+C para parar.\n")
     try:
         while all(p.poll() is None for _, p in procesos):

@@ -1,0 +1,177 @@
+"""Puente falso (solo local): hace lo que harán en n8n `CM · PUENTE`, el flujo de la cola y, por su cuenta,
+el disparador de las rutinas de Claude en la nube. Nada de aquí habla con un sistema real.
+
+- `POST /webhook/centro-mando` (token del puente): responde 202, **verifica el lanzamiento** con el Centro
+  (§ A20.4) y, si vale, «ejecuta» el destino en el n8n simulado y manda sus eventos con `lanzamiento_id`.
+- `POST /rutina/<tarea>/lanzar` (token del disparador): una rutina de Claude simulada que manda sus eventos.
+- `POST /webhook/cola-transcripcion`: clasifica la entrada como el flujo real (YouTube, X, archivo, link).
+- `POST /_simulado/fallar` (token del puente): la próxima ejecución de esa acción falla (para ensayar).
+Los recuentos (`procesados`) son DATOS DE EJEMPLO: 40 fotos por colección, 31 piezas que enriquecer.
+"""
+from __future__ import annotations
+
+import hmac
+import json
+import os
+import re
+import sys
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import requests
+from flask import Flask, jsonify, request
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from centro.enviar import origen  # noqa: E402  la misma clasificación que el flujo
+
+FOTOS = 40
+PIEZAS = 31
+
+
+def _iso():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class Guion:
+    """Qué devuelve cada acción simulada: (estado, procesados, resumen)."""
+
+    def __init__(self):
+        self.quedan = {}
+        self.enriquecer = []
+        self.fallar = set()
+        self.cerrojo = threading.Lock()
+
+    def resultado(self, accion: str, params: dict):
+        with self.cerrojo:
+            if accion in self.fallar:
+                self.fallar.discard(accion)
+                return "fallido", None, "Fallo de ensayo: el destino no respondió"
+            if accion == "cerveza.importar":
+                col = params.get("coleccion", "EDU")
+                quedan = self.quedan.get(col, FOTOS)
+                n = min(17 if col == "EDU" else 20, quedan)
+                if n == 0:
+                    self.quedan[col] = FOTOS  # para poder repetir el ensayo
+                    return "sin_pendientes", 0, f"{col}: sin fotos pendientes"
+                self.quedan[col] = quedan - n
+                return "completado", n, f"{n} fotos de {col} movidas a PDT LISTAR"
+            if accion == "cerveza.enriquecer":
+                if not self.enriquecer:
+                    self.enriquecer = [10, 10, 10, 1, 0]
+                n = self.enriquecer.pop(0)
+                if n == 0:
+                    return "sin_pendientes", 0, "Sin borradores pendientes"
+                if n == 1:
+                    return "parcial", 1, "1 hecha · 3 a pendiente_revision"
+                return "completado", n, f"{n} borradores enriquecidos"
+            return {"cerveza.lote": ("completado", None, "Dadas de alta las fotos de PDT LISTAR (RAMA LOTE no da recuento)"),
+                    "cerveza.sync": ("completado", PIEZAS, f"{PIEZAS} fotos subidas · web sincronizada"),
+                    "cerveza.sql": ("completado", 12, "12 filas sincronizadas con la web"),
+                    "cerveza.marcas": ("completado", 5, "5 artículos de marca publicados")}.get(
+                accion, ("completado", None, "Hecho"))
+
+
+def crear_app(entorno: dict, registro) -> Flask:
+    app = Flask(__name__)
+    guion = Guion()
+    centro = entorno["CENTRO_URL"].rstrip("/")
+    n8n = entorno["N8N_URL"].rstrip("/")
+    dura = float(entorno.get("PUENTE_DURACION_S", "4"))
+    por_accion = {(p.get("n8n") or {}).get("accion_puente"): p for p in registro.de_n8n()
+                  if (p.get("n8n") or {}).get("accion_puente")}
+    por_tarea = {p["claude"]["tarea"]: p for p in registro if p.motor.startswith("claude")}
+    tokens_rutina = json.loads(entorno.get("TOKENS_RUTINA", "{}"))  # tarea -> token de su emisor
+
+    def token(cab: str, esperado: str) -> bool:
+        return bool(esperado) and hmac.compare_digest(request.headers.get(cab, ""), f"Bearer {esperado}")
+
+    def evento(tok, p, estado, id_evento, lanzamiento_id, procesados=None, resumen=None, duracion=None):
+        requests.post(f"{centro}/api/eventos", timeout=10, headers={"Authorization": f"Bearer {tok}"}, json={
+            "proceso": p.id, "proyecto": p.proyecto, "estado": estado, "id_evento": id_evento, "ocurrido_en": _iso(),
+            "origen": "simulado", "resumen": resumen, "procesados": procesados, "duracion_segundos": duracion,
+            "lanzamiento_id": lanzamiento_id})
+
+    def ejecutar(accion, params, lid):
+        # § A20.4: lo primero, preguntar al Centro si este lanzamiento lo emitió él
+        r = requests.get(f"{centro}/api/lanzamientos/{lid}/verificar", timeout=10,
+                         params={"accion": accion, "parametros": json.dumps(params)},
+                         headers={"Authorization": f"Bearer {entorno['PUENTE_TOKEN']}"})
+        if r.status_code != 200 or not r.json().get("valido"):
+            app.logger.warning("lanzamiento no verificado: no se ejecuta nada")
+            return
+        p = por_accion[accion]
+        estado, procesados, resumen = guion.resultado(accion, params)
+        final = "error" if estado == "fallido" else "success"
+        e = requests.post(f"{n8n}/_simulado/ejecuciones", timeout=10, headers={"X-N8N-API-KEY": entorno["N8N_API_KEY"]},
+                          json={"workflowId": p.workflow_id, "dura_s": dura, "final": final}).json()
+        tok = entorno["EMISOR_N8N_TOKEN"]
+        evento(tok, p, "iniciado", f"{e['id']}:iniciado", lid)
+        time.sleep(dura)
+        evento(tok, p, estado, f"{e['id']}:{estado}", lid, procesados, resumen, int(dura))
+
+    def rutina(tarea, params, lid):
+        p = por_tarea[tarea]
+        tok = tokens_rutina.get(tarea, "")
+        evento(tok, p, "iniciado", f"{lid}:iniciado", lid)
+        time.sleep(dura * 1.5)
+        res = {"identificar-lote-cerveza": (FOTOS, "40 fotos · 6 sin identificar · 2 grupos repetidos"),
+               "transcripciones": (2, "2 transcripciones con formato")}.get(tarea, (None, "Hecho"))
+        evento(tok, p, "completado", f"{lid}:completado", lid, res[0], res[1], int(dura * 1.5))
+
+    @app.post("/webhook/centro-mando")
+    def webhook():
+        if not token("Authorization", entorno["PUENTE_TOKEN"]):
+            return jsonify(error="no autorizado"), 401
+        d = request.get_json(silent=True) or {}
+        accion, params, lid = d.get("accion"), d.get("parametros") or {}, d.get("lanzamiento_id")
+        if accion not in por_accion or not isinstance(lid, str):
+            return jsonify(error="acción fuera del catálogo"), 400  # catálogo cerrado, como el de 11.
+        threading.Thread(target=ejecutar, args=(accion, params, lid), daemon=True).start()
+        return jsonify(aceptado=True, accion=accion), 202
+
+    @app.post("/rutina/<tarea>/lanzar")
+    def lanzar_rutina(tarea):
+        if not token("Authorization", entorno["CLAUDE_NUBE_TOKEN"]):
+            return jsonify(error="no autorizado"), 401
+        if tarea not in por_tarea or por_tarea[tarea].motor != "claude-nube":
+            return jsonify(error="rutina desconocida"), 404
+        d = request.get_json(silent=True) or {}
+        threading.Thread(target=rutina, args=(tarea, d.get("parametros") or {}, d.get("lanzamiento_id")),
+                         daemon=True).start()
+        return jsonify(aceptada=True), 202
+
+    @app.post("/webhook/cola-transcripcion")
+    def cola():
+        d = request.get_json(silent=True) or {}
+        entrada = str(d.get("entrada") or "")
+        o = origen(entrada)
+        if o is None:
+            return jsonify(ok=False, estado="Rechazada", motivo="Entrada no reconocida: ni YouTube, ni X, ni un archivo, ni un link")
+        if o == "Otro link" and not re.match(r"^https?://[^\s/]+\.[^\s/]+", entrada):
+            return jsonify(ok=False, estado="Rechazada", motivo="El link no parece válido")
+        return jsonify(ok=True, estado="Pendiente", origen=o)
+
+    @app.post("/_simulado/fallar")
+    def fallar():
+        if not token("Authorization", entorno["PUENTE_TOKEN"]):
+            return jsonify(error="no autorizado"), 401
+        accion = (request.get_json(silent=True) or {}).get("accion")
+        if accion not in por_accion:
+            return jsonify(error="acción desconocida"), 404
+        guion.fallar.add(accion)
+        return jsonify(ok=True)
+
+    return app
+
+
+if __name__ == "__main__":
+    from centro import registro as reg
+    from centro.config import Config
+    faltan = [k for k in ("CENTRO_URL", "N8N_URL", "N8N_API_KEY", "PUENTE_TOKEN", "EMISOR_N8N_TOKEN", "CLAUDE_NUBE_TOKEN")
+              if not os.environ.get(k)]
+    if faltan:
+        raise SystemExit(f"Faltan variables: {faltan} (lo arranca app/arrancar_local.py)")
+    crear_app(dict(os.environ), reg.cargar(Config().procesos)).run(
+        host="127.0.0.1", port=int(os.environ.get("PUENTE_FALSO_PUERTO", "5680")), threaded=True)

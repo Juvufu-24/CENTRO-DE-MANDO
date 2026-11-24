@@ -4,4 +4,4 @@ sondas:
   n8n:
     nombre: n8n (simulado)
     tipo: http
-    url: http://127.0.0.1:5679/healthz
+    url: http://127.0.0.1:${N8N_FALSO_PUERTO}/healthz   # lo pone arrancar_local.py

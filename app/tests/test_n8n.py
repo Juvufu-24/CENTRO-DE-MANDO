@@ -176,3 +176,18 @@ def test_despublicado_en_n8n_es_apagado_para_el_vigilante(config, registro, clie
     est.flujos[SQL]["active"] = True
     r = tareas.ciclo(config, registro, ahora + timedelta(minutes=1), cliente)
     assert "cerveza.sql" in r["sin_senal"]
+
+
+def test_ejecucion_en_curso_que_desaparece_no_se_queda_en_curso(config, registro, cliente, n8n):
+    est, _ = n8n
+    e = est.ejecucion(SQL, "running", "2026-11-24T03:00:00Z", None)
+    ahora = datetime(2026, 11, 24, 3, 5, tzinfo=timezone.utc)
+    tareas.ciclo(config, registro, ahora, cliente)
+    c = db.conectar(config.db)
+    try:
+        assert c.execute("SELECT estado FROM ejecuciones WHERE id = ?", (e["id"],)).fetchone()[0] == "running"
+        est.ejecuciones.remove(e)  # n8n la borra
+        tareas.ciclo(config, registro, ahora + timedelta(minutes=1), cliente)
+        assert c.execute("SELECT estado FROM ejecuciones WHERE id = ?", (e["id"],)).fetchone()[0] == "desaparecida"
+    finally:
+        c.close()

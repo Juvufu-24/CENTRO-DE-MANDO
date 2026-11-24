@@ -16,6 +16,7 @@ from __future__ import annotations
 import copy
 import hmac
 import os
+import time
 from datetime import datetime, timezone
 
 from flask import Flask, abort, jsonify, request
@@ -26,7 +27,18 @@ class EstadoN8n:
         self.flujos: dict[str, dict] = {}
         self.ejecuciones: list[dict] = []
         self.peticiones: list[tuple[str, str, dict]] = []
-        self._sig = 1000
+        # Ids crecientes entre arranques: el Centro lee «desde el último visto» y su base sobrevive
+        self._sig = int(time.time())
+        self.fines: dict[str, tuple[float, str]] = {}  # id -> (cuándo termina, cómo)
+
+    def terminar_pendientes(self):
+        """Las ejecuciones simuladas «en curso» terminan solas a su hora."""
+        ahora = time.time()
+        for e in self.ejecuciones:
+            fin = self.fines.get(e["id"])
+            if fin and fin[0] <= ahora and e["status"] == "running":
+                e["status"], e["stoppedAt"], e["finished"] = fin[1], _ahora(), fin[1] == "success"
+                del self.fines[e["id"]]
 
     def flujo(self, wf, nombre, publicado=True, borrador_distinto=False):
         v_pub = f"{wf}-v1"
@@ -60,6 +72,7 @@ def crear_app(api_key: str, estado: EstadoN8n | None = None) -> Flask:
 
     @app.before_request
     def clave():
+        est.terminar_pendientes()
         est.peticiones.append((request.method, request.path, dict(request.args)))
         if request.path == "/healthz":
             return jsonify(status="ok")  # como el real: sin clave
@@ -135,14 +148,47 @@ def crear_app(api_key: str, estado: EstadoN8n | None = None) -> Flask:
                 return jsonify(_ej(e, False))
         abort(404)
 
+    # --- Solo del simulado: lo que haría n8n por dentro (lo usa el puente falso) ---
+    @app.post("/_simulado/ejecuciones")
+    def simular_ejecucion():
+        d = request.get_json(silent=True) or {}
+        wf = d.get("workflowId")
+        if wf not in est.flujos:
+            abort(404)
+        e = est.ejecucion(wf, "running")
+        est.fines[e["id"]] = (time.time() + float(d.get("dura_s", 4)), d.get("final", "success"))
+        return jsonify(_ej(e, False)), 201
+
     return app
 
 
-def sembrar(registro) -> EstadoN8n:
-    """Estado de partida para el arranque local: todo el registro publicado, con un borrador distinto en 6. SQL."""
+def sembrar(registro, ejemplo: bool = False, ahora=None) -> EstadoN8n:
+    """Estado de partida: todo publicado, con un borrador distinto en 6. SQL. Con `ejemplo=True` (el
+    arranque local), además DATOS DE EJEMPLO para que la pantalla tenga vida:
+    - todo publicado, salvo RAMA LOTE y 9B (apagados, como en la maqueta v2) y con un borrador en 6. SQL;
+    - una ejecución correcta a la última hora de cada flujo con horario, salvo:
+      5. FOTOS WEB, que falló (sale «Error» y su aviso), y 8. MARCAS, sin ejecución (sale «Sin señal»);
+    - 4. BARRIDO en curso desde hace 4 minutos (termina solo a los 6).
+    """
+    from datetime import timedelta
+    ahora = ahora or datetime.now(timezone.utc)
     est = EstadoN8n()
+    apagados = {"cerveza.rama-lote", "cerveza.solicitar-formulario"} if ejemplo else set()
     for p in registro.de_n8n():
-        est.flujo(p.workflow_id, p["nombre"], publicado=True, borrador_distinto=(p.id == "cerveza.sql"))
+        est.flujo(p.workflow_id, p["nombre"], publicado=p.id not in apagados, borrador_distinto=(p.id == "cerveza.sql"))
+    if not ejemplo:
+        est.flujo("zzOTROFLUJOajeno1", "Un flujo que no está en el registro")
+        return est
+    iso = lambda dt: dt.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    for p in registro.de_n8n():
+        if not p["horario"] or p.id in apagados or p.id in ("cerveza.marcas", "cerveza.barrido"):
+            continue
+        t = max(c.anterior(ahora) for c in p.crons)
+        est.ejecucion(p.workflow_id, "error" if p.id == "cerveza.fotos-web" else "success",
+                      iso(t + timedelta(seconds=5)), iso(t + timedelta(minutes=3)))
+    b = registro.get("cerveza.barrido")
+    e = est.ejecucion(b.workflow_id, "running", iso(ahora - timedelta(minutes=4)), None)
+    est.fines[e["id"]] = (time.time() + 360, "success")
     est.flujo("zzOTROFLUJOajeno1", "Un flujo que no está en el registro")
     return est
 
@@ -156,5 +202,5 @@ if __name__ == "__main__":
     clave = os.environ.get("N8N_API_KEY", "")
     if not clave:
         raise SystemExit("Falta N8N_API_KEY (en local, la que quieras: el simulado la compara)")
-    est = sembrar(reg.cargar(Config().procesos))
+    est = sembrar(reg.cargar(Config().procesos), ejemplo=os.environ.get("N8N_FALSO_EJEMPLO", "1") == "1")
     crear_app(clave, est).run(host="127.0.0.1", port=int(os.environ.get("N8N_FALSO_PUERTO", "5679")))

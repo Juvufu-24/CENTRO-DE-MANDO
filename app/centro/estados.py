@@ -92,7 +92,14 @@ def cuando(p: Proceso, estado: str, s: Situacion, ahora: datetime) -> str:
             txt += f" · {_min(timedelta(seconds=s.ultimo['duracion_segundos'])) if s.ultimo['duracion_segundos'] >= 60 else '<1 min'}"
         return txt
     if estado == "sin_senal" and s.sin_senal:
-        return s.sin_senal.get("resumen") or ""
+        # Corto para la columna; la frase entera va en `motivo` (detalle de la fila)
+        partes = (s.sin_senal.get("id_evento") or "").split(":", 2)
+        if len(partes) == 3 and partes[2][:1].isdigit():
+            try:
+                return f"debía a las {_hora(db.leer_iso(partes[2]))}"
+            except ValueError:
+                pass
+        return "sin terminar"
     if estado == "apagado":
         return "no correrá"
     sig = proxima(p, ahora)
@@ -137,6 +144,7 @@ def fila(p: Proceso, s: Situacion, ahora: datetime) -> dict:
     sig = proxima(p, ahora)
     return {"id": p.id, "proyecto": p.proyecto, "nombre": p["nombre"], "motor": p.motor,
             "estado": est, "estado_nombre": NOMBRES[est], "cuando": cuando(p, est, s, ahora),
+            "motivo": s.sin_senal.get("resumen") if est == "sin_senal" and s.sin_senal else None,
             "proxima": db.iso(sig) if sig else None, "candado": p.interruptor == "siempre", "ultimo": detalle}
 
 

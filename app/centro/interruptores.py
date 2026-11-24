@@ -118,7 +118,7 @@ def cambiar_uno(proceso_id):
     finally:
         c.close()
     if codigo == 409:
-        return jsonify(error="borrador", detalle=r.get("detalle")), 409
+        return jsonify(error="borrador", motivo=r.get("motivo"), detalle=r.get("detalle")), 409
     if codigo >= 400:
         return jsonify(error="n8n no aplicó el cambio: el flujo queda como estaba", codigo=codigo), 502
     return jsonify(ok=True, publicado=r["publicado"])
@@ -149,8 +149,13 @@ def cambiar_todos(ambito):
         for i, p in enumerate(lista):
             if i and pausa:
                 time.sleep(pausa)  # una llamada cada medio segundo
-            if encender and antes.get(p.workflow_id, {}).get("borrador_distinto"):
+            leido = antes.get(p.workflow_id, {})
+            if encender and leido.get("borrador_distinto"):
                 resultados.append({"id": p.id, "ok": False, "motivo": "tiene cambios sin publicar: excluido"})
+                continue
+            if encender and not leido.get("publicado") and leido.get("borrador_distinto") is None:
+                resultados.append({"id": p.id, "ok": False,
+                                   "motivo": "no se sabe qué versión estaba publicada: excluido, hazlo uno a uno"})
                 continue
             try:
                 codigo, r = n8n.encender(p.workflow_id) if encender else n8n.apagar(p.workflow_id)

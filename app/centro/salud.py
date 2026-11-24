@@ -6,6 +6,7 @@ Pendiente: servidor (carga, memoria, disco, proceso > 90 % de CPU), certificados
 """
 from __future__ import annotations
 
+import os
 import socket
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -33,6 +34,7 @@ def cargar_config(ruta: str | Path) -> dict:
     umbral = int(d.get("fallos_para_rojo", 2))
     sondas = {}
     for clave, s in (d.get("sondas") or {}).items():
+        s = {k: os.path.expandvars(v) if isinstance(v, str) else v for k, v in s.items()}  # p. ej. ${N8N_FALSO_PUERTO}
         if s.get("tipo") not in ("http", "tcp"):
             raise ValueError(f"salud.yaml: sonda {clave} con tipo desconocido")
         sondas[clave] = {**s, "umbral": int(s.get("fallos_para_rojo", umbral))}

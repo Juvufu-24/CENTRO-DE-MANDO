@@ -268,10 +268,17 @@ def nueva(c, rutina, params, usuario, ahora) -> str:
     return eid
 
 
-def _vista(rutina, f) -> dict:
+MOTORES = {"n8n": "por el puente", "claude-nube": "Claude en la nube", "claude-portatil": "Claude en el portátil"}
+
+
+def _vista(rutina, f, registro) -> dict:
+    def detalle(paso):
+        p = registro.get(paso["proceso"])
+        return f"{p['nombre']} · {MOTORES.get(p.motor, p.motor)}"
     d = {"id": rutina["id"], "nombre": rutina["nombre"], "descripcion": rutina.get("descripcion"),
          "proyecto": rutina.get("proyecto"), "parametros": rutina.get("parametros") or [],
-         "pasos": [{"nombre": p["nombre"], "proceso": p["proceso"]} for p in rutina["pasos"]], "ejecucion": None}
+         "pasos": [{"nombre": p["nombre"], "proceso": p["proceso"], "detalle": detalle(p)} for p in rutina["pasos"]],
+         "ejecucion": None}
     if f is not None:
         e = _cargar_e(f)
         d["ejecucion"] = {k: e[k] for k in ("id", "estado", "paso", "tanda", "textos", "sumas", "parciales",
@@ -289,7 +296,7 @@ def listar():
         out = []
         for rid, r in app.config["RUTINAS"].items():
             f = c.execute("SELECT * FROM rutinas_ejecuciones WHERE rutina = ? ORDER BY desde DESC LIMIT 1", (rid,)).fetchone()
-            out.append(_vista(r, f))
+            out.append(_vista(r, f, app.config["REGISTRO"]))
     finally:
         c.close()
     return jsonify(datos=out, leido_en=db.iso(app.config["RELOJ"]()), fuente_estado="fresco")

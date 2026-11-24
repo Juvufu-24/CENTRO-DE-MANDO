@@ -2,48 +2,37 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
 <title>Centro de mando</title>
-<link rel="stylesheet" href="/static/app.css">
-<script src="/static/app.js" defer></script>
+<link rel="stylesheet" href="/static/app.css?v={{ version }}">
+{% if autenticador_prueba %}<script src="/static/autenticador_prueba.js?v={{ version }}"></script>{% endif %}
+<script src="/static/app.js?v={{ version }}" defer></script>
 </head>
-<body>
-<main id="acceso" class="acceso" hidden>
-  <h1>Centro de mando</h1>
-  <p class="nota">La llave de acceso con la huella llega en la siguiente versión. Mientras, la contraseña de respaldo.</p>
-  <form id="form-acceso">
-    <label for="contrasena">Contraseña</label>
-    <input id="contrasena" type="password" autocomplete="current-password" required>
-    <button type="submit">Entrar</button>
-    <p id="error-acceso" class="error" role="alert"></p>
-  </form>
-</main>
-
-<div id="app" hidden>
-  <header class="cabecera">
-    <h1>Centro de mando</h1>
-    <nav class="pestanas" id="pestanas" aria-label="Proyecto">
-      <button data-proyecto="" class="activa">Todos</button>
-      <button data-proyecto="cerveza">Cerveza</button>
-      <button data-proyecto="moneys">MONEYS</button>
-      <button data-proyecto="transcripciones">Transcripciones</button>
-    </nav>
+<body data-local="{{ '1' if modo_local else '0' }}" data-prueba="{{ '1' if autenticador_prueba else '0' }}">
+<div id="app" data-den="normal" hidden>
+  <header class="cab">
+    <div class="gut wide">
+      <div class="cab__1">
+        <h1>Centro de mando</h1>
+        <div class="cab__r">
+          <span id="reloj" title="Hora de Madrid"></span>
+          <button class="cab__b" id="btnPrefs" type="button" aria-label="Preferencias" title="Preferencias"></button>
+        </div>
+      </div>
+      <div class="busc" id="buscWrap">
+        <span aria-hidden="true">/</span>
+        <input id="q" type="search" placeholder="filtrar procesos y flujos" autocomplete="off" aria-label="Filtrar procesos y flujos">
+      </div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Proyectos"></div>
+      <div class="cont" id="cont" role="group" aria-label="Filtrar por estado"></div>
+      <div class="vistas" id="vistas" role="group" aria-label="Vistas"></div>
+    </div>
   </header>
-
-  <section id="atencion" class="atencion" hidden aria-label="Requiere tu atención">
-    <h2>Requiere tu atención</h2>
-    <ul id="lista-atencion"></ul>
-  </section>
-
-  <section class="contadores" id="contadores" aria-label="Filtrar por estado"></section>
-
-  <section aria-label="Procesos">
-    <p id="vacio" class="vacio" hidden>Ningún proceso con este filtro.</p>
-    <p id="cargando" class="vacio">Cargando…</p>
-    <ul id="procesos" class="procesos"></ul>
-  </section>
-
-  <footer class="pie" id="pie" role="status"></footer>
+  <main id="main"><div class="gut wide" id="lienzo"></div></main>
+  <button class="pie gut" id="pie" type="button" aria-label="Salud de los motores"></button>
+  <nav class="nav" id="nav" aria-label="Vistas"></nav>
 </div>
+<div id="acceso" hidden></div>
 </body>
 </html>

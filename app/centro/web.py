@@ -10,6 +10,13 @@ from . import db, registro as reg
 from .config import Config, cargar_tokens_emisores
 
 
+def version_estaticos() -> str:
+    """Cambia con cada archivo estático nuevo: el navegador no se queda con un app.js viejo."""
+    from pathlib import Path
+    carpeta = Path(__file__).parent / "static"
+    return str(int(max(f.stat().st_mtime for f in carpeta.iterdir())))
+
+
 def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, str] | None = None,
               clave_hash: str | None = None) -> Flask:
     config = config or Config()
@@ -23,6 +30,7 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     app.config["DETRAS_DE_NGINX"] = os.environ.get("CENTRO_DETRAS_DE_NGINX") == "1"
     # Solo en local: carga en la página un autenticador WebAuthn de prueba (no es una llave de verdad)
     app.config["AUTENTICADOR_PRUEBA"] = os.environ.get("CENTRO_AUTENTICADOR_PRUEBA") == "1"
+    app.config["MODO_LOCAL"] = os.environ.get("CENTRO_MODO_LOCAL") == "1"  # enseña «datos de ejemplo»
     db.iniciar(config.db)
 
     from . import (acceso, avisos, enviar, estados, eventos, interruptores, lanzar, llaves, mandos, rutinas,
@@ -48,6 +56,8 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
         r.headers["Referrer-Policy"] = "same-origin"
         if r.mimetype == "application/json":
             r.headers["Cache-Control"] = "no-store"
+        elif r.mimetype == "text/html":
+            r.headers["Cache-Control"] = "no-cache"  # la página lleva la versión de los estáticos
         return r
 
     @app.get("/salud")
@@ -69,7 +79,8 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
 
     @app.get("/")
     def inicio():
-        return render_template("index.html", autenticador_prueba=app.config["AUTENTICADOR_PRUEBA"])
+        return render_template("index.html", autenticador_prueba=app.config["AUTENTICADOR_PRUEBA"],
+                               modo_local=app.config["MODO_LOCAL"], version=version_estaticos())
 
     @app.get("/api/registro")
     @acceso.requiere_sesion

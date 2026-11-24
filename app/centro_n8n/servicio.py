@@ -118,8 +118,12 @@ def crear_app(registro, transporte, token_interno: str) -> Flask:
         if version is None or estado["borrador_distinto"]:
             # § A6.2 / Q-N1: encender publicaría cambios sin publicar. Solo con permiso expreso.
             if not aceptar:
-                return jsonify(error="borrador", detalle="este flujo tiene cambios sin publicar: encenderlo los publicará",
-                               **estado), 409
+                if version is None:  # hipótesis H0-b: al despublicar, n8n no dice cuál estaba publicada
+                    return jsonify(error="borrador", motivo="sin_version",
+                                   detalle="no se sabe qué versión estaba publicada: encenderlo publicará la versión "
+                                           "guardada en n8n", **estado), 409
+                return jsonify(error="borrador", motivo="borrador",
+                               detalle="este flujo tiene cambios sin publicar: encenderlo los publicará", **estado), 409
             version = f.get("versionId")
         f = n8n("POST", f"/api/v1/workflows/{wf}/activate", json={"versionId": version})
         return jsonify(_estado(f))

@@ -131,3 +131,17 @@ def test_las_acciones_quedan_anotadas(cliente, est, huella, config):
     finally:
         c.close()
     assert len(f) == 1 and f[0]["accion"] == "flujo.apagar" and f[0]["usuario"] == "nieto"
+
+
+def test_flujo_nunca_visto_encendido_no_se_publica_a_ciegas(cliente, est, huella):
+    """Hipótesis H0-b: si n8n no dice qué versión estaba publicada, encender exige permiso expreso,
+    y el encendido en bloque lo deja fuera con su motivo."""
+    est.flujos[FOTOS]["active"], est.flujos[FOTOS]["activeVersionId"] = False, None
+    r = _uno(cliente, "cerveza.fotos-web", True, huella("flujo.encender", {"id": "cerveza.fotos-web", "aceptar_borrador": False}))
+    assert r.status_code == 409 and r.get_json()["motivo"] == "sin_version"
+    d = _todos(cliente, "cerveza", True, huella("todos.encender", {"ambito": "cerveza"})).get_json()
+    motivo = next(x["motivo"] for x in d["flujos"] if x["id"] == "cerveza.fotos-web")
+    assert "no se sabe qué versión" in motivo and est.flujos[FOTOS]["active"] is False
+    r = _uno(cliente, "cerveza.fotos-web", True, huella("flujo.encender", {"id": "cerveza.fotos-web", "aceptar_borrador": True}),
+             aceptar_borrador=True)
+    assert r.status_code == 200 and est.flujos[FOTOS]["active"] is True

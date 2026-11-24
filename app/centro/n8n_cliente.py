@@ -61,11 +61,18 @@ class ClienteN8n:
                       "MIN(CASE WHEN estado IN ('running','new','waiting') THEN CAST(id AS INTEGER) END) AS r "
                       "FROM ejecuciones").fetchone()
         desde = (f["r"] - 1) if f["r"] is not None else (f["m"] or 0)
+        vistas = set()
         for e in self.ejecuciones(desde):
+            vistas.add(str(e["id"]))
             c.execute("INSERT INTO ejecuciones (id, workflow_id, estado, empezo_en, acabo_en, leido_en) VALUES (?,?,?,?,?,?) "
                       "ON CONFLICT(id) DO UPDATE SET estado=excluded.estado, acabo_en=excluded.acabo_en, leido_en=excluded.leido_en",
                       (e["id"], e["workflowId"], e["status"], _iso_o_none(e.get("startedAt")),
                        _iso_o_none(e.get("stoppedAt")), leido))
+        # Una ejecución «en curso» que n8n ya no devuelve se ha borrado (p. ej. a los 14 días, M-14):
+        # no puede quedarse «en curso» para siempre. Se marca y no genera evento (no se sabe cómo acabó).
+        for f in c.execute("SELECT id FROM ejecuciones WHERE estado IN ('running','new','waiting')").fetchall():
+            if f["id"] not in vistas:
+                c.execute("UPDATE ejecuciones SET estado = 'desaparecida', leido_en = ? WHERE id = ?", (leido, f["id"]))
         self._red_de_seguridad(c, registro, ahora)
 
     @staticmethod
