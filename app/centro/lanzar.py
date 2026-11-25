@@ -120,14 +120,16 @@ def nube_por_defecto():
     return ClaudeNubeHttp(url, token) if url and token else None
 
 
-def en_curso(c, registro, p, ahora) -> bool:
+def en_curso(c, registro, p, ahora, rutina: str | None = None) -> bool:
+    """¿Está ya en curso? Con `rutina`, no cuentan los lanzamientos de esa misma rutina: su evento final
+    puede llegar un instante antes de que el lanzamiento quede marcado como terminado."""
     if calcular(p, situaciones(c, registro)[p.id], ahora) == "en_curso":
         return True
     tmax = timedelta(minutes=p["confirma"]["tiempo_max_min"])
     marcas = ",".join("?" * len(ACTIVOS))
     f = c.execute(f"SELECT 1 FROM lanzamientos WHERE proceso = ? AND estado IN ({marcas}) AND creado > ? "
-                  f"AND (estado != 'en_cola' OR caduca > ?)",
-                  (p.id, *ACTIVOS, db.iso(ahora - tmax), db.iso(ahora))).fetchone()
+                  f"AND (estado != 'en_cola' OR caduca > ?) AND (rutina IS NULL OR rutina != ?)",
+                  (p.id, *ACTIVOS, db.iso(ahora - tmax), db.iso(ahora), rutina or "")).fetchone()
     return f is not None
 
 
@@ -138,7 +140,7 @@ def crear_lanzamiento(c, app, p, params: dict, usuario: str, ahora, rutina: str 
         return 409, {"error": motivo}
     if (m := bloqueo_guia(p)) and rutina is None:
         return 409, {"error": m}
-    if en_curso(c, app.config["REGISTRO"], p, ahora):
+    if en_curso(c, app.config["REGISTRO"], p, ahora, rutina=rutina):
         return 409, {"error": "ya está en curso: el Centro no lanza dos veces lo mismo"}
     lid = secrets.token_urlsafe(16)  # 128 bits
     if p.motor == "claude-portatil":

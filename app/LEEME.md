@@ -16,26 +16,33 @@ python -m pip install -r app/requirements.txt
 python app/arrancar_local.py
 ```
 
-Abre **http://localhost:8020**, no `127.0.0.1`: WebAuthn no acepta una IP como dominio.
+Abre **http://localhost:8020**. Para el flujo con llave hace falta `localhost`, no `127.0.0.1`: WebAuthn no acepta una IP como dominio.
 
 El arranque imprime la **contraseña de la sesión** (se genera al vuelo y no se guarda en ningún archivo).
 
-1. Entra con «Usar contraseña» y esa contraseña.
-2. La app te pide **registrar la llave de este aparato**: con Windows Hello, pon el dedo o el PIN de
-   Windows. Sin llave no se puede encender, apagar ni lanzar nada (§ A2, § A20.7).
-3. Desde ahí entras con «Entrar con huella», y cada interruptor, cada lanzamiento y la rutina vuelven a
-   pedir la huella: el permiso vale 5 minutos y solo para esa acción con esos datos (§ A19.1).
+**En el ordenador** (decisión de Nieto del 25/11/2026: sin Windows Hello):
+
+1. Entra con la contraseña. En el ordenador no se registra ninguna llave.
+2. Cada interruptor, cada lanzamiento y la rutina **vuelven a pedir la contraseña**. El permiso vale
+   5 minutos y solo para esa acción con esos datos (§ A19.1). Contrapesos (S-07): cuenta en el mismo
+   freno que la entrada (10 fallos por IP cada 15 min), cada intento queda en el Registro y **tres
+   contraseñas mal seguidas cierran la sesión**.
+
+**En el Android**, la llave con la huella: se entra con la contraseña una vez, la app ofrece registrar la
+llave de ese móvil, y desde ahí se entra y se confirma con la huella. Qué usa cada aparato lo decide su
+**sesión**, no el navegador: una sesión abierta con la llave (o en la que se registró una) confirma con la
+huella; cualquier otra, con la contraseña. El navegador solo decide si se *ofrece* registrar una llave
+(en un móvil, o con `--autenticador-prueba`). Dar de alta una segunda llave pide siempre la huella de una
+que exista: la contraseña no basta (§ A20.6). Revocar la llave de un móvil perdido sí se puede desde el
+ordenador, con la contraseña (§ A19.1), y cierra las sesiones de esa llave.
 
 Opciones:
 
 | Opción | Para qué |
 |---|---|
-| `--autenticador-prueba` | Carga en la página un **autenticador WebAuthn de prueba**: una llave ES256 de verdad, hecha con WebCrypto y guardada en el `localStorage` del navegador, que el servidor verifica igual que una real. Es la alternativa cuando el navegador no ofrece Windows Hello (por ejemplo, el navegador de la app de escritorio). La «huella» la pone el navegador sin preguntar: **no protege nada**, y nunca se sirve en el servidor |
+| `--autenticador-prueba` | **Apagada por defecto.** Solo para probar desde el ordenador el flujo del Android: carga en la página un autenticador WebAuthn de prueba (una llave ES256 de verdad, hecha con WebCrypto y guardada en el `localStorage` del navegador, que el servidor verifica igual que una real) y hace que la pantalla ofrezca registrar la llave como en el móvil. La «huella» la pone el navegador sin preguntar: **no protege nada**, y nunca se sirve en el servidor |
 | `--desplazar 100` | Puertos 8120, 8121, 5779 y 5780. El arranque se niega a empezar si los suyos están ocupados (en Windows dos servidores pueden enlazar el mismo puerto sin error) |
 | `--base app/local/otra.db` | Otra base. Por defecto, `app/local/centro.db` (fuera de git), que conserva las llaves entre arranques |
-
-Otra alternativa de prueba, sin tocar el código: en Chrome, **DevTools → More tools → WebAuthn → Enable
-virtual authenticator environment**, con un autenticador `internal` con verificación de usuario.
 
 Para parar: **Ctrl+C** en la terminal del arranque. Si se mata el proceso de otra forma, en Windows sus
 cinco hijos siguen vivos y hay que pararlos a mano.
@@ -56,12 +63,12 @@ cinco hijos siguen vivos y hay que pararlos a mano.
   interruptor». Los contadores filtran; la franja «Requiere tu atención» lleva a lo grave.
 - **Mandos:** el interruptor de cada flujo, el de «todos» (por proyecto y global), el «play» de cada
   flujo, los comandos de Claude y la rutina **«Publicar las fotos de una colección»**: elige colección,
-  mira la comprobación previa, confirma con la huella y sigue los cinco pasos (tarda un par de minutos
+  mira la comprobación previa, confirma (contraseña en el ordenador, huella en el móvil) y sigue los cinco pasos (tarda un par de minutos
   contra el simulado; si el BARRIDO de ejemplo sigue en curso, el paso 4 espera a que termine).
 - **Avisos:** sin resolver o todos, por tipo; al abrir uno pasa a «visto»; se resuelve a mano o solo.
 - **Enviar:** un link de YouTube o X va a la cola (simulada) con los dos campos del formulario.
 - **Registro:** lo que ha pasado y lo que has hecho.
-- **Preferencias:** vista, tema, qué suena, llaves (registrar otra, revocar) y cerrar la sesión.
+- **Preferencias:** vista, tema, qué suena, llaves (revocar; registrar, solo en el móvil) y cerrar la sesión.
 - **Guía de MONEYS** y **Protocolo de Cerveza:** «próximamente».
 
 ## Pruebas
@@ -92,7 +99,7 @@ Las variables, sin valores, están en `.env.example` (raíz del repositorio). `C
 | `centro/eventos.py`, `../config/emisores.yaml` | `POST /api/eventos` | A4, A20.5 |
 | `centro/vigilante.py`, `centro/tareas.py` | «Sin señal», acuse del puente, cola caducada, latido | A5, A19.6 |
 | `centro/estados.py` | Los siete estados y `/api/procesos` | C-PROC-LISTA, A19.5 |
-| `centro/acceso.py`, `centro/llaves.py` | Contraseña, sesión, permisos de un solo uso y llaves WebAuthn | A2, A19.1, A20.6 |
+| `centro/acceso.py`, `centro/llaves.py` | Contraseña, sesión, reconfirmación con contraseña (ordenador) o llave (Android), permisos de un solo uso | A2, A19.1, A20.6 |
 | `centro/interruptores.py` | Interruptor de un flujo y de «todos» | C-SW-FLUJO, C-SW-TODOS, A6.3 |
 | `centro/lanzar.py` | Lanzar por el puente, la nube o la cola del portátil | A6.1, A19.9, A20.4, A20.14 |
 | `centro/rutinas.py` | La rutina de «la playa» | C-RUT, C-RUT-PLAYA |

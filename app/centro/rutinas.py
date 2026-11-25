@@ -167,7 +167,7 @@ def _avanzar(c, app, ahora) -> bool:
         tmax = timedelta(minutes=p["confirma"]["tiempo_max_min"])
         if e["lanzamiento_id"] is None:
             # § A20.14: si el proceso ya está en curso (no por nosotros), se espera a que termine
-            if en_curso(c, registro, p, ahora):
+            if en_curso(c, registro, p, ahora, rutina=e["id"]):
                 if not e["esperando_ajeno"]:
                     e.update(esperando_ajeno=1, paso_desde=db.iso(ahora))
                     e["textos"][e["paso"]] = f"Esperando a que termine la ejecución en curso de {p['nombre']}"

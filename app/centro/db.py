@@ -93,6 +93,7 @@ def iniciar(ruta: str) -> None:
             c.executescript(m.ESQUEMA)
         # Columnas añadidas después de la primera versión (bases ya creadas)
         _anadir(c, "lanzamientos", {"motor": "TEXT", "rutina": "TEXT"})
+        _anadir(c, "sesiones", {"llave_id": "TEXT", "fallos_reauth": "INTEGER NOT NULL DEFAULT 0"})
     finally:
         c.close()
 

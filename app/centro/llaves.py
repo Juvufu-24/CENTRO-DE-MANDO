@@ -4,8 +4,10 @@
 - **Con una llave ya registrada**, registrar otra exige la huella de una que exista (un permiso
   `llave.registrar`). La otra vía de § A20.6 (código al chat del vigía y 24 h) no está: no hay vigía.
 - **Entrar con la llave** abre la sesión de 30 días (`via = llave`).
-- **Reconfirmar con la llave** es la única forma de emitir permisos de un solo uso (§ A19.1): la
-  verificación lleva dentro la acción y sus parámetros, y el permiso sale atado a ellos.
+- **Reconfirmar con la llave**: la verificación lleva dentro la acción y sus parámetros, y el permiso sale
+  atado a ellos (§ A19.1). Decisión de Nieto (25/11/2026): la huella se queda en el Android; el ordenador
+  reconfirma con la contraseña (`acceso.reconfirmar_con_contrasena`). Qué usa cada aparato lo dice su
+  sesión: con llave registrada en ella, la huella; sin llave, la contraseña.
 - **Revocar** una llave pide la huella. Una llave revocada no entra ni reconfirma.
 - Cada llave nueva avisa (aviso «Acceso», que no se puede silenciar).
 El servidor solo guarda la parte pública de la llave. El RP ID es el dominio del Centro (Q-A1); en
@@ -137,6 +139,8 @@ def registro_verificar():
         ahora = _ahora()
         c.execute("INSERT INTO llaves (id, usuario, clave_publica, contador, nombre, creada) VALUES (?,?,?,?,?,?)",
                   (lid, g.usuario, v.credential_public_key, v.sign_count, nombre, db.iso(ahora)))
+        # Desde ahora este aparato confirma con la huella, también en esta sesión
+        c.execute("UPDATE sesiones SET llave_id = ? WHERE hash = ?", (lid, acceso.hash_sesion()))
         from .avisos import crear
         crear(c, tipo="Acceso", regla="acceso", titulo=f"Llave nueva registrada: {nombre}", ahora=ahora, grave=True,
               detalle="Si no has sido tú, revócala en Preferencias y cambia la contraseña.")
@@ -196,7 +200,7 @@ def entrar_verificar():
         ll = _verificar_firma(c, cuerpo.get("credencial"), reto)
         if ll is None:
             return jsonify(error="la llave no es válida o está revocada"), 401
-        token = acceso.abrir_sesion(c, ll["usuario"], "llave", _ahora())
+        token = acceso.abrir_sesion(c, ll["usuario"], "llave", _ahora(), llave_id=ll["id"])
     finally:
         c.close()
     r = make_response(jsonify(ok=True))
@@ -256,7 +260,7 @@ def listar():
                  for f in activas(c, g.usuario)]
     finally:
         c.close()
-    return jsonify(datos={"llaves": filas, "sesion_via": acceso.via_de_la_sesion()})
+    return jsonify(datos={"llaves": filas, "sesion_via": acceso.via_de_la_sesion(), "confirma_con": acceso.confirma_con()})
 
 
 @bp.post("/api/acceso/llaves/<lid>/revocar")
@@ -269,6 +273,7 @@ def revocar(lid):
         cur = c.execute("UPDATE llaves SET revocada = 1 WHERE id = ? AND usuario = ? AND revocada = 0", (lid, g.usuario))
         if not cur.rowcount:
             return jsonify(error="llave desconocida"), 404
+        c.execute("UPDATE sesiones SET revocada = 1 WHERE llave_id = ?", (lid,))  # sus sesiones se cierran
         from .interruptores import anotar
         anotar(c, g.usuario, "llave.revocada", {"id": lid}, {"ok": True}, _ahora())
     finally:

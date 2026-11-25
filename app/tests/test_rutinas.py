@@ -209,3 +209,18 @@ def test_el_registro_nombra_la_rutina(cliente, motores, huella):
     acc = [x for x in cliente.get("/api/actividad").get_json()["datos"] if x["tipo"] == "accion"]
     assert acc[0]["titulo"] == "Empezaste la rutina"
     assert acc[0]["texto"] == "rutina: Publicar las fotos de una colección, coleccion: EDU"
+
+
+def test_su_propio_lanzamiento_no_cuenta_como_ajeno(app, cliente, motores, huella, reloj, config):
+    """Carrera: el evento de la tanda llega antes de que su lanzamiento quede «terminado»."""
+    empezar(cliente, huella)
+    _, _, _, lid = motores.llamadas[-1]
+    c = db.conectar(config.db)
+    try:
+        guardar(c, "n8n", {"id_evento": f"{lid}:completado", "proceso": "cerveza.importador", "proyecto": "cerveza",
+                           "estado": "completado", "ocurrido_en": db.iso(reloj()), "procesados": 17, "lanzamiento_id": lid})
+        rutinas.avanzar(c, app, reloj())  # sin marcar_lanzamiento todavía
+    finally:
+        c.close()
+    e = ver(cliente)["ejecucion"]
+    assert "Esperando" not in e["textos"][0] and len(motores.llamadas) == 2

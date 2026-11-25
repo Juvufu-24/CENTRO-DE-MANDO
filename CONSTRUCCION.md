@@ -1,4 +1,4 @@
-# CONSTRUCCIÓN — Centro de mando (primera tanda 23–24/11/2026, segunda 25/11/2026)
+# CONSTRUCCIÓN — Centro de mando (tandas del 23–24/11/2026 y del 25/11/2026)
 
 Construcción **solo en local, contra simulados**. No se ha desplegado nada ni se ha hecho ninguna
 llamada a un sistema real (Oracle, n8n, Notion, Sheets, Drive, Splitwise, Telegram). No se han abierto
@@ -8,6 +8,47 @@ Arranque y pruebas: `app/LEEME.md` (`python app/arrancar_local.py`; `python -m p
 En local, las sondas de salud usan `config/salud.local.yaml` (solo el n8n simulado). Si se para
 `arrancar_local.py` matando el proceso en vez de con Ctrl+C, sus cinco hijos siguen vivos en Windows y
 hay que pararlos a mano.
+
+## Cambio del 25/11/2026: sin Windows Hello en el ordenador
+
+Decisión de Nieto: la huella se queda solo en el Android.
+
+- **Ordenador:** se entra con la contraseña y las acciones de riesgo se reconfirman **volviendo a
+  escribirla** (`POST /api/acceso/reconfirmar/contrasena`). El permiso es el mismo: un solo uso, atado a la
+  acción y sus parámetros, 5 minutos (§ A19.1, § A20.7). La pantalla del ordenador no ofrece registrar una
+  llave ni «Entrar con huella».
+- **Android:** igual que antes, la llave con la huella para entrar y para reconfirmar.
+- **Cómo se distingue: por la sesión, no por el navegador.** Una sesión abierta con la llave, o en la que
+  se acaba de registrar una, guarda su `llave_id` y confirma con la huella; cualquier otra confirma con la
+  contraseña. El servidor lo dice en `GET /api/acceso/llaves` (`confirma_con`) y no acepta la contraseña en
+  una sesión con llave. Así un ordenador no puede «hacerse pasar» por móvil cambiando el user-agent para
+  saltarse nada: el user-agent (o un puntero táctil) solo decide si la pantalla *ofrece* registrar una
+  llave. Es una variante más estricta de la propuesta («llave si el aparato tiene una, contraseña si no»):
+  el «aparato» es la sesión de esa cookie.
+- **Contrapesos (S-07):** cada reconfirmación con contraseña cuenta en el mismo freno que la entrada (10
+  fallos por IP cada 15 min y el tope de 50 al día); cada intento, bueno o malo, queda en el Registro
+  (`reconfirmacion.contrasena`); tres fallos seguidos cierran la sesión (y queda `sesion.cerrada`).
+  Además: **la contraseña no sirve para dar de alta otra llave** si ya hay una (§ A20.6), y revocar una
+  llave cierra las sesiones abiertas con ella (si se pierde el móvil, se revoca desde el ordenador).
+- `--autenticador-prueba` queda **apagado por defecto**, solo para probar desde el ordenador el flujo del
+  Android (con él, la pantalla ofrece registrar la llave como en el móvil).
+
+Comprobado en el navegador de la app (25/11/2026, `--desplazar 100 --base app/local/prueba-tanda3.db`):
+- **Sin `--autenticador-prueba`:** la pantalla de acceso solo ofrece la contraseña; al entrar no ofrece
+  registrar el aparato; apagar y encender 5. FOTOS WEB pide la contraseña (con una equivocada: «2 intentos
+  más y se cierra la sesión»; con la buena, el simulado cambia); la rutina de «la playa» con JORGE arranca
+  con la contraseña y avanza (importar 40 en 3 tandas, identificar, dar de alta…).
+- La rutina terminó entera con esa única confirmación por contraseña (importar 40, identificar, dar de
+  alta, esperar al BARRIDO que ya estaba en curso, enriquecer 31, subir 31).
+- **Con `--autenticador-prueba`** (base limpia `app/local/prueba-tanda4.db`): la pantalla ofrece «Entrar con
+  huella»; tras entrar con la contraseña ofrece registrar la llave «de este móvil»; registrada, la misma
+  sesión pasa a confirmar con la huella (`confirma_con: llave`) y apagar y encender FOTOS WEB pide la
+  huella; al salir y volver, «Entrar con huella» abre una sesión de llave.
+
+Al probar salió una carrera en la rutina (su propio lanzamiento contado como «ejecución ajena en curso»
+durante un instante): corregida y con su test.
+
+Suite: **151 tests en verde**.
 
 ## Segunda tanda: la app se puede usar (25/11/2026)
 
@@ -44,9 +85,7 @@ En el navegador de la app de escritorio, con `arrancar_local.py --autenticador-p
 - En el ancho de un móvil (375 px): Procesos, Avisos (detalle en hoja inferior), Enviar (aceptado), Mandos
   y Preferencias, en tema claro y oscuro.
 
-**Windows Hello no lo he podido probar**: desde mis herramientas no puedo poner una huella ni un PIN. El
-camino es el mismo (`navigator.credentials`) y el servidor no distingue: queda para que Nieto lo pruebe con
-`python app/arrancar_local.py` (sin `--autenticador-prueba`) en Chrome o Edge, abriendo http://localhost:8020.
+(Windows Hello quedó descartado después: ver «Cambio del 25/11/2026».)
 
 ## Primera tanda: piezas hechas (cada una con sus tests y su commit)
 
@@ -141,10 +180,13 @@ Suite: **98 tests en verde** al cerrar.
 19. **Una ejecución «en curso» que n8n ya no devuelve** pasa a `desaparecida` y deja de contar como en
     curso. No genera evento: no se sabe cómo acabó.
 20. **Autenticador WebAuthn de prueba** (`--autenticador-prueba`): una llave de software en el navegador,
-    solo para local. No está en el plan; es la alternativa de prueba que pidió esta tanda.
+    solo para local y apagada por defecto, para probar desde el ordenador el flujo del Android.
 21. **Acciones anotadas también para avisos y ajustes** (`aviso.resuelto_a_mano`, `aviso.reabierto`,
     `ajuste`), en la tabla `acciones` (ver 11). El Registro une eventos y acciones.
-22. **Preguntas abiertas usadas con su recomendación:** Q-A3 (sesión de 30 días), Q-A4 (sin PIN),
+22. **Reconfirmación con contraseña en el ordenador** (decisión de Nieto del 25/11/2026, que cambia
+    § A2.3 y § A20.7 en el ordenador: allí «la huella» es volver a escribir la contraseña). Lo que el plan
+    temía de esto (S-07) se contrapesa como se cuenta arriba.
+23. **Preguntas abiertas usadas con su recomendación:** Q-A3 (sesión de 30 días), Q-A4 (sin PIN),
     Q-A8 (todo lo que escribe en Cerveza pide huella), Q-N1 (un borrador queda fuera del encendido en
     bloque y pide permiso expreso de uno en uno), Q-N2 (7, 9A y 9C fuera de «todos»), Q-N3 (receptores con
     candado), Q-M5 (MONEYS sin resumen ni procesados), Q-C1 (entrada invocable de RAMA LOTE), Q-T1
@@ -167,8 +209,8 @@ tamaños de § A20.8, certificado, copia `/opt/centro.bak-<fecha>` (regla dura 3
 
 ## Por dónde seguir
 
-1. **Que Nieto pruebe la llave con Windows Hello** (sin `--autenticador-prueba`) y, cuando haya dominio,
-   en el Android (C-ARM-ACCESO punto 1: la huella entra en menos de 5 s).
+1. **Probar la llave en el Android de verdad** cuando haya dominio (C-ARM-ACCESO punto 1: la huella entra
+   en menos de 5 s y la sesión sigue tras cerrar y abrir la app).
 2. **Guía de MONEYS** (C-MON-GUIA, § A11): fases, bloqueos, desbloqueo confirmado y revisiones; con ella,
    lanzar las fases II y III.
 3. **Push y app instalable** (C-ARM-PWA, § A13), para que los avisos suenen con la app cerrada.

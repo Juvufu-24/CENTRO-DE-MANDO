@@ -182,52 +182,78 @@ function toast(m, ko) {
   if (!ko) toastT = setTimeout(() => t.remove(), 4500);
 }
 
-/* ───────── Huella: reconfirmación (C-ARM-REAUTH) ───────── */
-// Pide la huella para una acción concreta y devuelve el permiso de un solo uso (o null si se cancela).
+/* ───────── Reconfirmación (C-ARM-REAUTH) ───────── */
+// Decisión de Nieto (25/11/2026): la huella se queda en el Android; el ordenador confirma volviendo a
+// escribir la contraseña. Qué usa este aparato lo dice el servidor (S.confirmaCon), según su sesión:
+// con una llave registrada en ella, la huella; sin llave, la contraseña. El user-agent solo decide si
+// se OFRECE registrar una llave (en el móvil, o con el autenticador de prueba).
+const ES_MOVIL = /Android|iPhone|iPad/i.test(navigator.userAgent) || (window.matchMedia && matchMedia("(pointer: coarse)").matches);
+const OFRECE_LLAVE = ES_MOVIL || PRUEBA;
+async function cargaAcceso() {
+  const l = await api("GET", "/api/acceso/llaves");
+  if (l.status === 200) { S.confirmaCon = l.json.datos.confirma_con; S.llaves = l.json.datos.llaves; }
+  return l;
+}
+
+// Devuelve el permiso de un solo uso para esa acción con esos datos (o null si se cancela).
 function huella(que, accion, parametros, extra) {
   extra = extra || {};
+  const conClave = S.confirmaCon !== "llave";
   return new Promise((resolver) => {
     let hecho = false;
     const fin = (v) => { if (!hecho) { hecho = true; resolver(v); } };
-    const txt = h("p", {}, "Pon el dedo en el sensor", h("span", { class: "motivo", text: PRUEBA ? "Autenticador de prueba: no es Windows Hello." : "Windows Hello o la huella del móvil." }));
     const msg = h("p", { class: "motivo ko-txt", role: "alert" });
-    const zona = h("div", { class: "huella", id: "huella" });
-    const dedo = h("button", { class: "dedo", type: "button", "aria-label": "Poner la huella", autofocus: true, onclick: poner }, ico("dedo"));
-    agrega(zona, [dedo, txt]);
-    async function poner() {
-      msg.textContent = "";
-      if (sinWebAuthn()) { msg.textContent = "Este navegador no tiene llaves de acceso. Arranca con --autenticador-prueba."; return; }
-      dedo.disabled = true;
-      const o = await api("POST", "/api/acceso/reconfirmar/opciones", { accion, parametros });
-      if (o.status === 409) {
-        dedo.disabled = false;
-        vacia(msg, "No hay ninguna llave registrada. ",
-          h("button", { class: "btn btn--sec btn--min", type: "button", text: "Registrar la llave", onclick: () => { fin(null); cierraCapa(); abreRegistroLlave(); } }));
-        return;
+    let zona;
+    if (conClave) {
+      const pw = h("input", { type: "password", autocomplete: "current-password", "aria-label": "Contraseña", placeholder: "la contraseña de respaldo", autofocus: true });
+      const boton = h("button", { class: "btn btn--lanzar btn--grande", type: "submit", text: "Confirmar" });
+      zona = h("form", { class: "col", onsubmit: async (ev) => {
+        ev.preventDefault();
+        msg.textContent = "";
+        boton.disabled = true;
+        const v = await api("POST", "/api/acceso/reconfirmar/contrasena", { accion, parametros, contrasena: pw.value });
+        pw.value = "";
+        boton.disabled = false;
+        if (v.status === 200) { fin(v.json.permiso); cierraCapa(); return; }
+        if (v.json.sesion_cerrada) { fin(null); cierraCapa(); muestraAcceso("Tres contraseñas mal seguidas al confirmar: la sesión se ha cerrado."); return; }
+        msg.textContent = (v.json.error || "No se pudo confirmar") + (v.json.quedan ? " · " + v.json.quedan + (v.json.quedan === 1 ? " intento más y se cierra la sesión" : " intentos más y se cierra la sesión") : "");
+        pw.focus();
+      } }, h("label", { class: "lab", text: "Vuelve a escribir la contraseña" }), pw, boton);
+    } else {
+      const txt = h("p", {}, "Pon el dedo en el sensor", h("span", { class: "motivo", text: PRUEBA ? "Autenticador de prueba: no es una huella de verdad." : "La huella de este móvil." }));
+      zona = h("div", { class: "huella", id: "huella" });
+      const dedo = h("button", { class: "dedo", type: "button", "aria-label": "Poner la huella", autofocus: true, onclick: poner }, ico("dedo"));
+      agrega(zona, [dedo, txt]);
+      async function poner() {
+        msg.textContent = "";
+        if (sinWebAuthn()) { msg.textContent = "Este navegador no tiene llaves de acceso."; return; }
+        dedo.disabled = true;
+        const o = await api("POST", "/api/acceso/reconfirmar/opciones", { accion, parametros });
+        if (o.status !== 200) { dedo.disabled = false; msg.textContent = o.json.error || "No se pudo pedir la huella"; return; }
+        let cred;
+        try { cred = await navigator.credentials.get(opcionesFirmar(o.json.opciones)); } catch (e) { dedo.disabled = false; msg.textContent = errorLlave(e); return; }
+        const v = await api("POST", "/api/acceso/reconfirmar/verificar", { reto_id: o.json.reto_id, credencial: aJSON(cred) });
+        if (v.status !== 200) { dedo.disabled = false; msg.textContent = v.json.error || "La llave no es válida"; return; }
+        zona.classList.add("is-ok");
+        txt.textContent = "Confirmado";
+        setTimeout(() => { fin(v.json.permiso); cierraCapa(); }, 350);
       }
-      if (o.status !== 200) { dedo.disabled = false; msg.textContent = o.json.error || "No se pudo pedir la huella"; return; }
-      let cred;
-      try { cred = await navigator.credentials.get(opcionesFirmar(o.json.opciones)); } catch (e) { dedo.disabled = false; msg.textContent = errorLlave(e); return; }
-      const v = await api("POST", "/api/acceso/reconfirmar/verificar", { reto_id: o.json.reto_id, credencial: aJSON(cred) });
-      if (v.status !== 200) { dedo.disabled = false; msg.textContent = v.json.error || "La llave no es válida"; return; }
-      zona.classList.add("is-ok");
-      txt.textContent = "Confirmado";
-      setTimeout(() => { fin(v.json.permiso); cierraCapa(); }, 350);
     }
-    const p = capa(cabCapa("Confirmar con huella", null),
+    const p = capa(cabCapa(conClave ? "Confirmar con la contraseña" : "Confirmar con huella", null),
       h("div", {}, h("span", { class: "lab", text: "Qué hace" }), h("p", { class: "mt2", text: que })),
       extra.riesgo ? h("div", { class: "riesgo", text: extra.riesgo }) : null,
       extra.lista && extra.lista.length ? h("ul", {}, extra.lista.map((x) => h("li", { text: x }))) : null,
       zona, msg,
       h("div", { class: "botonera" }, h("button", { class: "btn btn--sec", type: "button", text: "Cancelar", onclick: () => { fin(null); cierraCapa(); } })),
-      h("p", { class: "motivo", text: "El permiso vale 5 minutos y solo para esta acción con estos datos. Piden huella: todo cambio de interruptor, todo lo que escribe en tus datos, lo que gasta cuota o API de pago, las rutinas y las llaves." }));
+      h("p", { class: "motivo", text: "El permiso vale 5 minutos y solo para esta acción con estos datos. Se confirma todo cambio de interruptor, todo lo que escribe en tus datos, lo que gasta cuota o API de pago, las rutinas y las llaves." +
+        (conClave ? " Tres contraseñas mal seguidas cierran la sesión; cada intento queda en el Registro." : "") }));
     capaEl._fija = true;
     capaEl._alCerrar = () => fin(null);
     return p;
   });
 }
 
-// Llama; si el servidor pide la huella (403 con acción), la pide y vuelve a llamar con el permiso.
+// Llama; si el servidor pide confirmar (403 con acción), la pide y vuelve a llamar con el permiso.
 async function conHuella(llamada, que, extra) {
   let r = await llamada(null);
   if (r.status === 403 && r.json.accion) {
@@ -244,8 +270,8 @@ function muestraAcceso(msgInicial) {
   const caja = $("acceso");
   caja.hidden = false;
   const msg = h("p", { class: "msg", role: "alert", hidden: !msgInicial, text: msgInicial || "" });
-  const pw = h("input", { id: "accPw", type: "password", autocomplete: "current-password", placeholder: "20 caracteres o más", "aria-label": "Contraseña de respaldo" });
-  const form = h("form", { hidden: true, onsubmit: async (e) => {
+  const pw = h("input", { id: "accPw", type: "password", autocomplete: "current-password", placeholder: "20 caracteres o más", "aria-label": "Contraseña" });
+  const form = h("form", { hidden: OFRECE_LLAVE, onsubmit: async (e) => {
     e.preventDefault();
     msg.hidden = true;
     const r = await api("POST", "/api/acceso/contrasena", { contrasena: pw.value });
@@ -253,7 +279,8 @@ function muestraAcceso(msgInicial) {
     if (r.status === 200) { entra(true); return; }
     msg.hidden = false;
     msg.textContent = r.json.error || "No se pudo entrar";
-  } }, h("label", { class: "lab", for: "accPw", text: "Contraseña de respaldo" }), pw, h("button", { class: "btn btn--sec", type: "submit", text: "Entrar" }));
+  } }, h("label", { class: "lab", for: "accPw", text: OFRECE_LLAVE ? "Contraseña de respaldo" : "Contraseña" }), pw,
+  h("button", { class: OFRECE_LLAVE ? "btn btn--sec" : "btn btn--lanzar btn--grande", type: "submit", text: "Entrar" }));
   const conLlave = async () => {
     msg.hidden = true;
     if (sinWebAuthn()) { msg.hidden = false; msg.textContent = "Este navegador no ofrece llaves de acceso: entra con la contraseña."; return; }
@@ -270,28 +297,31 @@ function muestraAcceso(msgInicial) {
   vacia(caja, h("div", { class: "lock" }, h("div", { class: "lock__c" },
     h("h1", { text: "Centro de mando" }),
     h("pre", { text: "sesión: cerrada\nproyectos: MONEYS · Cerveza · Transcripciones\n\nDesde aquí se lanzan procesos reales.\nHace falta identificarse." }),
-    h("button", { class: "btn btn--lanzar btn--grande", type: "button", onclick: conLlave }, ico("dedo"), "Entrar con huella"),
+    OFRECE_LLAVE ? h("button", { class: "btn btn--lanzar btn--grande", type: "button", onclick: conLlave }, ico("dedo"), "Entrar con huella") : null,
     msg,
-    h("button", { class: "btn btn--ghost", type: "button", text: "Usar contraseña", onclick: () => { form.hidden = false; pw.focus(); } }),
+    OFRECE_LLAVE ? h("button", { class: "btn btn--ghost", type: "button", text: "Usar contraseña", onclick: () => { form.hidden = false; pw.focus(); } }) : null,
     form,
-    h("small", { text: "Sesión de 30 días en este aparato. Lo que cambia un interruptor, escribe en tus datos o gasta cuota vuelve a pedir la huella." }),
-    PRUEBA ? h("small", { class: "av-txt", text: "Autenticador de prueba activo: la «huella» la pone el navegador, no Windows Hello." }) : null,
+    h("small", { text: OFRECE_LLAVE
+      ? "Sesión de 30 días en este aparato. Lo que cambia un interruptor, escribe en tus datos o gasta cuota vuelve a pedir la huella."
+      : "Sesión de 30 días en este ordenador. Lo que cambia un interruptor, escribe en tus datos o gasta cuota vuelve a pedir la contraseña. La huella se usa en el Android." }),
+    PRUEBA ? h("small", { class: "av-txt", text: "Autenticador de prueba activo: sirve para probar desde el ordenador el flujo del Android. La «huella» la pone el navegador." }) : null,
   )));
+  if (!OFRECE_LLAVE) setTimeout(() => pw.focus(), 0);
 }
 async function entra(conContrasena) {
   $("acceso").hidden = true;
   $("app").hidden = false;
+  await cargaAcceso();
   await refrescar();
   pinta();
   if (conContrasena) {
-    const l = await api("GET", "/api/acceso/llaves");
-    if (l.status === 200 && !l.json.datos.llaves.length) abreRegistroLlave(true);
-    else toast("Has entrado con la contraseña de respaldo. Queda en Avisos.");
+    if (OFRECE_LLAVE && S.confirmaCon !== "llave" && !(S.llaves || []).length) abreRegistroLlave(true);
+    else toast("Has entrado con la contraseña. Queda en Avisos.");
   }
 }
 
 function abreRegistroLlave(primera) {
-  const nombre = h("input", { class: "op", type: "text", value: navigator.userAgent.includes("Android") ? "Android" : "Este portátil", "aria-label": "Nombre del aparato", maxlength: "60" });
+  const nombre = h("input", { class: "op", type: "text", value: /Android/i.test(navigator.userAgent) ? "Android" : "Móvil de prueba", "aria-label": "Nombre del aparato", maxlength: "60" });
   const msg = h("p", { class: "motivo", role: "alert" });
   const boton = h("button", { class: "btn btn--lanzar btn--grande", type: "button", autofocus: true, onclick: async () => {
     boton.disabled = true;
@@ -299,20 +329,21 @@ function abreRegistroLlave(primera) {
     let r = await registrarLlave(nombre.value);
     if (r.necesitaHuella) {
       cierraCapa();
+      if (S.confirmaCon !== "llave") { toast("Ya hay una llave registrada: la nueva pide la huella de esa (§ A20.6). Hazlo desde el aparato que la tiene.", true); return; }
       const permiso = await huella("Registrar otra llave: " + nombre.value, "llave.registrar", {}, { lista: ["Con una llave ya registrada, la nueva pide la huella de una que exista (§ A20.6)."] });
       if (!permiso) return;
       r = await registrarLlave(nombre.value, permiso);
-      if (r.ok) { toast("Llave registrada: " + nombre.value); refrescar().then(pinta); } else toast(r.error, true);
+      if (r.ok) { toast("Llave registrada: " + nombre.value); await cargaAcceso(); refrescar().then(pinta); } else toast(r.error, true);
       return;
     }
-    if (r.ok) { cierraCapa(); toast("Llave registrada. Desde ahora entras y confirmas con la huella."); refrescar().then(pinta); return; }
+    if (r.ok) { cierraCapa(); await cargaAcceso(); toast("Llave registrada. En este aparato entras y confirmas con la huella."); refrescar().then(pinta); return; }
     boton.disabled = false;
     msg.textContent = r.error;
-  } }, ico("dedo"), "Registrar la llave de este aparato");
-  capa(cabCapa(primera ? "Registra la llave de este aparato" : "Registrar una llave", primera ? "Ahora no" : "Cerrar"),
-    h("p", { class: "prosa", text: primera ? "Has entrado con la contraseña de respaldo. Registra la llave de este aparato para entrar con la huella y para confirmar lo que cambia algo: sin llave no se puede encender, apagar ni lanzar nada." : "Cada aparato tiene su llave. La huella no sale del aparato: el Centro solo guarda la parte pública." }),
+  } }, ico("dedo"), "Registrar la llave de este móvil");
+  capa(cabCapa(primera ? "Registra la llave de este móvil" : "Registrar una llave", primera ? "Ahora no" : "Cerrar"),
+    h("p", { class: "prosa", text: primera ? "Has entrado con la contraseña. Registra la llave de este móvil para entrar con la huella y confirmar con ella lo que cambia algo. Si no, confirmarás volviendo a escribir la contraseña." : "La huella no sale del móvil: el Centro solo guarda la parte pública. En el ordenador no hace falta llave: se confirma con la contraseña." }),
     h("label", { class: "lab", text: "Nombre del aparato" }), nombre, boton, msg,
-    PRUEBA ? h("p", { class: "motivo av-txt", text: "Autenticador de prueba activo: la llave vive en este navegador y no es Windows Hello." }) : null);
+    PRUEBA ? h("p", { class: "motivo av-txt", text: "Autenticador de prueba activo: la llave vive en este navegador, para probar el flujo del Android." }) : null);
 }
 
 /* ───────── Carga de datos ───────── */
@@ -531,6 +562,7 @@ function lateral() {
 /* ───────── Lanzar (C-LAN-N8N, C-CMD, C-PROC-ACC) ───────── */
 async function lanzar(m, re, params) {
   if (S.error) { toast("Sin conexión con el Centro: no se puede lanzar nada.", true); return; }
+  if (!S.confirmaCon) await cargaAcceso();
   const lista = m.parametros || [];
   if (lista.length && !params) return eligeParametros(m, re);
   const que = (re ? "Reintentar: " : m.motor === "claude-portatil" ? "Poner en cola: " : "Lanzar ahora: ") + m.nombre + (params ? " · " + Object.values(params).join(", ") : "");
@@ -572,7 +604,7 @@ function vMandos() {
     const flujos = d.flujos.filter((x) => filtraQ(x.nombre));
     if (flujos.length || d.candados.length) {
       cols.append(h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Flujos de n8n · " + PROY[k].n }), h("i")),
-        h("p", { class: "prosa", text: "Interruptor a la izquierda; «play» a la derecha para lanzarlo ya. Todo cambio de interruptor pide la huella." }),
+        h("p", { class: "prosa", text: "Interruptor a la izquierda; «play» a la derecha para lanzarlo ya. Todo cambio de interruptor pide confirmación (la huella en el móvil, la contraseña en el ordenador)." }),
         flujos.map(flujoFila), d.candados.map(candadoFila),
         d.sub.length ? h("p", { class: "motivo mt2", text: "Sin interruptor aquí: " + d.sub.map((x) => x.nombre).join(", ") + ". Son sub-flujos; entrarían en «todos» solo si H0-a lo exige." + (k === "moneys" ? " Las fases II y III se lanzan desde la guía." : "") }) : null));
     }
@@ -726,7 +758,7 @@ function rutinaBloque() {
     h("div", {}, h("span", { class: "rut__n", text: r.nombre }), h("p", { class: "rut__p", text: r.descripcion })),
     pasosBarra(r), h("div", {}, est, e && e.parametros.coleccion ? h("span", { class: "motivo", text: " · " + e.parametros.coleccion }) : null),
     h("button", { class: "btn btn--lanzar btn--grande", type: "button", onclick: abreRutina, text: e && e.estado === "curso" ? "Ver cómo va" : e && e.estado === "fin" ? "Ver el resultado" : (!e || e.estado === "cancelada") ? "Publicar fotos de una colección" : "Abrir la rutina" }),
-    h("p", { class: "motivo", text: "Un toque y la huella. No toca ningún interruptor. Tarda de 40 a 90 min: estimación sin medir (H0 y H2)." })));
+    h("p", { class: "motivo", text: "Un toque y una confirmación. No toca ningún interruptor. Tarda de 40 a 90 min: estimación sin medir (H0 y H2)." })));
 }
 let rutC = null;
 function abreRutina() {
@@ -759,7 +791,7 @@ async function pintaRutina() {
         cuerpo.push(h("div", {}, rutC.chk.comprobaciones.map((c) => h("div", { class: "chk" }, h("span", { class: c.nivel === "ok" ? "ok" : c.nivel === "ko" ? "ko" : "av2", text: c.nivel === "ok" ? "✓" : c.nivel === "ko" ? "✗" : "!" }),
           h("span", {}, h("b", { text: c.titulo }), h("br"), c.texto)))));
         cuerpo.push(h("p", { class: "prosa", text: "Las piezas dudosas no llegan a la web: se quedan en Protocolo. Al terminar te suena un aviso." }));
-        cuerpo.push(h("button", { class: "btn btn--lanzar btn--grande", type: "button", disabled: !rutC.chk.puede_empezar, onclick: empezarRutina }, ico("dedo"), "Confirmar con huella y empezar"));
+        cuerpo.push(h("button", { class: "btn btn--lanzar btn--grande", type: "button", disabled: !rutC.chk.puede_empezar, onclick: empezarRutina }, ico("dedo"), "Confirmar y empezar"));
       }
     }
   } else {
@@ -798,7 +830,7 @@ async function empezarRutina() {
   const r = rutina();
   const col = rutC.col;
   const x = await conHuella((permiso) => api("POST", "/api/rutinas/" + r.id + "/empezar", { parametros: { coleccion: col } }, permiso ? { "X-Permiso": permiso } : {}),
-    "Publicar las fotos de " + col, { lista: ["Importar → identificar → dar de alta → enriquecer → subir y sincronizar.", "Una sola huella para toda la rutina. No toca ningún interruptor."] });
+    "Publicar las fotos de " + col, { lista: ["Importar → identificar → dar de alta → enriquecer → subir y sincronizar.", "Una sola confirmación para toda la rutina. No toca ningún interruptor."] });
   if (!x) { abreRutina(); return; }
   if (x.status !== 202) { toast(x.json.error || "No se pudo empezar", true); return; }
   await refrescar(); pinta();
@@ -968,9 +1000,9 @@ async function abrePrefs(seccion) {
     llaves.llaves.length ? h("div", { class: "kv" }, llaves.llaves.map((x) => [h("span", { text: x.nombre }),
       h("b", {}, "registrada " + fmtDia(x.creada).toLowerCase() + (x.ultima_vez ? " · usada " + fmtH(x.ultima_vez) : "") + " · ",
         h("button", { class: "btn btn--ghost btn--min", type: "button", text: "revocar", onclick: () => revocar(x) }))]))
-      : h("p", { class: "prosa", text: "Ninguna llave registrada: sin llave no se puede encender, apagar ni lanzar nada." }),
-    h("button", { class: "btn btn--sec", type: "button", text: llaves.llaves.length ? "Registrar otro aparato" : "Registrar la llave de este aparato", onclick: () => abreRegistroLlave(false) }),
-    h("p", { class: "motivo", text: "Sesión de 30 días en este aparato, abierta con " + (llaves.sesion_via === "llave" ? "la llave" : "la contraseña") + ". Registrar otro aparato pide la huella de uno que ya exista." }),
+      : h("p", { class: "prosa", text: "Ninguna llave registrada. La del Android se registra desde el propio móvil." }),
+    OFRECE_LLAVE && llaves.confirma_con !== "llave" ? h("button", { class: "btn btn--sec", type: "button", text: "Registrar la llave de este móvil", onclick: () => abreRegistroLlave(false) }) : null,
+    h("p", { class: "motivo", text: "Sesión de 30 días en este aparato, abierta con " + (llaves.sesion_via === "llave" ? "la llave" : "la contraseña") + ". Aquí confirmas con " + (llaves.confirma_con === "llave" ? "la huella." : "la contraseña. La huella se registra y se usa en el Android.") + " Revocar la llave de un móvil perdido se puede hacer desde aquí." }),
     PRUEBA ? h("button", { class: "btn btn--ghost", type: "button", text: "Olvidar las llaves de prueba de este navegador", onclick: () => { window.CENTRO_AUTENTICADOR_PRUEBA.borrar(); toast("Borradas del navegador. En el Centro siguen hasta que las revoques."); } }) : null,
     h("h3", { text: "Sesión" }),
     h("button", { class: "btn btn--sec", type: "button", text: "Cerrar la sesión en este aparato", onclick: async () => { await api("POST", "/api/acceso/salir"); cierraCapa(); muestraAcceso(); } }));
@@ -995,7 +1027,7 @@ function reloj() { $("reloj").textContent = new Date().toLocaleString("es-ES", {
   $("q").addEventListener("input", (e) => { S.q = e.target.value; pinta(); $("q").focus(); });
   window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (VISTAS.some((x) => x.k === v) && v !== S.vista) { S.vista = v; pinta(); } });
   reloj(); setInterval(reloj, 15000);
-  refrescar().then((ok) => {
+  cargaAcceso().then(() => refrescar()).then((ok) => {
     if (ok === false) return;
     $("app").hidden = false;
     pinta();
