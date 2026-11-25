@@ -10,7 +10,7 @@ razones y lo descartado; lo que necesita a Nieto remite a `PREGUNTAS.md` (`Q-…
    móvil de Nieto (Android, Chrome, app instalada)
         │  HTTPS · sesión + huella · push · «Compartir»
         ▼
-   nginx ── mando-juvufu.duckdns.org (bloque propio, log propio)          [Q-A1]
+   nginx ── central-juvufu.duckdns.org (bloque propio, log propio)          [Q-A1]
         │
         ▼
    centro-web  (Flask + gunicorn, 127.0.0.1:8020)      centro-tareas (un proceso)
@@ -52,7 +52,7 @@ razones y lo descartado; lo que necesita a Nieto remite a `PREGUNTAS.md` (`Q-…
 | Datos | `/data/centro.db` (SQLite en modo WAL) | Como la colección. Un solo usuario y pocas escrituras por minuto: no justifica otro motor |
 | Secretos | `/opt/centro/.env`, `chmod 600`, dueño `centro` (§ A20.1); la clave de n8n, en el `.env` propio de `centro-n8n` | Mismo patrón que MONEYS, con usuarios sin privilegios (§ A16) |
 | nginx | `sites-available/centro`, dominio propio, log `/var/log/nginx/centro.*.log`, HTTPS con certbot | Regla dura 2 del servidor |
-| Dominio | `mando-juvufu.duckdns.org` (propuesta) | DuckDNS no admite subdominios anidados [INV]. **Q-A1** |
+| Dominio | `central-juvufu.duckdns.org` (Q-A1, 25/11/2026) | DuckDNS no admite subdominios anidados [INV]. **Q-A1** |
 | Despliegue | Copia desde un commit ya subido, con `/opt/centro.bak-<fecha>` y `/data/centro.db.bak-<fecha>` antes | Reglas duras 3 y 5. Se reutiliza el patrón de `subir-panel.sh` de MONEYS |
 | Actualizaciones en pantalla | SSE (`/api/vivo`), con `proxy_buffering off` solo en esa ruta; si falla, la página pregunta cada 15 s | Ahorra peticiones en el móvil sin otro servidor |
 
@@ -687,7 +687,7 @@ con flujos de prueba nuevos, nunca ejecutando uno de producción.
 | Hito | Qué se comprueba | Qué cambia según el resultado |
 |---|---|---|
 | H0 · n8n | (a) Si un flujo publicado ejecuta con Execute Workflow un sub-flujo **sin publicar** (con dos flujos de prueba). (b) Qué campos da la API para «versión publicada» frente a «borrador». (c) Duraciones reales de 3, 4, 5 y 6 en el historial de ejecuciones (lectura). (d) Que `activate` y `deactivate` publican y despublican en 2.30.8 | (a) decide si «todos» incluye sub-flujos y si «la playa» necesita interruptores. (b) decide el aviso de borradores (§ A6.2). (c) da los tiempos de § A15 |
-| H1 · red | Que el contenedor de n8n llega a `https://mando-juvufu.duckdns.org` (salida a la IP pública propia) | **Hecho el 21/11/2026 (M-05): llega** (200 a otro dominio propio). La entrada de eventos va por el dominio público |
+| H1 · red | Que el contenedor de n8n llega a `https://central-juvufu.duckdns.org` (salida a la IP pública propia) | **Hecho el 21/11/2026 (M-05): llega** (200 a otro dominio propio). La entrada de eventos va por el dominio público |
 | H2 · rutinas | Una rutina de prueba con los conectores de Drive y Notion, disparada por API, que avisa al Centro al terminar: si funciona, cuánto tarda en arrancar y cuántas ejecuciones por día admite el plan | Si no hay conector de Drive en las rutinas, la identificación de PDT LISTAR va a la cola del portátil |
 
 ## A19. Piezas añadidas durante las fichas (fase 3)
@@ -1009,3 +1009,57 @@ sobre § A2, § A19.1 y § A20.6:
   con contraseña de § A20.6.
 - **Riesgo que se acepta:** quien tenga la contraseña puede hacer, desde un ordenador, todo lo que hace
   la huella. La protección es la propia contraseña, sus frenos y sus avisos.
+
+## A23. Lo que cambian las respuestas de Nieto (25/11/2026)
+
+Las 39 respuestas están en `PREGUNTAS.md`, en «Respuestas de Nieto». Esto es lo que mueven en el plan,
+y manda sobre lo anterior:
+
+1. **Dominio:** `central-juvufu.duckdns.org` (Q-A1), en vez de `mando-juvufu`.
+2. **El 5678 sigue abierto por ahora** (Q-A7 c). § A20.3 queda **en suspenso**: deja de ser requisito
+   previo de H0, porque H0 llama a n8n por `127.0.0.1` y no necesita el puerto cerrado. El riesgo se
+   acepta: con el puerto abierto, una clave filtrada se podría usar desde internet. **Se vuelve a
+   preguntar antes de publicar el puente** (hito 3, mandos de n8n), que es cuando el Centro empieza a usar la clave a
+   diario. La orden de cierre sigue verificada (M-21) para cuando Nieto la quiera.
+3. **La clave de n8n tiene ámbitos** (Q-N4, superada): la clave que ya existe, creada desde MONEYS, «no
+   tiene todos los permisos». Eso indica que esta instancia sí ofrece ámbitos, al contrario de lo que
+   suponía § A20.2. Se confirma con `h0.sh lecturas`. **Recomendación: una clave propia del Centro**
+   (`centro-de-mando`), no la de MONEYS, para poder revocar una sin romper la otra (regla dura 2). Sus
+   ámbitos, los mínimos:
+   - **para H0:** listar y leer flujos, publicar y despublicar, listar y leer ejecuciones;
+   - **solo para la prueba `ambitos`:** crear y borrar flujos. Con ámbitos, esa prueba ya no hace
+     falta, y se puede saltar;
+   - **para el Centro, más adelante:** detener ejecuciones (M-19) y leer tablas de datos (M-20), si
+     la lista los ofrece.
+
+   El proceso `centro-n8n` y su lista cerrada (§ A20.2) se mantienen igual: los ámbitos son una
+   segunda barrera, no sustituyen a la primera.
+4. **El Centro empieza el 1 de noviembre de 2026** (nota de Q-M3). La guía de MONEYS no deduce ni
+   enseña nada de octubre ni de antes. El caso de octubre de los requisitos se queda como la **forma**
+   del caso de control de C-MON-GUIA y C-REV, aplicada al primer mes que vea el Centro: por ejemplo,
+   «Noviembre: consolidación pendiente de revisión. Próximo paso: fase III de noviembre». Q-M3 (los
+   duplicados de octubre) pasa al proyecto MONEYS.
+5. **Fase I:** MONEYS quita el sondeo de Drive, y la fase I se lanzará siempre, con el CSV adjunto
+   (nota de Q-M1). C-LAN-MON lanza con el adjunto y no espera a ningún sondeo. Hasta que MONEYS lo
+   cambie, el botón enseña el estado real. **Fase IV:** no existe (Q-M2); sale del inventario y de la
+   guía.
+6. **«Último cierre»** = el último mes con su casilla de la **fila 4 de la hoja PRESUPUESTO** del Sheet
+   maestro a `TRUE` (nota de Q-M11). Es lo mismo que usa el panel. Llega por el token de solo lectura de
+   `/api/moneys` (Q-M8 a), trabajo de MONEYS; no hace falta una celda nueva. «Sin conciliar» sigue
+   fuera de la v1.
+7. **Sheets con las cuentas de servicio existentes** (Q-M7 b): no hay cuenta de solo lectura. Riesgo
+   aceptado: el Centro tiene permiso de escritura en los Sheets, aunque su código solo lea. El código
+   de lectura no usa ninguna llamada de escritura de la API de Sheets, y la clave la lee solo el
+   proceso de fondo.
+8. **Sin vigía externo** (Q-A9 b): se acepta que, si cae la VM entera con Telegram silenciado, no suene
+   nada.
+9. **Cerveza:** el límite del importador sube a 50 (Q-C2, trabajo de Cerveza). La clave de la cuenta de
+   servicio puede ser secreto de una rutina (Q-C4 a), así que `protocolo-marcas` y la puerta 2 de
+   armonización pueden correr en la nube. **Transcripciones:** la tarea de formato pasa a una rutina en
+   la nube **diaria** (Q-T6).
+10. **Tarea nueva, salud del servidor** (nota de Q-A5): una skill-tarea que compruebe de vez en cuando
+    la salud del servidor y de sus procesos (CPU y memoria, procesos colgados como el `python3`,
+    servicios, certificados, disco), y que el Centro la tenga como proceso propio, con su aviso. Parte
+    de `comprobar_servidor.sh` (reutilizar antes de inventar), es solo de lectura y no reinicia ni
+    mata nada por su cuenta (P10). Entra en la hoja de ruta con el hito 2 (avisos), porque su valor es
+    que suene.

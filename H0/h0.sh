@@ -40,7 +40,7 @@ case "$MODO" in
     remoto lecturas
     echo; echo "===== H0-h: ¿responde el 5678 desde fuera? ====="
     c=$(curl -s -o /dev/null -m 6 -w '%{http_code}' "http://$IP_PUBLICA:5678/healthz" 2>/dev/null)
-    if [ "$c" = "200" ]; then echo "RESPONDE ($c): el 5678 sigue ABIERTO a internet. No crear el puente hasta cerrarlo."
+    if [ "$c" = "200" ]; then echo "RESPONDE ($c): el 5678 sigue ABIERTO a internet (Q-A7: no por ahora). Se vuelve a preguntar antes de publicar el puente (§ A23.2)."
     else echo "No responde (codigo '$c'): cerrado o filtrado. Correcto."; fi
     ;;
   ambitos)

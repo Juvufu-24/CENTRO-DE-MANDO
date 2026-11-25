@@ -31,6 +31,11 @@ vuelven a preguntar. Si algo de aquí choca con un documento del plan, manda est
 - **P16** Cada ejecución de una fase abre una «Revisión fase X» que hay que cerrar antes de la siguiente.
 - **Arquitectura aprobada en la parada 1** (20/11/2026): `PLAN/02_ARQUITECTURA.md`.
 - **Huella solo en el Android** (25/11/2026): en el ordenador no hay Windows Hello; se entra y se reconfirma con la contraseña. En el Android, la llave de acceso con la huella (`PLAN/02_ARQUITECTURA.md` § A22).
+- **Respuestas a las 39 preguntas** (25/11/2026): `PLAN/PREGUNTAS.md`, «Respuestas de Nieto», y lo que
+  cambian, en `PLAN/02_ARQUITECTURA.md` § A23. Lo más firme: dominio `central-juvufu.duckdns.org`; el
+  **5678 sigue abierto por ahora** y ya no bloquea H0 (se vuelve a preguntar antes de publicar el
+  puente); **clave de n8n propia del Centro, con ámbitos**; **el Centro no se ocupa de nada anterior al
+  01/11/2026**; los Sheets se leen con las cuentas de servicio existentes; sin vigía externo.
 
 ## Reglas duras (servidor y plan)
 

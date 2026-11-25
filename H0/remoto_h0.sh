@@ -30,7 +30,7 @@ DURACIONES="OzAw7HA2ytBfOq2d:3-importador qLh2HjUqGozf39Oq:1-rama-lote Rr874Wzu2
 # ---------------------------------------------------------------- lecturas (no escribe nada)
 if [ "$MODO" = "lecturas" ]; then
   titulo "La clave funciona"
-  r=$(api GET "workflows?limit=1"); echo "GET /workflows -> $(cod "$r")  (200 = clave valida; 401 = clave mal copiada)"
+  r=$(api GET "workflows?limit=1"); echo "GET /workflows -> $(cod "$r")  (200 = clave valida; 401 = clave mal copiada; 403 = a la clave le falta ese ambito)"
 
   titulo "F-02 / H0-d: rutas que declara la API de esta instancia"
   r=$(curl -s -m 30 -w '\n%{http_code}' -H @<(printf 'X-N8N-API-KEY: %s\n' "$K") "$BASE/api/v1/openapi.yml")

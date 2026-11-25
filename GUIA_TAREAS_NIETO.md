@@ -9,6 +9,20 @@ paso a paso y en orden. Cada tarea dice **por qué**, **cuánto tarda**, **cómo
 archivo del proyecto. Van a tu gestor de contraseñas y, cuando un script la pida, se escribe ahí (no
 se ve al escribir).
 
+**Estado al 25/11/2026, tras tus respuestas** (`PLAN/PREGUNTAS.md`, § A23 de la arquitectura):
+
+| Tarea | Estado |
+|---|---|
+| T1 Hoja de respuestas | **Hecha** |
+| T2 Repositorio de Cerveza | **Hecha**: es privado (Q-C10) |
+| T3 Exportar la fase IV | **Ya no hace falta**: no existe o no se usa (Q-M2) |
+| T4 Parar el `python3` | **Decidido: se para.** Lo haces tú, o me das permiso expreso y lo hago yo |
+| T5 Cerrar el 5678 | **En suspenso** (Q-A7: no por ahora). Ya no bloquea H0. Se vuelve a preguntar antes de publicar el puente |
+| T6 Dominio | Nombre decidido: `central-juvufu` |
+| T7 Clave de n8n | **La pieza que falta para H0.** Ver abajo: clave propia del Centro, con sus ámbitos |
+| T12 Cuenta lectora | **Ya no hace falta**: se reutilizan las existentes (Q-M7) |
+| T13 Vigía externo | **Ya no hace falta**: aceptas el hueco (Q-A9) |
+
 ---
 
 ## Bloque 1 · Sin tocar nada (cuando quieras, unos 30 min)
@@ -105,23 +119,30 @@ estas mismas órdenes. Las órdenes del servidor se escriben después de entrar 
 ### T6 · Crear el dominio de DuckDNS (Q-A1) · 5 min
 - **Por qué:** el Centro tiene su propio dominio. Va antes de registrar ninguna llave de acceso, que
   queda atada al dominio.
-- **Cómo:** entra en duckdns.org con tu cuenta, escribe `mando-juvufu` (u otro nombre) en «sub
+- **Cómo:** entra en duckdns.org con tu cuenta, escribe `central-juvufu` en «sub
   domain», **add domain**, pon `130.61.37.251` en «current ip» y **update ip**.
 - **Hecho cuando**, en PowerShell, esto devuelve `130.61.37.251`:
   ```powershell
-  Resolve-DnsName mando-juvufu.duckdns.org
+  Resolve-DnsName central-juvufu.duckdns.org
   ```
 
 ---
 
-## Bloque 3 · n8n: el hito H0 (unos 45 min, después de T5)
+## Bloque 3 · n8n: el hito H0 (unos 45 min)
 
 ### T7 · Crear la clave de la API de n8n (Q-N4) · 5 min
+- **Una clave propia del Centro, no la de MONEYS** (§ A23.3). Así se puede revocar una sin romper la
+  otra, y la de MONEYS se queda con los permisos que necesita MONEYS. No hay que tocarla.
 - **Cómo:** n8n → **Settings** → **n8n API** → **Create an API key**. Nombre: `centro-de-mando`.
   Caducidad: 90 días (para H0; la de producción se crea al desplegar).
-- **Fíjate y apúntalo en la hoja (Q-N4):** ¿te deja elegir **ámbitos** (scopes)? Si sí, elige solo
-  leer flujos, publicar y despublicar, y leer ejecuciones. Si no, la clave es total (lo esperado).
-- **Guárdala** en tu gestor de contraseñas. Se ve una sola vez.
+- **Ámbitos (scopes)** que hay que marcar, y ninguno más:
+  - de **flujos** (workflow): listar, leer, publicar y despublicar (`list`, `read`, `activate`,
+    `deactivate`);
+  - de **ejecuciones** (execution): listar y leer (`list`, `read`).
+
+  Crear y borrar flujos **no** hace falta: con ámbitos, la prueba `ambitos` de T9 sobra y se salta.
+- **Guárdala** en tu gestor de contraseñas. Se ve una sola vez. No la pegues en ningún chat: `h0.sh`
+  te la pide sin mostrarla.
 
 ### T8 · Importar los cinco flujos de prueba · 15 min
 - **Por qué:** H0 se prueba con flujos nuevos, nunca con los de producción.
@@ -145,6 +166,7 @@ estas mismas órdenes. Las órdenes del servidor se escriben después de entrar 
   ```powershell
   & "C:\Program Files\Git\bin\bash.exe" "C:/Users/aleja/Claude/Projects/CENTRO DE MANDO/H0/h0.sh" ambitos
   ```
+  (Esta segunda **se salta** si la clave tiene ámbitos: ya sabemos que es limitada.)
   ```powershell
   & "C:\Program Files\Git\bin\bash.exe" "C:/Users/aleja/Claude/Projects/CENTRO DE MANDO/H0/h0.sh" pruebas
   ```
