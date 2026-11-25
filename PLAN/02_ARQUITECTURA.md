@@ -992,3 +992,20 @@ cosas al dibujar el plan. Se deciden aquí, pendientes de que Nieto revise la ma
 Además, la maqueta baja la navegación al pie en el móvil (Procesos · Mandos · Avisos · Enviar · Más) y
 deja el selector de la C en escritorio. Es una decisión de diseño de la maqueta, no del plan: vale si
 Nieto la da por buena al revisarla.
+
+## A22. Huella solo en el Android (decisión de Nieto, 25/11/2026)
+
+Nieto considera Windows Hello una capa de complejidad innecesaria en el ordenador. Queda así, y manda
+sobre § A2, § A19.1 y § A20.6:
+
+- **En el ordenador:** no se registra ninguna llave de acceso. Se entra con la contraseña, y las
+  acciones de riesgo de § A20.7 se reconfirman **escribiendo otra vez la contraseña**. El permiso sigue
+  siendo de un solo uso, atado a la acción y a sus parámetros, y caduca en 5 minutos.
+- **En el Android:** sigue la llave de acceso con la huella, para entrar y para reconfirmar.
+- **Contrapesos** (la validación avisó, en S-07, de que la contraseña sola daría todas las
+  reconfirmaciones): cada reconfirmación con contraseña cuenta en el mismo freno de intentos que la
+  entrada y deja un evento en el registro, y tres fallos seguidos cierran la sesión. Se mantienen la
+  contraseña generada de 20 caracteres o más, el tope de 50 fallos al día y los avisos de cada entrada
+  con contraseña de § A20.6.
+- **Riesgo que se acepta:** quien tenga la contraseña puede hacer, desde un ordenador, todo lo que hace
+  la huella. La protección es la propia contraseña, sus frenos y sus avisos.
