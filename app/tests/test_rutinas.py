@@ -202,3 +202,10 @@ def test_no_toca_interruptores(app, cliente, motores, huella, reloj, config):
         assert c.execute("SELECT COUNT(*) FROM acciones WHERE accion LIKE 'flujo.%' OR accion LIKE 'todos.%'").fetchone()[0] == 0
     finally:
         c.close()
+
+
+def test_el_registro_nombra_la_rutina(cliente, motores, huella):
+    empezar(cliente, huella)
+    acc = [x for x in cliente.get("/api/actividad").get_json()["datos"] if x["tipo"] == "accion"]
+    assert acc[0]["titulo"] == "Empezaste la rutina"
+    assert acc[0]["texto"] == "rutina: Publicar las fotos de una colección, coleccion: EDU"

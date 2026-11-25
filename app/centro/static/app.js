@@ -725,14 +725,14 @@ function rutinaBloque() {
   return h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Rutina" }), h("i")), h("div", { class: "rut" },
     h("div", {}, h("span", { class: "rut__n", text: r.nombre }), h("p", { class: "rut__p", text: r.descripcion })),
     pasosBarra(r), h("div", {}, est, e && e.parametros.coleccion ? h("span", { class: "motivo", text: " · " + e.parametros.coleccion }) : null),
-    h("button", { class: "btn btn--lanzar btn--grande", type: "button", onclick: abreRutina, text: e && e.estado === "curso" ? "Ver cómo va" : (!e || e.estado === "cancelada" || e.estado === "fin") ? "Publicar fotos de una colección" : "Abrir la rutina" }),
+    h("button", { class: "btn btn--lanzar btn--grande", type: "button", onclick: abreRutina, text: e && e.estado === "curso" ? "Ver cómo va" : e && e.estado === "fin" ? "Ver el resultado" : (!e || e.estado === "cancelada") ? "Publicar fotos de una colección" : "Abrir la rutina" }),
     h("p", { class: "motivo", text: "Un toque y la huella. No toca ningún interruptor. Tarda de 40 a 90 min: estimación sin medir (H0 y H2)." })));
 }
 let rutC = null;
 function abreRutina() {
   rutC = { col: null, chk: null, nueva: false };
   const r = rutina();
-  if (!r.ejecucion || ["fin", "cancelada"].includes(r.ejecucion.estado)) rutC.nueva = true;
+  if (!r.ejecucion || r.ejecucion.estado === "cancelada") rutC.nueva = true;
   const panel = capa(h("div", { id: "rutc" }));
   capaEl._alCerrar = () => { rutC = null; };
   pintaRutina(panel);

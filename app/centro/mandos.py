@@ -14,6 +14,14 @@ from .lanzar import bloqueo_guia, entrada
 
 bp = Blueprint("mandos", __name__)
 
+ACCIONES = {
+    "flujo.encender": "Encendiste", "flujo.apagar": "Apagaste", "todos.encender": "Encendiste todos",
+    "todos.apagar": "Apagaste todos", "lanzamiento": "Lanzaste", "rutina.empezada": "Empezaste la rutina",
+    "rutina.cancelada": "Cancelaste la rutina", "enviar": "Enviaste a la cola", "llave.registrada": "Registraste una llave",
+    "llave.revocada": "Revocaste una llave", "aviso.resuelto_a_mano": "Resolviste un aviso a mano",
+    "aviso.reabierto": "Reabriste un aviso", "ajuste": "Cambiaste qué suena",
+}
+
 
 def _horario(p) -> str:
     if p["horario"]:
@@ -92,8 +100,14 @@ def actividad():
         for a in c.execute("SELECT * FROM acciones ORDER BY en DESC, n DESC LIMIT 100"):
             par = json.loads(a["parametros"] or "{}")
             p = registro.get(par.get("id", "")) if isinstance(par.get("id"), str) else None
+            if a["accion"].startswith("todos."):
+                par = {"de": {"global": "todos los proyectos"}.get(par.get("ambito"), par.get("ambito"))}
+            rutina = app.config["RUTINAS"].get(par.get("id")) if a["accion"].startswith("rutina.") else None
+            if rutina:
+                par = {k: v for k, v in par.items() if k != "id"}
+                par = {"rutina": rutina["nombre"], **par}
             filas.append({"en": a["en"], "tipo": "accion", "proyecto": p.proyecto if p else None,
-                          "titulo": a["accion"], "estado": "accion",
+                          "titulo": ACCIONES.get(a["accion"], a["accion"]), "estado": "accion",
                           "texto": p["nombre"] if p else ", ".join(f"{k}: {v}" for k, v in par.items()),
                           "procesados": None, "origen": a["usuario"], "execution_url": None})
     finally:

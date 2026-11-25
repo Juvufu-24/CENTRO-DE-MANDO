@@ -1,4 +1,4 @@
-# CONSTRUCCIÓN — Centro de mando, primera tanda (23–24/11/2026)
+# CONSTRUCCIÓN — Centro de mando (primera tanda 23–24/11/2026, segunda 25/11/2026)
 
 Construcción **solo en local, contra simulados**. No se ha desplegado nada ni se ha hecho ninguna
 llamada a un sistema real (Oracle, n8n, Notion, Sheets, Drive, Splitwise, Telegram). No se han abierto
@@ -6,10 +6,49 @@ los JSON de `JSON N8N */` ni archivos de claves. Rama: `claude/dazzling-hawking-
 
 Arranque y pruebas: `app/LEEME.md` (`python app/arrancar_local.py`; `python -m pytest app -q -p no:anyio`).
 En local, las sondas de salud usan `config/salud.local.yaml` (solo el n8n simulado). Si se para
-`arrancar_local.py` matando el proceso en vez de con Ctrl+C, sus cuatro hijos siguen vivos en Windows y
+`arrancar_local.py` matando el proceso en vez de con Ctrl+C, sus cinco hijos siguen vivos en Windows y
 hay que pararlos a mano.
 
-## Piezas hechas (cada una con sus tests y su commit)
+## Segunda tanda: la app se puede usar (25/11/2026)
+
+| # | Pieza | Dónde | § / ficha | Casos de control que pasan |
+|---|---|---|---|---|
+| 6 | Llave de acceso WebAuthn: primera llave tras entrar con la contraseña, entrar con la llave, reconfirmar con ella (único camino a los permisos de un solo uso), lista de aparatos y revocar; la segunda llave exige la huella de una que exista | `app/centro/llaves.py`, `app/tests/autenticador.py` | A2, A19.1, A20.6, C-ARM-ACCESO | Firma alterada, de otro origen, de otro dominio o de una llave no registrada → rechazada; sin verificación de usuario → rechazada; reto de un solo uso y 3 min; la revocada no entra; el permiso sale atado a la acción; llave nueva y entrada con contraseña avisan |
+| 7 | Avisos desde eventos y sondas: agrupación a 30 min, resolución sola al terminar bien, revisión nunca sola, visto / resuelto / reabierto con registro, reglas de qué suena y silencio nocturno | `app/centro/avisos.py` | A9, C-AV-PEST, C-AV-N8N, C-AV-REGLAS | Un `fallido` crea un aviso y su reenvío no otro; 3 fallos en 20 min → «3 errores»; un `completado` de otro proceso no lo resuelve; la revisión sigue abierta; MONEYS sin detalle; sonda roja avisa y verde resuelve |
+| 8 | Lanzar por motor: puente (n8n), rutina de Claude en la nube y cola del portátil (caduca a las 24 h y avisa); ruta de recogida del agente; las fases de MONEYS, solo desde la guía | `app/centro/lanzar.py` | A6.1, A7.2, A19.9, A11.3, A20.9 | La fase III no se lanza sin la guía; un lanzamiento con su evento terminado deja de contar como «en curso» |
+| 9 | Rutina «Publicar las fotos de una colección» | `config/rutinas/cerveza.publicar-coleccion.yaml`, `app/centro/rutinas.py` | A8, A19.11, A20.14, C-RUT, C-RUT-PLAYA, C-RUT-PLAYA-FALLOS | Huella una vez; tandas hasta `sin_pendientes`; un paso con su proceso ya en curso espera y, si acaba bien, cuenta; fallo → parada con aviso grave y «Reintentar desde este paso» con huella; sin confirmación en su tiempo máximo → parada; cancelar no lanza el siguiente; nunca toca un interruptor; el fin avisa y enseña la suma de procesados |
+| 10 | Enviar a la cola de Transcripciones | `app/centro/enviar.py` | C-TRA-ENVIO, M-10 | Los dos campos del formulario, sin huella; rechazada por el flujo; repetido en 24 h pregunta; flujo apagado lo dice |
+| 11 | Mandos y Registro (lectura); horario en palabras | `app/centro/mandos.py`, `app/centro/cron.py` | C-SW-FLUJO, C-REG | «0 3,14 * * *» → «cada día a las 03:00 y 14:00»; lo no reconocido, tal cual; Registro de MONEYS sin detalle |
+| 12 | **Interfaz v2** conectada a la API: navegación (abajo en el móvil, selector en escritorio), Procesos con detalle, Mandos, Avisos, Enviar, Registro, Preferencias y salud | `app/centro/static/`, `app/centro/templates/` | `INTERFAZ_V2.md`, C-ARM-* | Sin `innerHTML` ni estilos o scripts en línea (CSP de § A20.10); contadores con nombre accesible («Sin señal: 1 proceso») |
+| 13 | Simulados con vida: puente falso (verifica cada lanzamiento con el Centro antes de ejecutar, § A20.4), rutina de Claude simulada, webhook de la cola; n8n con datos de ejemplo y ejecuciones que terminan solas | `app/simulados/` | — | Marcados como datos de ejemplo en la pantalla y en el código |
+
+Suite: **143 tests en verde**.
+
+### Comprobado en el navegador (25/11/2026, arranque local con `--autenticador-prueba`)
+
+En el navegador de la app de escritorio, con `arrancar_local.py --autenticador-prueba --desplazar 100
+--base app/local/prueba-tanda2.db` (otro arranque local, de otra sesión, ocupaba los puertos de siempre):
+
+- Entrar con la contraseña → la app pide registrar la llave → registrada → la llave entra.
+- Mandos: **apagar y volver a encender 5. FOTOS WEB** con la huella; el simulado lo refleja (`publicado`
+  false y luego true) y el maestro de Cerveza pasa de «mixto: 8 de 10» a «7 de 10» y vuelve.
+- **Lanzar 6. SQL** con la huella: el puente verifica, llega «en curso» y luego «Confirmado · 12 procesados».
+- **Reintentar 5. FOTOS WEB** desde el detalle de la fila: pasa a «Confirmado» y su aviso de error queda
+  «resuelto solo a las 00:59».
+- **La rutina de «la playa», entera**, con EDU: comprobación previa (RAMA LOTE apagado, API de pago, el
+  BARRIDO ya en curso), una sola huella, importar 40 en 4 tandas, identificar en la nube (40 fotos · 6 sin
+  identificar), dar de alta, el paso 4 esperando a que terminara el BARRIDO que ya estaba en curso
+  (§ A20.14) y luego enriqueciendo en tandas (31, con un parcial), y subir y sincronizar (31). Termina
+  «con avisos», con su resultado en la hoja y su aviso de fin (de noche no suena: desviación 16).
+- Interruptor de «todos» de Cerveza con la huella: hoja con la lista y el riesgo, resultado flujo a flujo.
+- En el ancho de un móvil (375 px): Procesos, Avisos (detalle en hoja inferior), Enviar (aceptado), Mandos
+  y Preferencias, en tema claro y oscuro.
+
+**Windows Hello no lo he podido probar**: desde mis herramientas no puedo poner una huella ni un PIN. El
+camino es el mismo (`navigator.credentials`) y el servidor no distingue: queda para que Nieto lo pruebe con
+`python app/arrancar_local.py` (sin `--autenticador-prueba`) en Chrome o Edge, abriendo http://localhost:8020.
+
+## Primera tanda: piezas hechas (cada una con sus tests y su commit)
 
 | # | Pieza | Dónde | § / ficha | Casos de control que pasan |
 |---|---|---|---|---|
@@ -31,22 +70,22 @@ Suite: **98 tests en verde** al cerrar.
 
 ## A medias
 
-- **Acceso:** falta la **llave de acceso WebAuthn** (la forma normal de entrar y la única que debe emitir
-  permisos de reconfirmación). Hoy `acceso.emitir_permiso` solo lo llaman las pruebas: en local, los
-  interruptores no se pueden usar desde la pantalla. Faltan también la lista de aparatos y su
-  revocación (§ A19.1), el alta de una segunda llave con huella o código del vigía (§ A20.6) y los avisos
-  de cada entrada con contraseña.
-- **Pantalla:** solo la vista Procesos, con el pie de salud. Sin SSE (`/api/vivo`): pregunta cada 15 s.
-  Sin navegación al pie del móvil de la maqueta v2, sin Mandos ni Avisos.
-- **Salud:** solo las sondas de n8n, colección, MONEYS y el conversor a PDF (sin `systemctl is-active`).
-  Faltan servidor (carga, memoria, disco y el proceso > 90 % de CPU, que hoy señalaría el `python3`
-  colgado), certificados, Notion, Claude y portátil. Las sondas aún no generan avisos (hito 2).
-- **Lanzar:** sin el bloqueo de la guía de MONEYS (§ A11.3: la guía no está construida). El acuse de 60 s
-  (§ A5.5) sí está: lo que el puente no verifica en ese tiempo queda en Error. El puente real (`CM · PUENTE`) no existe: hay que crearlo en
-  n8n, con su credencial, cuando Nieto apruebe tocar n8n. El caso de control «un `POST` desde fuera no
-  ejecuta ningún destino» solo se puede cerrar con el puente real.
-- **Mantenimiento:** falta la copia semanal fuera de la VM (§ A20.12) y no borrar los avisos sin resolver
-  (no hay avisos todavía).
+- **Guía de MONEYS y Protocolo de Cerveza:** vistas con «próximamente». Por eso las fases II y III no se
+  lanzan desde el Centro: el backend las bloquea, porque § A11.3 pide comprobar el bloqueo en la guía.
+- **Avisos en el móvil (push) y app instalable** (C-ARM-PWA): no están. «Suena» hoy solo se guarda y se
+  enseña en la pestaña; tampoco hay aviso por el chat del vigía (§ A20.6).
+- **Alta de una segunda llave sin la primera** (código al chat del vigía y 24 h, § A20.6): no está; solo la
+  vía «con la huella de una llave existente».
+- **Canal en vivo (SSE):** la pantalla pregunta cada 5 s y solo se repinta si cambian los datos.
+- **Cifras de cada proyecto** (piezas, tesorería, cola de Notion): «próximamente», a falta del acceso de
+  lectura de cada proyecto. Canal de consultas a Splitwise, «Cambiar la foto» (9C) y Telegram: no están.
+- **Salud:** solo las sondas de n8n, colección, MONEYS y el conversor a PDF. Faltan servidor (carga,
+  memoria, disco y el proceso > 90 % de CPU), certificados, Notion, Claude y portátil.
+- **Agente del portátil:** existe la cola y la ruta de recogida (`/api/portatil/cola`); el agente no.
+- **El puente real (`CM · PUENTE`)**, la rutina real de Claude y su disparador no existen: están
+  simulados. El caso de control «un `POST` desde fuera no ejecuta ningún destino» solo se cierra con el
+  puente real.
+- **Mantenimiento:** falta la copia semanal fuera de la VM (§ A20.12) y no borrar los avisos sin resolver.
 
 ## Desviaciones del plan y su motivo
 
@@ -86,10 +125,30 @@ Suite: **98 tests en verde** al cerrar.
 12. **El lanzamiento caduca a los 2 minutos** si el puente no lo verifica (el plan no da la cifra; § A5.5
     da 60 s para el acuse). Y el puente se identifica en `/verificar` con un token propio
     (`CENTRO_TOKEN_PUENTE_SHA256`), distinto del de emisor de n8n.
-13. **Preguntas abiertas usadas con su recomendación:** Q-A3 (sesión de 30 días), Q-A4 (sin PIN),
+13. **Sub-flujos sin interruptor en el Centro** (0.1, 0.2, 0.3, 2, fases II y III: `interruptor: ninguno`)
+    hasta H0-a, como dibuja la maqueta v2. En la primera tanda tenían interruptor y estaban fuera de «todos».
+14. **RAMA LOTE con la acción `cerveza.lote`** en el registro: es la recomendación de Q-C1 (Cerveza le da
+    una entrada invocable). Hasta que exista de verdad, el puente real la rechazaría.
+15. **La rutina avisa, no se para, si el flujo de un paso está apagado** (`si_flujo_apagado: avisar`), como
+    la maqueta v2; § A8 dice «se para y lo dice». Depende de H0-a (si el puente puede ejecutar un flujo
+    apagado); con `parar` en el YAML se cumple § A8 al pie de la letra.
+16. **El fin de la rutina respeta el silencio nocturno** (de 23:00 a 08:00 solo suena lo grave), aunque
+    § A19.11 dice que suena «aunque salga bien»: de noche queda en la pestaña sin sonar.
+17. **Disparador de las rutinas de Claude:** `POST <CENTRO_CLAUDE_NUBE_URL>/rutina/<tarea>/lanzar` con un
+    token. Es una forma inventada para el simulado: la real se mide en H2.
+18. **Encender un flujo cuya versión publicada no se conoce** (no se ha visto nunca encendido; hipótesis
+    H0-b) pide confirmación expresa, «publicando la versión guardada», y el encendido en bloque lo excluye.
+19. **Una ejecución «en curso» que n8n ya no devuelve** pasa a `desaparecida` y deja de contar como en
+    curso. No genera evento: no se sabe cómo acabó.
+20. **Autenticador WebAuthn de prueba** (`--autenticador-prueba`): una llave de software en el navegador,
+    solo para local. No está en el plan; es la alternativa de prueba que pidió esta tanda.
+21. **Acciones anotadas también para avisos y ajustes** (`aviso.resuelto_a_mano`, `aviso.reabierto`,
+    `ajuste`), en la tabla `acciones` (ver 11). El Registro une eventos y acciones.
+22. **Preguntas abiertas usadas con su recomendación:** Q-A3 (sesión de 30 días), Q-A4 (sin PIN),
     Q-A8 (todo lo que escribe en Cerveza pide huella), Q-N1 (un borrador queda fuera del encendido en
     bloque y pide permiso expreso de uno en uno), Q-N2 (7, 9A y 9C fuera de «todos»), Q-N3 (receptores con
-    candado), Q-M5 (MONEYS sin resumen ni procesados), Q-A2 resuelta por M-05.
+    candado), Q-M5 (MONEYS sin resumen ni procesados), Q-C1 (entrada invocable de RAMA LOTE), Q-T1
+    (casilla «Forzar Whisper» en Enviar, que M-09 da por desplegada en el formulario), Q-A2 resuelta por M-05.
 
 ## Lo que falta para desplegar (depende de Nieto)
 
@@ -108,11 +167,11 @@ tamaños de § A20.8, certificado, copia `/opt/centro.bak-<fecha>` (regla dura 3
 
 ## Por dónde seguir
 
-1. **WebAuthn** (C-ARM-ACCESO): registro de la primera llave con contraseña, entrada con huella y
-   emisión de permisos de reconfirmación (la tabla y el consumo ya están).
-2. **SSE** (`/api/vivo`), las sondas que faltan del pie (C-ARM-PIE) y lo que queda de C-ARM-PANT.
-3. **Hito 2, avisos:** productores por tipo y fusión de duplicados (C-AV-N8N), pestaña (C-AV-PEST),
-   reglas (C-AV-REGLAS), push (C-ARM-PWA).
-4. **Hito 3:** los eventos del puente con `lanzamiento_id` y el botón
-   «Lanzar ahora» en la fila (C-PROC-ACC), en cuanto WebAuthn emita permisos.
-5. Interruptores en la pantalla (Mandos), en cuanto WebAuthn emita permisos.
+1. **Que Nieto pruebe la llave con Windows Hello** (sin `--autenticador-prueba`) y, cuando haya dominio,
+   en el Android (C-ARM-ACCESO punto 1: la huella entra en menos de 5 s).
+2. **Guía de MONEYS** (C-MON-GUIA, § A11): fases, bloqueos, desbloqueo confirmado y revisiones; con ella,
+   lanzar las fases II y III.
+3. **Push y app instalable** (C-ARM-PWA, § A13), para que los avisos suenen con la app cerrada.
+4. **SSE** (`/api/vivo`) y las sondas que faltan del pie (C-ARM-PIE).
+5. **Protocolo de Cerveza** y las cifras de cada proyecto, cuando haya acceso de lectura.
+6. El agente del portátil (§ A19.9) y el canal de consultas (C-CON-CANAL).

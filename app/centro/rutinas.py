@@ -233,7 +233,7 @@ def _avanzar(c, app, ahora) -> bool:
         if e["tanda"] > 1:
             txt += f" en {e['tanda']} tandas"
         if e["parciales"][e["paso"]]:
-            txt = f"Parcial · {e['parciales'][e['paso']]}"
+            txt = f"Parcial · {e['sumas'][e['paso']]} procesados · última tanda: {e['parciales'][e['paso']]}"
         elif resumen and not hasta:
             txt += f" · {resumen}"
         e["textos"][e["paso"]] = txt
