@@ -5,3 +5,7 @@ credenciales/
 
 # Exportaciones de n8n: copias que pueden llevar secretos en claro (ver fuentes/INDICE.md). No se versionan.
 JSON N8N */
+
+# Claves sueltas que Nieto deje en la carpeta: nunca se versionan.
+CLAVE*
+*clave*.txt
