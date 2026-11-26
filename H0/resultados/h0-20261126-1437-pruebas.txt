@@ -1,0 +1,33 @@
+H0 · modo pruebas · 2026-11-26 14:37 +0100
+Necesito los ids de los flujos de prueba importados (salen en la URL de cada uno en n8n).
+Id de CM · PRUEBA: Id de CM · PRUEBA-SUB: Id de CM · PRUEBA-ERR: Id de CM · PRUEBA-FORM: URL de produccion del formulario de prueba (https://juvufu.duckdns.org/form/...): Esto publica, ejecuta y despublica SOLO los flujos CM · PRUEBA*. Ningun flujo de produccion. [escribe SI para seguir] Clave de la API de n8n (no se ve al escribir): 
+AVISO: la clave tiene permisos 644. En Linux/WSL, OpenSSH la rechazara: chmod 600.
+>> ubuntu@130.61.37.251  (clave: copia local en ./clave/)
+
+===== Punto de partida: el sub-flujo y el receptor NO deben estar publicados =====
+CM · PRUEBA-SUB | active = False | {'versionId': '(con valor)', 'activeVersionId': '(vacio)', 'versionCounter': '(con valor)', 'activeVersion': '(vacio)'}
+CM · PRUEBA-ERR | active = True | {'versionId': '(con valor)', 'activeVersionId': '(con valor)', 'versionCounter': '(con valor)', 'activeVersion': '(con valor)'}
+
+===== H0-d: publicar CM · PRUEBA con la API =====
+POST activate -> 400
+MENSAJE DE n8n: {"message":"Cannot publish workflow: Node \"Llamar a CM · PRUEBA-SUB\" references workflow REPLACE_WITH_ID_DE_CM_PRUEBA_SUB which is not published. Please publish all referenced sub-workflows first."}
+CM · PRUEBA | active = False | {'versionId': '(con valor)', 'activeVersionId': '(vacio)', 'versionCounter': '(con valor)', 'activeVersion': '(vacio)'}
+
+===== H0-a: el padre publicado llama al sub-flujo SIN publicar =====
+respuesta (404): {"code":404,"message":"The requested webhook \"POST cm-prueba-81aa815a771c\" is not registered.","hint":"The workflow must be active for a production URL to run successfully. You can activate the workflow using the toggle in the top-right of the editor. Note that unlike test URL calls, production URL calls aren't shown on the canvas (only in the executions list)"}
+LECTURA: 200 con sub.eco=sub-ok -> se puede llamar sin publicar. 500, o un error que hable de publicar -> hay que publicar los sub-flujos.
+
+===== H0-f: si el sub-flujo falla, ¿salta su error workflow (CM · PRUEBA-ERR)? =====
+respuesta (404): {"code":404,"message":"The requested webhook \"POST cm-prueba-81aa815a771c\" is not registered.","hint":"The workflow must be active for a production URL to run successfully. You can activate the workflow using the toggle in the top-right of the editor. Note that unlike test URL calls, production URL calls aren't shown on the canvas (only in the executions list)"}
+ejecuciones de CM · PRUEBA-ERR desde la prueba: 0 -> NO salta
+
+===== H0-e: el servidor envia el formulario por POST =====
+publicar formulario -> 200
+POST con campos 'codigo' y 'foto' -> 404
+POST con campos 'field-0' y 'field-1' -> 404
+ejecuciones del formulario de prueba: 0
+LECTURA: una ejecucion con codigo=PRUEBA-H0 y trae_archivo=true -> el Centro puede reenviar a 9C por POST (§ A19.8 a).
+
+===== Limpieza: despublicar los flujos de prueba =====
+despublicar O9BHhearfCY1YFzX -> 200
+despublicar mCpNRTdZnHIMmeVD -> 200

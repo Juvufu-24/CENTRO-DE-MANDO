@@ -1,0 +1,84 @@
+H0 · modo lecturas · 2026-11-26 13:57 +0100
+Clave de la API de n8n (no se ve al escribir): 
+AVISO: la clave tiene permisos 644. En Linux/WSL, OpenSSH la rechazara: chmod 600.
+>> ubuntu@130.61.37.251  (clave: copia local en ./clave/)
+
+===== La clave funciona =====
+GET /workflows -> 200  (200 = clave valida; 401 = clave mal copiada; 403 = a la clave le falta ese ambito)
+
+===== F-02 / H0-d: rutas que declara la API de esta instancia =====
+openapi.yml -> 200
+  /audit:
+  /credentials:
+  /credentials/{id}:
+  /credentials/{id}/test:
+  /credentials/schema/{credentialTypeName}:
+  /credentials/{id}/transfer:
+  /executions:
+  /executions/{id}:
+  /executions/{id}/retry:
+  /executions/{id}/stop:
+  /executions/stop:
+  /executions/{id}/tags:
+  /tags:
+  /tags/{id}:
+  /workflows:
+  /workflows/{id}:
+  /workflows/{id}/{versionId}:
+  /workflows/{id}/activate:
+  /workflows/{id}/deactivate:
+  /workflows/{id}/archive:
+  /workflows/{id}/unarchive:
+  /workflows/{id}/transfer:
+  /workflows/{id}/tags:
+  /workflows/{id}/test-runs:
+  /workflows/{id}/test-runs/{runId}:
+  /workflows/{id}/test-runs/{runId}/test-cases:
+  /users:
+  /users/{id}:
+  /users/{id}/role:
+  /source-control/pull:
+  /variables:
+  /variables/{id}:
+  /data-tables:
+  /data-tables/{dataTableId}:
+  /data-tables/{dataTableId}/rows:
+  /data-tables/{dataTableId}/rows/update:
+  /data-tables/{dataTableId}/rows/upsert:
+  /data-tables/{dataTableId}/rows/clear:
+  /data-tables/{dataTableId}/rows/delete:
+  /data-tables/{dataTableId}/columns:
+  /data-tables/{dataTableId}/columns/{columnId}:
+  /projects:
+  /projects/{projectId}:
+  /projects/{projectId}/users:
+  /projects/{projectId}/users/{userId}:
+  /community-packages:
+  /community-packages/{name}:
+  /discover:
+  /insights/summary:
+  /projects/{projectId}/folders:
+  /projects/{projectId}/folders/{folderId}:
+  /n8n-packages/export:
+  /n8n-packages/import:
+
+===== H0-b + Q-N1: estado de cada flujo y campos de version =====
+(codigo 200)
+Campos que da la API por flujo: active, activeVersion, activeVersionId, connections, createdAt, id, isArchived, meta, name, nodeGroups, nodes, pinData, settings, shared, staticData, tags, triggerCount, updatedAt, versionId
+Campos de version/publicacion: versionId, activeVersionId, activeVersion
+Traceback (most recent call last):
+  File "<string>", line 10, in <module>
+NameError: name 'active' is not defined
+
+===== H0-c: duraciones reales (como mucho, los ultimos 14 dias: la instancia borra lo anterior) =====
+3-importador     sin ejecuciones guardadas
+1-rama-lote      sin ejecuciones guardadas
+4-barrido        sin ejecuciones guardadas
+5-fotos-web      sin ejecuciones guardadas
+6-sql            sin ejecuciones guardadas
+moneys-fase-1    sin ejecuciones guardadas
+moneys-fase-2    sin ejecuciones guardadas
+moneys-fase-3    n=  1  estados={'success': 1}  mediana=7s  p90=7s  max=7s  de 2026-11-20T21:30 a 2026-11-20T21:30
+
+===== H0-h: ¿responde el 5678 desde fuera? =====
+RESPONDE (200): el 5678 sigue ABIERTO a internet (Q-A7: no por ahora). Se vuelve a preguntar antes de publicar el puente (§ A23.2).

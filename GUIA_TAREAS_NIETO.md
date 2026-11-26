@@ -15,11 +15,13 @@ se ve al escribir).
 |---|---|
 | T1 Hoja de respuestas | **Hecha** |
 | T2 Repositorio de Cerveza | **Hecha**: es privado (Q-C10) |
-| T3 Exportar la fase IV | **Ya no hace falta**: no existe o no se usa (Q-M2) |
+| T3 Exportar la fase IV | **Ya no hace falta**: existe, pero queda fuera del Centro (decisión del 26/11) |
 | T4 Parar el `python3` | **Hecha** el 26/11 (M-22) |
 | T5 Cerrar el 5678 | **En suspenso** (Q-A7: no por ahora). Ya no bloquea H0. Se vuelve a preguntar antes de publicar el puente |
 | T6 Dominio | **Hecha** el 26/11: `central-juvufu.duckdns.org` → 130.61.37.251 |
-| T7 Clave de n8n | **La pieza que falta para H0.** Ver abajo: clave propia del Centro, con sus ámbitos |
+| T7 Clave de n8n | **Hecha** el 26/11: clave propia «CENTRO DE MANDO», con ámbitos Custom (M-23) |
+| T8 Flujos de prueba | **Hecha** el 26/11: los cinco `CM · PRUEBA*` importados |
+| T9 Pruebas de H0 | **Hecha** el 26/11: todo pasa (M-23 a M-30) |
 | T12 Cuenta lectora | **Ya no hace falta**: se reutilizan las existentes (Q-M7) |
 | T13 Vigía externo | **Ya no hace falta**: aceptas el hueco (Q-A9) |
 
@@ -131,8 +133,8 @@ estas mismas órdenes. Las órdenes del servidor se escriben después de entrar 
 ## Bloque 3 · n8n: el hito H0 (unos 45 min)
 
 ### T7 · Crear la clave de la API de n8n (Q-N4) · 5 min
-- **Decidido el 26/11: se comparte la clave de MONEYS** (§ A23.3). No se crea otra: a la que ya
-  existe se le añaden los ámbitos de abajo, sin quitarle ninguno de los que ya tiene.
+- **Hecha el 26/11: clave propia «CENTRO DE MANDO»** (§ A23.3). No se comparte: lo de MONEYS era
+  un token MCP, que es otra cosa.
 - **Cómo:** n8n → **Settings** → **n8n API** → **Create an API key**. Nombre: `centro-de-mando`.
   Caducidad: 90 días (para H0; la de producción se crea al desplegar).
 - **Ámbitos (scopes)** que hay que marcar, y ninguno más:

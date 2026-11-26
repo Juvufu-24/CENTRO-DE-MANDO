@@ -763,7 +763,8 @@ viejo con su hora, como la pantalla de error de la C.
 ### A19.8 Reenviar a un formulario de n8n (amplía § A6.1)
 `C-CMD-FOTO` manda la foto y el código a 9C, que es un formulario de n8n (`formTrigger`), no una
 acción del puente. Dos caminos: (a) el servidor del Centro envía un `POST multipart` a la URL de
-producción del formulario, como haría el navegador (**hipótesis**: hito H0 (e)); (b) una acción
+producción del formulario, como haría el navegador (**medido el 26/11, M-27: funciona**, llegan el
+código y el archivo con los nombres de campo del formulario); (b) una acción
 `cerveza.cambiar_foto` en el puente, que recibe el archivo y llama a 9C (necesita que 9C tenga una
 entrada invocable, como Q-C1). Se prueba (a) primero.
 
@@ -963,8 +964,9 @@ inserta la regla si no está. *Caso de control:* tras un reinicio de prueba (con
   estado de `confirma.ok`, **cuenta como el paso**; si no, la rutina lanza la suya.
 - **Una sola ruta para lanzar:** `POST /api/procesos/<id>/lanzar`, con `{parametros}`. En ella se
   comprueban la huella, la concurrencia y el bloqueo de la guía (§ A11.3).
-- **Sub-flujos dentro de «todos»** (solo si H0-a lo exige): se encienden antes que quien los llama y
-  se **apagan después** de las entradas.
+- **Sub-flujos dentro de «todos»** (H0-a lo exige, M-24): se encienden antes que quien los llama y
+  se **apagan después** de las entradas. Lo mismo vale para un flujo de error: tiene que estar
+  publicado para poder elegirse como `errorWorkflow` (M-25).
 - **RAMA LOTE sale de «todos»** en cuanto tenga su entrada invocable (Q-C1). Hasta entonces, la
   confirmación de «Encender todos» avisa de la carrera con `_listado.txt` (§ A19.11).
 
@@ -1032,10 +1034,12 @@ y manda sobre lo anterior:
    - **para el Centro, más adelante:** detener ejecuciones (M-19) y leer tablas de datos (M-20), si
      la lista los ofrece.
 
-   **Decisión de Nieto (26/11/2026): una sola clave, compartida con MONEYS.** No se crea una propia. Se
-   le añaden los ámbitos que pide el Centro. Riesgos aceptados: revocar o rotar la clave afecta a los
-   dos proyectos a la vez, y el registro de n8n no distingue quién llamó. Mitigación: el Centro solo
-   usa lo de su lista cerrada, y cada llamada queda en su propio registro.
+   **Hecho el 26/11/2026: el Centro tiene su propia clave, «CENTRO DE MANDO»**, con ámbitos *Custom*:
+   `workflow:list`, `workflow:read`, `workflow:activate`, `workflow:deactivate`, `execution:list` y
+   `execution:read` (M-23). Lo que se creó «ayer» en MONEYS era un **token MCP de instancia**, otra
+   cosa distinta de una clave de la API; la idea de compartir clave venía de confundir los dos y queda
+   descartada. La clave antigua «PROYECTO CERVEZAS» (todos los ámbitos) caducó el 13/11/2026; Cerveza
+   está parado a propósito y no se toca desde aquí.
 
    El proceso `centro-n8n` y su lista cerrada (§ A20.2) se mantienen igual: los ámbitos son una
    segunda barrera, no sustituyen a la primera.
@@ -1086,3 +1090,12 @@ y manda sobre lo anterior:
     - **Regla para los agentes en el servidor** (se añade al `LEEME.md` del servidor, como trabajo
       de ese proyecto): toda orden de diagnóstico lleva `timeout` (por ejemplo `timeout 300 python3
       …`), y una base se abre por su ruta conocida, nunca buscándola por todo el disco.
+11. **La fase IV de MONEYS se queda fuera** (Nieto, 26/11/2026). Existe y está publicada
+    («4. MONEYS - FASE IV_Report», con cambios guardados sin publicar), pero el Centro no la muestra,
+    no la lanza y la guía no la deduce. Añadirla después sigue siendo el bloque de 6 líneas de § A11.
+12. **Resultados de H0 (26/11/2026, M-23 a M-30):** la API distingue la versión guardada
+    (`versionId`) de la publicada (`activeVersionId`), así que el Centro puede avisar de «cambios sin
+    publicar» y debe encender pasando el `versionId` publicado (R-04); n8n **exige publicar los
+    sub-flujos y el flujo de error antes** que quien los usa; el `errorWorkflow` de un sub-flujo
+    **salta** cuando falla dentro de una llamada; el POST al formulario funciona (§ A19.8 a). Sin medir:
+    las duraciones (H0-c), porque no hay ejecuciones recientes; se miden en la primera semana de uso.

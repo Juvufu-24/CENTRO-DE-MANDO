@@ -40,10 +40,29 @@ el cierre del 5678.
 |---|---|---|---|---|
 | M-22 | Parar el pid 1047593 (`python3 -`, de `ubuntu`, vivo desde el 14/10, 99,8 % de CPU, 4,4 GB). Era un diagnóstico que buscaba `coleccion.db` por todo el disco. Su `ps` y el de su padre están en `~/python-colgado-2026-11-26.txt`, en el servidor | **Parado** con `kill` (sin `-9`), y su padre `bash` terminó solo. Memoria disponible: **de 5,3 a 9,8 GB**. Carga a 1 minuto: de 1,26 a 0,47. Después, n8n `/healthz` → 200, la web de la colección `/salud` → 200, nginx activo | `ps`, `free -h`, `uptime`, `curl` | Q-A5 cerrada. Hay sitio para el Centro, y la línea de Whisper en el servidor vuelve a ser posible. La skill de salud del servidor (§ A23.10) debe detectar un caso así |
 
+## 26/11/2026 — H0 con la clave propia y los flujos `CM · PRUEBA*`
+
+Resultados completos en `H0/resultados/h0-20261126-1415-lecturas.txt` y
+`h0-20261126-1552-pruebas.txt`. Solo se publicaron, ejecutaron y despublicaron flujos `CM · PRUEBA*`.
+
+| # | Qué se midió | Resultado | Fuente | Qué cambia en el plan |
+|---|---|---|---|---|
+| M-23 | La clave «CENTRO DE MANDO», con ámbitos Custom (6) | Lee flujos y ejecuciones (200), publica y despublica (200) | `h0.sh lecturas` y `pruebas` | § A23.3: clave propia, no compartida |
+| M-24 | **H0-a:** ¿se puede publicar un padre con su sub-flujo sin publicar? | **No.** 400: «Please publish all referenced sub-workflows first». Con el sub-flujo publicado, el padre publica (200) y la llamada responde `sub-ok` | `pruebas` 14:37 y 15:52 | «Encender todos» publica antes los sub-flujos (§ A20) |
+| M-25 | ¿Puede elegirse como `errorWorkflow` un flujo sin publicar? | **No**: n8n obliga a publicarlo antes (lo vio Nieto al importar) | T8 | Los flujos de error de las fases tienen que estar publicados |
+| M-26 | **H0-f:** si el sub-flujo falla dentro de una llamada, ¿salta su flujo de error? | **Sí**: 1 ejecución de `CM · PRUEBA-ERR` tras el fallo provocado | `pruebas` 15:52 | El aviso de error se puede bifurcar en el flujo de error (regla 7) |
+| M-27 | **H0-e:** ¿acepta un formulario de n8n un POST multipart del servidor? | **Sí**, con los nombres de campo del formulario (`codigo`, `foto`): llega `codigo=PRUEBA-H0` y el archivo. Con `field-0`/`field-1` llega el archivo pero no el código | `pruebas` 14:21 y 15:52 | § A19.8 (a) vale: el Centro reenvía a 9C directamente |
+| M-28 | **H0-d:** versión guardada y publicada | Cada flujo trae `versionId` (última guardada) y `activeVersionId` (publicada). Solo «4. MONEYS - FASE IV_Report» tiene cambios sin publicar | `lecturas` 14:15 | El Centro puede mostrar «cambios sin publicar»; encender pasa el `versionId` publicado (R-04) |
+| M-29 | **H0-c:** duraciones de las fases | **Sin medir**: no hay ejecuciones en los últimos 14 días (solo moneys-fase-3, 7 s) | `lecturas` 14:15 | Se miden en la primera semana de uso; hasta entonces, las de § A18 son hipótesis |
+| M-30 | **H0-h:** el 5678 desde fuera | Responde (abierto, como decidió Nieto, Q-A7) | `lecturas` 14:15 | Nada; se vuelve a preguntar antes de publicar el puente |
+
+Fuera de las pruebas, en solo lectura: los flujos programados de Cerveza (3, 4, 5, 6 y RAMA LOTE) y la
+fase I de MONEYS están sin publicar a propósito; la fase IV existe y queda fuera del Centro.
+
 ### Lo que queda para H0 (necesita a Nieto)
 
-Por orden: el cierre del 5678 (Q-A7), la clave de la API de n8n (Q-N4), los dos flujos de prueba y
-las comprobaciones H0-a a H0-h. H2 (rutinas de Claude) necesita que Nieto cree la rutina de prueba.
+H0 está hecho, salvo las duraciones (M-29). Queda H2 (rutinas de Claude), que necesita que Nieto cree
+la rutina de prueba (T10).
 
 ### Para la revisión de Nieto
 
