@@ -131,8 +131,8 @@ estas mismas órdenes. Las órdenes del servidor se escriben después de entrar 
 ## Bloque 3 · n8n: el hito H0 (unos 45 min)
 
 ### T7 · Crear la clave de la API de n8n (Q-N4) · 5 min
-- **Una clave propia del Centro, no la de MONEYS** (§ A23.3). Así se puede revocar una sin romper la
-  otra, y la de MONEYS se queda con los permisos que necesita MONEYS. No hay que tocarla.
+- **Decidido el 26/11: se comparte la clave de MONEYS** (§ A23.3). No se crea otra: a la que ya
+  existe se le añaden los ámbitos de abajo, sin quitarle ninguno de los que ya tiene.
 - **Cómo:** n8n → **Settings** → **n8n API** → **Create an API key**. Nombre: `centro-de-mando`.
   Caducidad: 90 días (para H0; la de producción se crea al desplegar).
 - **Ámbitos (scopes)** que hay que marcar, y ninguno más:

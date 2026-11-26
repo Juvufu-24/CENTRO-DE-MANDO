@@ -1032,6 +1032,11 @@ y manda sobre lo anterior:
    - **para el Centro, más adelante:** detener ejecuciones (M-19) y leer tablas de datos (M-20), si
      la lista los ofrece.
 
+   **Decisión de Nieto (26/11/2026): una sola clave, compartida con MONEYS.** No se crea una propia. Se
+   le añaden los ámbitos que pide el Centro. Riesgos aceptados: revocar o rotar la clave afecta a los
+   dos proyectos a la vez, y el registro de n8n no distingue quién llamó. Mitigación: el Centro solo
+   usa lo de su lista cerrada, y cada llamada queda en su propio registro.
+
    El proceso `centro-n8n` y su lista cerrada (§ A20.2) se mantienen igual: los ámbitos son una
    segunda barrera, no sustituyen a la primera.
 4. **El Centro empieza el 1 de noviembre de 2026** (nota de Q-M3). La guía de MONEYS no deduce ni
