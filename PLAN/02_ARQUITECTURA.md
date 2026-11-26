@@ -1063,3 +1063,21 @@ y manda sobre lo anterior:
     de `comprobar_servidor.sh` (reutilizar antes de inventar), es solo de lectura y no reinicia ni
     mata nada por su cuenta (P10). Entra en la hoja de ruta con el hito 2 (avisos), porque su valor es
     que suene.
+
+    **Lo que enseñó el `python3` colgado (M-22, 26/11/2026)**, y es el primer caso de control de la
+    skill:
+    - **Qué era:** un diagnóstico que lanzó un agente el 14/10 para consultar `coleccion.db` en solo
+      lectura (piezas sin foto del lote `CP-00513`…`CP-00562`). En vez de usar la ruta conocida,
+      buscó la base con `glob("/**/coleccion.db", recursive=True)` desde la raíz. Lo más probable
+      (hipótesis, no reproducida) es que se metiera en `/proc`, cuyos enlaces vuelven a la raíz, y no
+      terminara nunca. Estuvo 42 días al 99,8 % de una CPU y llegó a 4,4 GB, sin hacer daño a los datos.
+    - **Cómo lo detecta la skill:** un proceso que **no pertenece a ningún servicio** de systemd ni a
+      Docker, con **más de 6 horas** de vida y más del 80 % de una CPU de media, o con más de 1 GB de
+      memoria, es «posible proceso colgado». El aviso lleva el pid, el usuario, la antigüedad, la CPU,
+      la memoria y la orden completa del proceso y de su padre, que es lo que permitió saber qué era.
+      Además vigila la memoria disponible (aviso por debajo de 2 GB) y la carga sostenida.
+    - **Qué hace:** solo avisar. Parar un proceso lo decide Nieto (P10), con la ficha del `ps`
+      guardada antes, como se hizo el 26/11.
+    - **Regla para los agentes en el servidor** (se añade al `LEEME.md` del servidor, como trabajo
+      de ese proyecto): toda orden de diagnóstico lleva `timeout` (por ejemplo `timeout 300 python3
+      …`), y una base se abre por su ruta conocida, nunca buscándola por todo el disco.
