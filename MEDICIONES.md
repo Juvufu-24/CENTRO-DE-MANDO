@@ -34,6 +34,12 @@ el cierre del 5678.
 | M-20 | ¿Se pueden leer las tablas de datos de n8n por la API? | **Sí:** `/data-tables/{id}/rows` | Especificación de la instancia | La tabla `Fase II_Procesados` de MONEYS podría ser un detector de la fase II para la guía (§ A11), en solo lectura |
 | M-21 | La regla para cerrar el 5678 | `iptables -C DOCKER-USER -i enp0s6 -p tcp -m conntrack --ctorigdstport 5678 --ctdir ORIGINAL -j DROP` → «Bad rule»: **sintaxis válida y todavía no aplicada** | `iptables -C` (solo comprueba) | La orden de `GUIA_TAREAS_NIETO.md` está verificada |
 
+## 26/11/2026 — el `python3` colgado, parado (Q-A5, con permiso expreso de Nieto)
+
+| # | Qué se hizo | Resultado | Fuente | Qué cambia en el plan |
+|---|---|---|---|---|
+| M-22 | Parar el pid 1047593 (`python3 -`, de `ubuntu`, vivo desde el 14/10, 99,8 % de CPU, 4,4 GB). Era un diagnóstico que buscaba `coleccion.db` por todo el disco. Su `ps` y el de su padre están en `~/python-colgado-2026-11-26.txt`, en el servidor | **Parado** con `kill` (sin `-9`), y su padre `bash` terminó solo. Memoria disponible: **de 5,3 a 9,8 GB**. Carga a 1 minuto: de 1,26 a 0,47. Después, n8n `/healthz` → 200, la web de la colección `/salud` → 200, nginx activo | `ps`, `free -h`, `uptime`, `curl` | Q-A5 cerrada. Hay sitio para el Centro, y la línea de Whisper en el servidor vuelve a ser posible. La skill de salud del servidor (§ A23.10) debe detectar un caso así |
+
 ### Lo que queda para H0 (necesita a Nieto)
 
 Por orden: el cierre del 5678 (Q-A7), la clave de la API de n8n (Q-N4), los dos flujos de prueba y

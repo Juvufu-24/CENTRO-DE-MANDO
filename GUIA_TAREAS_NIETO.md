@@ -16,7 +16,7 @@ se ve al escribir).
 | T1 Hoja de respuestas | **Hecha** |
 | T2 Repositorio de Cerveza | **Hecha**: es privado (Q-C10) |
 | T3 Exportar la fase IV | **Ya no hace falta**: no existe o no se usa (Q-M2) |
-| T4 Parar el `python3` | **Decidido: se para.** Lo haces tú, o me das permiso expreso y lo hago yo |
+| T4 Parar el `python3` | **Hecha** el 26/11 (M-22) |
 | T5 Cerrar el 5678 | **En suspenso** (Q-A7: no por ahora). Ya no bloquea H0. Se vuelve a preguntar antes de publicar el puente |
 | T6 Dominio | Nombre decidido: `central-juvufu` |
 | T7 Clave de n8n | **La pieza que falta para H0.** Ver abajo: clave propia del Centro, con sus ámbitos |
