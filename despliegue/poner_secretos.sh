@@ -54,6 +54,10 @@ printf 'CENTRO_CLAVE_HASH=%s\n' "$H" > /etc/centro/web.env
 printf 'N8N_API_KEY=%s\n' "$K" > /etc/centro/n8n.env
 chown root:root /etc/centro/web.env /etc/centro/n8n.env
 chmod 600 /etc/centro/web.env /etc/centro/n8n.env
+# systemd lee estos archivos al arrancar: si el Centro ya está instalado, se reinicia para usar los nuevos
+if systemctl list-unit-files centro-web.service >/dev/null 2>&1 && systemctl is-enabled -q centro-web 2>/dev/null; then
+  systemctl restart centro-n8n centro-web && echo "  0) Centro reiniciado con los secretos nuevos"
+fi
 echo "  1) Archivos y permisos:"
 stat -c '     %A %U:%G %n' /etc/centro /etc/centro/web.env /etc/centro/n8n.env
 c=$(curl -s -o /dev/null -m 20 -w '%{http_code}' -H @<(printf 'X-N8N-API-KEY: %s\n' "$K") "http://127.0.0.1:5678/api/v1/workflows?limit=1")
