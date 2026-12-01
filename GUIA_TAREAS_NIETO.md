@@ -22,6 +22,7 @@ se ve al escribir).
 | T7 Clave de n8n | **Hecha** el 26/11: clave propia «CENTRO DE MANDO», con ámbitos Custom (M-23) |
 | T8 Flujos de prueba | **Hecha** el 26/11: los cinco `CM · PRUEBA*` importados |
 | T9 Pruebas de H0 | **Hecha** el 26/11: todo pasa (M-23 a M-30) |
+| T10 Rutina de prueba (H2) | **Hecha** el 01/12: lanza, lee Drive y avisa en 29 s, con la red del entorno abierta a los dos dominios (M-31 a M-34) |
 | T12 Cuenta lectora | **Ya no hace falta**: se reutilizan las existentes (Q-M7) |
 | T13 Vigía externo | **Ya no hace falta**: aceptas el hueco (Q-A9) |
 
@@ -189,7 +190,7 @@ estas mismas órdenes. Las órdenes del servidor se escriben después de entrar 
 - **Pasos:**
   1. **En Drive**, crea una carpeta `CM PRUEBA H2` y **copia** dentro 3 a 5 fotos cualquiera. **Nunca**
      uses PDT LISTAR: la prueba escribe un archivo en la carpeta.
-  2. **En n8n**, publica **CM · PRUEBA-ECO** (botón Publish). Es el que recibe el aviso.
+  2. (Ya no hace falta publicar CM · PRUEBA-ECO a mano: lo hace el script del paso 4.)
   3. **En claude.ai/code/routines**, crea una rutina «CM · prueba H2»:
      - disparador: **API** (copia la URL y el token que te da: el token se ve una vez);
      - conectores: **Google Drive** y **Notion** (si no aparecen, ese ya es el resultado: apúntalo);
@@ -200,13 +201,11 @@ estas mismas órdenes. Las órdenes del servidor se escriben después de entrar 
        > petición POST a `https://juvufu.duckdns.org/webhook/cm-prueba-eco-542b661c479c` con el cuerpo
        > JSON `{"lanzamiento_id": "<el texto que recibiste al lanzarte>", "imagenes": <número>}`. Si
        > algo falla, manda el mismo POST con `"error": "<qué falló>"`.
-  4. **Lánzala por API** con el ejemplo de `curl` que te da claude.ai, pasando como texto
-     `prueba-h2-1`. Apunta la hora.
-  5. En PowerShell, deja esperando el aviso (te pide el id de CM · PRUEBA-ECO y la hora UTC del paso 4):
-     ```powershell
-     & "C:\Program Files\Git\bin\bash.exe" "C:/Users/aleja/Claude/Projects/CENTRO DE MANDO/H0/h0.sh" eco
-     ```
-  6. Al terminar, **despublica** CM · PRUEBA-ECO.
+  4. **Lánzala con el script** (`h0.sh h2`): te pide el id de CM · PRUEBA-ECO (`smj8eSHplUin9GQG`),
+     la URL de la API de la rutina, la cabecera `anthropic-beta` del ejemplo de claude.ai, `SI`, la
+     clave de n8n y el token de la rutina (estos dos no se ven). Publica CM · PRUEBA-ECO, lanza la
+     rutina con el texto `lanzamiento_id=prueba-h2-1`, espera el aviso hasta 30 minutos y despublica
+     CM · PRUEBA-ECO al final.
 - **Hecho cuando:** el script dice «LLEGÓ», y en la carpeta está `_prueba_h2.txt` con el número
   correcto.
 - **Fíjate y apúntalo:** si salieron los conectores, cuánto tardó de principio a fin, y si la rutina

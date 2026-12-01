@@ -9,3 +9,5 @@ JSON N8N */
 # Claves sueltas que Nieto deje en la carpeta: nunca se versionan.
 CLAVE*
 *clave*.txt
+TOKEN*
+*token*.txt

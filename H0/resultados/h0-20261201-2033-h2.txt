@@ -1,0 +1,19 @@
+H0 · modo h2 · 2026-12-01 20:33 +0100
+Id de CM · PRUEBA-ECO: URL de la API de la rutina (la que da claude.ai, termina en /fire): Valor de la cabecera anthropic-beta del ejemplo de claude.ai (vacio = experimental-cc-routine-2026-04-01): Esto publica CM · PRUEBA-ECO, lanza la rutina 'CM · prueba H2' una vez y despublica CM · PRUEBA-ECO al final. [escribe SI para seguir] Clave de la API de n8n (no se ve al escribir): 
+Token de la rutina (no se ve al escribir): 
+AVISO: la clave tiene permisos 644. En Linux/WSL, OpenSSH la rechazara: chmod 600.
+>> ubuntu@130.61.37.251  (clave: copia local en ./clave/)
+
+===== H2: publicar CM · PRUEBA-ECO (el receptor del aviso) =====
+publicar CM · PRUEBA-ECO -> 404
+MENSAJE DE n8n: {"message":"not found"}
+
+===== H2: lanzar la rutina por su API =====
+curl: option -H: error encountered when reading a file
+curl: try 'curl --help' or 'curl --manual' for more information
+lanzar ->   (a las 2026-12-01T19:43:38 UTC)
+respuesta: 
+AVISO: la clave tiene permisos 644. En Linux/WSL, OpenSSH la rechazara: chmod 600.
+>> ubuntu@130.61.37.251  (clave: copia local en ./clave/)
+
+===== H2: esperando el aviso de la rutina en CM · PRUEBA-ECO (hasta 30 min) =====

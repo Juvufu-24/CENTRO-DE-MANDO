@@ -160,21 +160,51 @@ for e in d:
   exit 0
 fi
 
+# ---------------------------------------------------------------- eco_on (H2: publica el receptor)
+if [ "$MODO" = "eco_on" ]; then
+  titulo "H2: publicar CM · PRUEBA-ECO (el receptor del aviso)"
+  r=$(api POST "workflows/$2/activate"); echo "publicar CM · PRUEBA-ECO -> $(cod "$r")"
+  [ "$(cod "$r")" = "200" ] || echo "MENSAJE DE n8n: $(cuerpo "$r" | head -c 600)"
+  exit 0
+fi
+
 # ---------------------------------------------------------------- eco (H2: espera el aviso de la rutina)
 if [ "$MODO" = "eco" ]; then
   ECO="$2"; DESDE="$3"
   titulo "H2: esperando el aviso de la rutina en CM · PRUEBA-ECO (hasta 30 min)"
+  llego=""
   for i in $(seq 1 180); do
     r=$(api GET "executions?workflowId=$ECO&limit=5")
     n=$(cuerpo "$r" | D="$DESDE" python3 -c '
 import json,os,sys
 try: d=[e for e in json.load(sys.stdin).get("data",[]) if (e.get("startedAt") or "") >= os.environ["D"]]
 except Exception: d=[]
-print(d[-1]["startedAt"] if d else "")')
-    if [ -n "$n" ]; then echo "LLEGÓ: $n (la rutina se lanzó a las $DESDE UTC)"; exit 0; fi
+print(str(d[0]["id"]) + " " + d[0]["startedAt"] if d else "")')
+    if [ -n "$n" ]; then llego="$n"; break; fi
     sleep 10
   done
-  echo "No llegó en 30 minutos."
+  if [ -n "$llego" ]; then
+    EID="${llego%% *}"
+    echo "LLEGÓ: ${llego#* } (la rutina se lanzó a las $DESDE UTC)"
+    r=$(api GET "executions/$EID?includeData=true")
+    cuerpo "$r" | python3 -c '
+import json,sys
+try:
+    d=json.load(sys.stdin)
+    run=d["data"]["resultData"]["runData"]
+    for nodo,ej in run.items():
+        for e in ej:
+            for it in (e.get("data",{}).get("main") or [[]])[0] or []:
+                b=it.get("json",{}).get("body")
+                if b is not None: print("cuerpo del aviso: " + json.dumps(b, ensure_ascii=False)); raise SystemExit
+    print("(no encuentro el cuerpo del aviso en la ejecucion)")
+except SystemExit: pass
+except Exception as ex: print("no pude leer la ejecucion: " + str(ex))'
+  else
+    echo "No llegó en 30 minutos."
+  fi
+  titulo "Limpieza: despublicar CM · PRUEBA-ECO"
+  r=$(api POST "workflows/$ECO/deactivate"); echo "despublicar $ECO -> $(cod "$r")"
   exit 0
 fi
 

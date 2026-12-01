@@ -59,10 +59,22 @@ Resultados completos en `H0/resultados/h0-20261126-1415-lecturas.txt` y
 Fuera de las pruebas, en solo lectura: los flujos programados de Cerveza (3, 4, 5, 6 y RAMA LOTE) y la
 fase I de MONEYS están sin publicar a propósito; la fase IV existe y queda fuera del Centro.
 
+## 01/12/2026 — H2: la rutina de prueba «CM · prueba H2»
+
+Resultados en `H0/resultados/h0-20261201-2044-h2.txt` (red cerrada) y `h0-20261201-2156-h2.txt` (red abierta), y en las sesiones de la rutina. Carpeta de prueba
+`CM PRUEBA H2` en Drive, con 3 fotos copiadas.
+
+| # | Qué se midió | Resultado | Fuente | Qué cambia en el plan |
+|---|---|---|---|---|
+| M-31 | ¿Se puede lanzar una rutina por su API desde fuera? | **Sí**: `POST …/routines/<trig>/fire` con el token de la rutina y `anthropic-beta: experimental-cc-routine-2026-04-01` → 200, devuelve el id y la URL de la sesión | `h0.sh h2` | § A7.2: el Centro guarda esa URL de sesión con el lanzamiento, para abrirla desde el botón |
+| M-32 | ¿Tiene la rutina el conector de Drive, y cuánto tarda en arrancar? | **Sí**: contó 3 imágenes (correcto) y escribió `_prueba_h2.txt` con el `lanzamiento_id` recibido. Lanzada 19:45:55 UTC, archivo escrito 19:46:17: **22 s** de principio a fin | Drive | El arranque cabe en los 120 s de § A7 (un caso; hay que repetirlo) |
+| M-33 | ¿Puede la rutina avisar por HTTP al terminar? | **No con la red por defecto**: el proxy del entorno devuelve 403 para `juvufu.duckdns.org`. La rutina lo explica en su sesión | Sesión de la rutina | Cada entorno de rutina del Centro necesita en su lista de red `central-juvufu.duckdns.org` (y `juvufu.duckdns.org` si avisa a n8n) |
+| M-34 | Con la red del entorno en **Limited** y esos dos dominios en **Allowed domains**, ¿llega el aviso? | **Sí**: lanzada 21:22:04 UTC, aviso en CM · PRUEBA-ECO a las 21:22:33, **29 s**, con el cuerpo `{"lanzamiento_id": "prueba-h2-1", "imagenes": 3}` | `h0.sh h2` | § A7.2 confirmado: la rutina recibe el `lanzamiento_id` en el texto y lo devuelve al avisar. Sin medir todavía: el conector de Notion (la rutina no lo usó) y el límite de ejecuciones por día |
+
 ### Lo que queda para H0 (necesita a Nieto)
 
-H0 está hecho, salvo las duraciones (M-29). Queda H2 (rutinas de Claude), que necesita que Nieto cree
-la rutina de prueba (T10).
+H0 y H2 están hechos. Sin medir: las duraciones de las fases (M-29), el conector de Notion en una
+rutina y el límite diario de ejecuciones de rutinas (M-34).
 
 ### Para la revisión de Nieto
 

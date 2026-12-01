@@ -306,9 +306,12 @@ Hay tres sitios, y el registro dice cuál usa cada proceso (`motor`):
 
 - **Nube:** el Centro llama al endpoint de la rutina con su token (uno por rutina, en `.env`) y le
   pasa en el texto `lanzamiento_id` y los parámetros. La rutina termina con un `POST /api/eventos`.
-  Si no llega en `tiempo_max_min`, el vigilante lo marca. **Hipótesis a probar (hito H2):** que la
-  rutina tenga los conectores de Drive y Notion, salida a internet para avisar, y un número de
-  ejecuciones por día suficiente.
+  Si no llega en `tiempo_max_min`, el vigilante lo marca. **Medido en H2 (01/12/2026, M-31 a M-34):**
+  el lanzamiento por la API funciona y devuelve la URL de la sesión (el Centro la guarda con el
+  lanzamiento); el conector de Drive funciona; de lanzar a avisar, 29 s. **Condición:** el entorno en
+  la nube de cada rutina necesita la red en **Limited** con `central-juvufu.duckdns.org` en
+  **Allowed domains**; con la red por defecto, el aviso sale con 403. Sin medir: el conector de Notion
+  y el límite de ejecuciones por día.
 - **Portátil:** la tarea queda **en cola** y el botón lo dice: «En cola: correrá cuando el portátil
   se encienda (último contacto: hace 3 h)». El agente del portátil es una tarea de Windows, como el
   «Worker Transcriptor» que ya existe [INV § TRANS]: al iniciar sesión y cada 10 minutos.
