@@ -1,0 +1,77 @@
+# Despliegue del Centro de mando — hito 1 (noche del 02/12/2026)
+
+**Hecho y comprobado:** `https://central-juvufu.duckdns.org` sirve el Centro en **solo lectura**: entra
+con la contraseña de Nieto (la llave con la huella, en el Android) y enseña el estado real de los
+procesos, leído de la API de n8n cada 60 s. No enciende, apaga ni lanza nada: lo rechazan la web y,
+detrás, `centro-n8n` (`CENTRO_SOLO_LECTURA=1`). Lo autorizó Nieto en el chat el 02/12/2026. El plan de
+la noche está en `PLAN_NOCHE.md`.
+
+Commit desplegado: el que dice `/opt/centro/codigo/COMMIT` (la última vez, `26639ee`), etiquetado en
+local como `despliegue-hito1-<sha>`. **No está en GitHub todavía**: el `git push` lo paró el
+clasificador de permisos de la sesión (ver «Desviaciones»).
+
+## Qué hay en el servidor
+
+| Pieza | Dónde | Detalle |
+|---|---|---|
+| Usuarios | `centro` (uid 998), `centro-n8n` (uid 997) | De sistema, sin shell, sin home, sin `sudo` ni `docker` (comprobado con `id`) |
+| Código | `/opt/centro/codigo` (root, solo lectura para los servicios) | Un `git archive` de `app/`, `config/` y `despliegue/` del commit. Venv en `/opt/centro/.venv` (Python 3.10.12) |
+| Base | `/data/centro/centro.db` (dueño `centro`, 750) | Copias diarias en `/data/centro/copias` (14 días, § A20.12) |
+| Secretos | `/etc/centro/` (root, 700; cada archivo 600) | `web.env` (hash de la contraseña), `n8n.env` (clave de n8n), `comun.env` (token interno y ajustes). systemd los lee como root; `centro-web` y `centro-tareas` **no** reciben la clave de n8n (comprobado en su entorno, por nombre) |
+| Servicios | `centro-web` (gunicorn, `127.0.0.1:8030`), `centro-tareas`, `centro-n8n` (gunicorn, `127.0.0.1:8031`) | Los tres `active` y `enabled` |
+| nginx | `/etc/nginx/sites-available/centro` (+ enlace en `sites-enabled`) | Bloque propio. certbot añadió el 443 y la redirección |
+| Certificado | `central-juvufu.duckdns.org` | Hasta el 01/03/2027, renovación automática de certbot |
+| Copias previas | `/home/ubuntu/backups/pre-centro-<fecha>` (la última, en `ULTIMA-centro.txt`) | `/etc/nginx` entero antes de cada paso; `/opt/centro.bak-<fecha>` y `centro.db.bak-<fecha>` |
+
+## Cómo se actualiza (desde el PC, Git Bash)
+
+```bash
+SHA=$(git rev-parse --short HEAD); git archive --format=tar.gz -o /tmp/centro-$SHA.tgz HEAD app config despliegue
+cat /tmp/centro-$SHA.tgz | bash "SERVIDOR ORACLE/conectar.sh" "mkdir -p ~/centro-despliegue/$SHA && cat > ~/centro-despliegue/centro-$SHA.tgz && tar -xzf ~/centro-despliegue/centro-$SHA.tgz -C ~/centro-despliegue/$SHA despliegue"
+# y en el servidor, con I=~/centro-despliegue/$SHA/despliegue/servidor/instalar.sh:
+sudo bash $I copia && sudo bash $I codigo ~/centro-despliegue/centro-$SHA.tgz $SHA && sudo bash $I servicios && sudo bash $I comprobar
+```
+
+`codigo` pasa los tests en el propio servidor (copia y base temporales) antes de dar el código por bueno.
+Cambiar la contraseña o la clave de n8n: `bash despliegue/poner_secretos.sh` (reinicia el Centro).
+
+## Vuelta atrás
+
+`sudo bash instalar.sh deshacer` para los tres servicios y quita el bloque de nginx (`nginx -t` y
+recarga), y comprueba las otras apps. No toca código, base ni secretos. Restaurar nginx entero: copiar
+`/home/ubuntu/backups/pre-centro-<fecha>/nginx` sobre `/etc/nginx`, `nginx -t`, recargar.
+
+## Lo comprobado (casos de control)
+
+| Comprobación | Resultado |
+|---|---|
+| Reconocimiento previo | 8030 y 8031 libres; `nginx -t` correcto; DNS → 130.61.37.251; 31 GB libres; 10 GB de memoria disponible |
+| Tests en el servidor | **160 en verde** con Python 3.10 (encontraron que faltaba `webauthn` en `requirements.txt`: corregido) |
+| Lectura real de n8n | `centro-n8n` → `GET /api/v1/workflows` y `/executions` **200**. 26 flujos del registro leídos, incluidos el Lanzador v2 y ACTUALIZAR (existen y están publicados); 147 ejecuciones |
+| Solo lectura | Encender, apagar, lanzar, rutinas y enviar → **403** en la web y en `centro-n8n` (tests); `comun.env` con `CENTRO_SOLO_LECTURA=1` |
+| `centro-n8n` sin token interno | 401 |
+| nginx y las otras apps | Tras cada recarga, desde fuera: colección 302, n8n 200, MONEYS `/salud` 200 |
+| HTTPS | `https://…/salud` 200 desde fuera; `http` → 301 |
+| Acceso | Contraseña equivocada → 401; `/api/procesos` sin sesión → 401 |
+| Cabeceras | CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` |
+| Pantalla | Carga en escritorio y en el ancho de un móvil; dice «Solo lectura» |
+| **Sin comprobar** | Entrar con la contraseña buena y ver la tabla (Claude no conoce la contraseña); registrar la llave en el Android; el caso de control del hito 1 con `CM · PRUEBA`. Los hace Nieto por la mañana |
+
+## Desviaciones y pendientes
+
+1. **El commit no está en GitHub.** El push a `Juvufu-24/CENTRO-DE-MANDO` lo bloqueó el clasificador de
+   permisos de la sesión («posible fuga de información sensible»). Claude no lo saltó. Se desplegó el
+   commit local, etiquetado. Antes de nada: revisar el historial y hacer el push (regla 3).
+2. **La rama no está fusionada con `main`.** El despliegue lleva `app/`, `config/` y `despliegue/` de la
+   rama; los documentos del plan al día están en `main`.
+3. **Contraseña de 12 caracteres como mínimo, no 20.** El script copió el mínimo de MONEYS; § A20.6 pide
+   20. Ya está corregido; si la contraseña puesta tiene menos de 20, se cambia con `poner_secretos.sh`.
+4. **El vigilante marcaba «Sin señal» por una espera de n8n del 06/09/2026** (`04. Núcleo Procesar
+   Correo`). Por § A23.4, el Centro ignora lo anterior al 01/11/2026: corregido, con su test, y cerrado
+   el aviso falso en la base del Centro. **Hallazgo para Cerveza:** esa ejecución sigue esperando en n8n
+   desde septiembre; el Centro no la toca.
+5. Cabeceras `nosniff` y `Referrer-Policy` salen dos veces (la app y nginx): inofensivo. Falta HSTS.
+6. `centro-n8n` escucha en `127.0.0.1:8031` con token interno, no en un socket (desviación 1 de
+   `CONSTRUCCION.md`).
+7. El inventario del servidor (`SERVIDOR ORACLE/LEEME.md`) aún dice cuatro apps: es documentación de ese
+   proyecto, y se actualiza allí.
