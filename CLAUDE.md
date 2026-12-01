@@ -34,7 +34,7 @@ vuelven a preguntar. Si algo de aquí choca con un documento del plan, manda est
 - **Respuestas a las 39 preguntas** (25/11/2026): `PLAN/PREGUNTAS.md`, «Respuestas de Nieto», y lo que
   cambian, en `PLAN/02_ARQUITECTURA.md` § A23. Lo más firme: dominio `central-juvufu.duckdns.org`; el
   **5678 sigue abierto por ahora** y ya no bloquea H0 (se vuelve a preguntar antes de publicar el
-  puente); **clave de n8n propia, «CENTRO DE MANDO», con ámbitos** (26/11; no es el token MCP de MONEYS); **la fase IV queda fuera**; **el Centro no se ocupa de nada anterior al
+  puente); **clave de n8n propia, «CENTRO DE MANDO», con ámbitos** (26/11; no es el token MCP de MONEYS); **la fase IV queda fuera**; **MONEYS se lanza a través de su Lanzador v2**, nunca llamando a sus fases directamente (`02` § A24); **el Centro no se ocupa de nada anterior al
   01/11/2026**; los Sheets se leen con las cuentas de servicio existentes; sin vigía externo.
 
 ## Reglas duras (servidor y plan)

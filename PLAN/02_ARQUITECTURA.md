@@ -1102,3 +1102,64 @@ y manda sobre lo anterior:
     sub-flujos y el flujo de error antes** que quien los usa; el `errorWorkflow` de un sub-flujo
     **salta** cuando falla dentro de una llamada; el POST al formulario funciona (§ A19.8 a). Sin medir:
     las duraciones (H0-c), porque no hay ejecuciones recientes; se miden en la primera semana de uso.
+
+## A24. MONEYS, cerrado como proyecto (traslado del 01/12/2026)
+
+Fuente: la página de Notion «MONEYS- RESUMEN PARA CENTRO DE MANDO» (Agenda de Proyectos), verificada
+por MONEYS al cerrar el 01/12/2026. Manda sobre el inventario del 20/11 en lo que toca a MONEYS; lo que
+no se ha comprobado aquí contra n8n se marca como hipótesis. **El Centro no cambia nada de MONEYS:** lo
+que necesite se pide como tarea de MONEYS (su `PLAN_MONEYS.md` manda).
+
+1. **El LANZADOR es ahora el Lanzador v2** (`6t8kjfoPJ44p9Fmh`, trigger de Telegram). Fases con los
+   mismos ids: I `Nr7Chj5RIUqzwBvV` (archivo + periodo), II `A99pEc08Gdw2Hw0h`, III `MbU7OlFoNgqi6uIH`
+   (`targetMonth`, `targetYear`), y una nueva, **ACTUALIZAR** `5iTlYzYHWyadO7Z1` (II y después III).
+   `ERRORES MONEYS` `x0jrrlNRP4iHbLYh` es el error workflow de todas. Órdenes: el CSV (fase I),
+   `/actualiza [mes]`, `/consolida [mes]`, `/exporta [mes]`, `/estado`, `/ayuda`. La fase IV ya no
+   está entre ellas (§ A23.11). Se corrige § A6, § A11 y la ficha C-LAN-MON al construir.
+2. **El Lanzador v2 tiene reglas que el Centro no puede saltarse:** una tabla `Lanzador_Ordenes`
+   (`33Tjh5iAD8UkLblu`) con una fila por orden, donde **una orden en curso de menos de 30 minutos
+   bloquea las demás**, y la constante `ULTIMO_CERRADO` (hoy 2026/11), con la que **rechaza los meses
+   cerrados**. Si el puente llamara a las fases directamente, se saltaría las dos. Por la regla 7 («un
+   botón llama a la misma entrada que Telegram»), **el Centro lanza MONEYS a través del Lanzador v2**.
+   Para eso el Lanzador necesita una segunda entrada invocable (`executeWorkflowTrigger`) que reciba lo
+   mismo que una orden de Telegram (`orden`, `mes`, `archivo` si es la fase I), y que conteste por el
+   mismo camino. **Es una tarea de MONEYS** (se pide, no se construye desde aquí; P4 y regla 2), y
+   bloquea el hito de lanzar MONEYS, no los anteriores. Hasta entonces, MONEYS se vigila y no se lanza.
+3. **La fase I se lanza con el CSV, ya no con «dejarlo en Drive y esperar el sondeo»:** el Lanzador v2
+   pasa el archivo y el periodo a la fase I. C-LAN-MON F1 pasa a ser «subir el CSV en el Centro → la
+   entrada del punto 2 con `archivo`». La fase I avisa en su resumen de **posibles duplicados** (mismo
+   importe ±1 día) sin saltarse nada: la «Revisión fase I» los enseña, y el aviso de C-MON-GUIA sobre
+   duplicados de Trade Republic sale de ahí, sin deducirlo el Centro.
+4. **El contrato de cada fase es `{estado, procesados, resumen}`**, con `estado` ∈ `completado`,
+   `sin_pendientes` o `parcial`, y cualquier otra cosa, o nada, es fallo. Coincide con los estados de
+   § A4, y es el semáforo de MONEYS. Recordatorio (P15): `resumen` puede llevar conceptos de
+   Splitwise, y no se guarda en el servidor; el Centro guarda `estado` y `procesados`.
+5. **Meses cerrados: dos marcas que pone Nieto a mano en cada cierre**, la casilla de la fila 4 de
+   PRESUPUESTO y `ULTIMO_CERRADO`. Desde el 01/12/2026, **PRESUPUESTO tiene un bloque por año**:
+   2026 en D…S, 2027 en T…AI, así que § A23.6 lee la casilla del bloque de su año (diciembre de 2026
+   es O4). Hoy, el último cerrado es noviembre de 2026. Si las dos marcas no coinciden, el Centro lo
+   avisa como «cierre a medias», y no decide cuál vale. La guía (C-MON-GUIA) no ofrece nunca un mes
+   cerrado.
+6. **Palanca de moneda:** un gasto en otra moneda distinta de EUR no se copia (II) ni se exporta
+   (III), y el resumen lo dice («N en otra moneda, fuera»). La «Revisión fase II/III» lo enseña como
+   pendiente de Nieto, no como error.
+7. **Salud del panel de MONEYS:** `GET https://moneys-juvufu.duckdns.org/salud` responde
+   `{"ok":true}` sin sesión; es lo que vigila el Centro. `/api/moneys` pide sesión y el Centro no lo
+   usa. **Aviso para enero de 2027:** con la primera fila de 2027, el panel no cuadra hasta la Fase E
+   de MONEYS (E3), y `/api/moneys` da 503. Si el Centro lo llega a ver, lo explica como «esperado
+   hasta la Fase E», no como una caída.
+8. **Estado de los procesos:** el panel no tiene un endpoint de estado. Vive en Telegram y en las
+   tablas de n8n (`Lanzador_Ordenes`, `Fase I/II/III_Procesados`). El Centro puede leerlas por la API
+   de tablas de datos (M-20), en solo lectura. **Hipótesis:** la clave «CENTRO DE MANDO» no tiene
+   todavía el ámbito de tablas de datos; se añade solo el de lectura cuando se construya esa pieza, y
+   se mide.
+9. **Reglas de MONEYS que el Centro hereda** (además de las del CLAUDE.md): ninguna ejecución de n8n
+   sin una orden de Nieto en cada caso (un botón con su confirmación cuenta como orden; ninguna rutina
+   lanza MONEYS sola, P10); el Sheet es de solo lectura; el grupo MYM de Splitwise solo se escribe
+   con una orden expresa; ningún mes cerrado se lanza nunca; ningún secreto de MONEYS sale de donde
+   está.
+10. **Lo que deja MONEYS al Centro:** MONEYS descartó tener su propia skill para lanzar órdenes (su
+    punto 5.2), porque «lanzar órdenes es trabajo del centro de mando». No hay tareas programadas en
+    MONEYS: todo se lanza a mano. Lo único que le queda abierto es la Fase E (años consecutivos), para
+    enero de 2027.
+

@@ -1,5 +1,9 @@
 # C-LAN-MON — Lanzar las fases de MONEYS (I a IV)
 
+> **Al día con `02` § A24 (01/12/2026):** se lanza a través del Lanzador v2, con su bloqueo de 30
+> minutos y `ULTIMO_CERRADO`, cuando MONEYS le dé una entrada invocable. La fase I recibe el CSV
+> directamente, sin sondeo, y la fase IV queda fuera. Donde esta ficha diga otra cosa, manda § A24.
+
 **Cubre:** C-LAN-MON-F1, C-LAN-MON-F2, C-LAN-MON-F3, C-LAN-MON-F4. Usa el recorrido de C-LAN-N8N;
 aquí va solo lo particular de MONEYS. La guía y sus bloqueos son de C-MON-GUIA.
 
