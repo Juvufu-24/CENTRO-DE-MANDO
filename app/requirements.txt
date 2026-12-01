@@ -1,6 +1,7 @@
 flask>=3.1
 pyyaml>=6
 requests>=2.31
+webauthn==3.0.1          # la llave con la huella (app/centro/llaves.py); la misma versión probada en local
 gunicorn>=22 ; sys_platform != "win32"
 tzdata ; sys_platform == "win32"
 pytest>=8
