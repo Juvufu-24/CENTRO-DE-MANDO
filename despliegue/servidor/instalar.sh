@@ -47,7 +47,9 @@ copia)
   B=/home/ubuntu/backups/pre-centro-$F; install -d -m 700 "$B"
   cp -a /etc/nginx "$B/nginx" && ok "copia de /etc/nginx en $B"
   [ -d /opt/centro ] && cp -a /opt/centro "/opt/centro.bak-$F" && ok "copia de /opt/centro"
-  [ -f /data/centro/centro.db ] && sqlite3 /data/centro/centro.db ".backup /data/centro/centro.db.bak-$F" && ok "copia de la base"
+  # Sin la orden sqlite3 en el servidor: la copia en caliente se hace con la API de backup de Python
+  [ -f /data/centro/centro.db ] && /opt/centro/.venv/bin/python -c 'import sqlite3,sys
+s=sqlite3.connect(sys.argv[1]); d=sqlite3.connect(sys.argv[2]); s.backup(d); d.close(); s.close()'     /data/centro/centro.db "/data/centro/centro.db.bak-$F" && chown centro:centro "/data/centro/centro.db.bak-$F" && ok "copia de la base"
   echo "$B" > /home/ubuntu/backups/ULTIMA-centro.txt; ok "ruta anotada en /home/ubuntu/backups/ULTIMA-centro.txt"
   ;;
 codigo)
