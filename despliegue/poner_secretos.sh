@@ -2,7 +2,7 @@
 # =============================================================================
 # poner_secretos.sh -- deja en el servidor los dos secretos del Centro de mando.
 # Lo lanza Nieto desde Git Bash. Pide, SIN mostrarlos:
-#   1. la contrasena de entrada al Centro (dos veces, minimo 12 caracteres).
+#   1. la contrasena de entrada al Centro (dos veces, minimo 20 caracteres, § A20.6).
 #      En el PC se calcula su hash scrypt (el mismo formato que app/centro/acceso.py);
 #      la contrasena en claro no sale del PC ni se guarda en ningun archivo.
 #   2. la clave de la API de n8n «CENTRO DE MANDO».
@@ -27,7 +27,7 @@ for INTENTO in 1 2 3; do
   read -rsp "  Contrasena de entrada al Centro: " P; echo
   read -rsp "  Repitela:                        " Q; echo
   if [ "$P" != "$Q" ]; then echo "  No coinciden. Te quedan $((3 - INTENTO)) intentos."; P=""; continue; fi
-  if [ "${#P}" -lt 12 ]; then echo "  Demasiado corta: ${#P} caracteres, hacen falta 12. Te quedan $((3 - INTENTO)) intentos."; P=""; continue; fi
+  if [ "${#P}" -lt 20 ]; then echo "  Demasiado corta: ${#P} caracteres, hacen falta 20 (§ A20.6). Te quedan $((3 - INTENTO)) intentos."; P=""; continue; fi
   break
 done
 [ -n "$P" ] || { echo "  Tres intentos sin acertar. No se ha cambiado nada."; exit 1; }
