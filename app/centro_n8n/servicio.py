@@ -43,7 +43,7 @@ class ErrorN8n(Exception):
         self.codigo = codigo
 
 
-def crear_app(registro, transporte, token_interno: str) -> Flask:
+def crear_app(registro, transporte, token_interno: str, solo_lectura: bool = False) -> Flask:
     if not token_interno:
         raise SystemExit("centro-n8n necesita CENTRO_N8N_TOKEN_INTERNO")
     app = Flask(__name__)
@@ -70,6 +70,9 @@ def crear_app(registro, transporte, token_interno: str) -> Flask:
     def autorizar():
         if not hmac.compare_digest(request.headers.get("X-Centro-Interno", ""), token_interno):
             return jsonify(error="no autorizado"), 401
+        if solo_lectura and request.method != "GET":
+            # Hito 1: ninguna escritura llega a n8n, la pida quien la pida (segunda barrera tras centro-web)
+            return jsonify(error="solo_lectura"), 403
 
     def _estado(f):
         wf = f["id"]
@@ -181,8 +184,20 @@ def main():
     if not clave:
         raise SystemExit("centro-n8n necesita N8N_API_KEY (en su propio .env, § A20.2)")
     url = os.environ.get("N8N_URL", "http://127.0.0.1:5678")
-    app = crear_app(reg.cargar(Config().procesos), Transporte(url, clave), os.environ.get("CENTRO_N8N_TOKEN_INTERNO", ""))
+    app = wsgi(url, clave)
     app.run(host="127.0.0.1", port=int(os.environ.get("CENTRO_N8N_PUERTO", "8021")))
+
+
+def wsgi(url: str | None = None, clave: str | None = None):
+    """Para gunicorn en el servidor: gunicorn 'centro_n8n.servicio:wsgi()'."""
+    from centro import registro as reg
+    from centro.config import Config
+    clave = os.environ.get("N8N_API_KEY", "") if clave is None else clave
+    if not clave:
+        raise SystemExit("centro-n8n necesita N8N_API_KEY (en su propio .env, § A20.2)")
+    url = url or os.environ.get("N8N_URL", "http://127.0.0.1:5678")
+    return crear_app(reg.cargar(Config().procesos), Transporte(url, clave), os.environ.get("CENTRO_N8N_TOKEN_INTERNO", ""),
+                     solo_lectura=os.environ.get("CENTRO_SOLO_LECTURA") == "1")
 
 
 if __name__ == "__main__":
