@@ -16,6 +16,8 @@ from .registro import Proceso, Registro
 MAD = ZoneInfo("Europe/Madrid")
 EN_CURSO = ("iniciado", "esperando")
 TOLERANCIA = timedelta(minutes=1)  # una ejecución que empieza un pelo antes de su hora cuenta
+# § A23.4 (decisión de Nieto, 25/11/2026): el Centro no se ocupa de nada anterior al 01/11/2026.
+INICIO_CENTRO = datetime(2026, 11, 1, tzinfo=MAD)
 
 
 def _hhmm(dt: datetime) -> str:
@@ -113,6 +115,8 @@ def revisar(c: sqlite3.Connection, registro: Registro, ahora: datetime) -> list[
             for ej in c.execute("SELECT id, empezo_en FROM ejecuciones WHERE workflow_id = ? AND estado IN ('running','new','waiting') "
                                 "AND empezo_en IS NOT NULL", (p.workflow_id,)).fetchall():
                 inicio = db.leer_iso(ej["empezo_en"])
+                if inicio < INICIO_CENTRO:
+                    continue  # p. ej. una espera de n8n del 06/09/2026: es de antes del Centro
                 if ahora - inicio > tmax:
                     if _sin_senal(c, p, f"ejecucion:{ej['id']}", ahora,
                                   f"Empezó a las {_hhmm(inicio)} y no ha terminado"):

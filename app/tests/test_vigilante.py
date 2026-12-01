@@ -95,6 +95,20 @@ def test_ejecucion_colgada_en_n8n(c, registro):
     assert "cerveza.sql" in vigilante.revisar(c, registro, mad(2026, 11, 24, 4, 31))
 
 
+def test_una_ejecucion_de_antes_del_centro_no_suena(c, registro):
+    """§ A23.4: lo anterior al 01/11/2026 no es del Centro (caso real del 02/12: una espera del 06/09)."""
+    _publicar(c, SQL_WF)
+    c.execute("INSERT INTO ejecuciones VALUES ('e3', ?, 'waiting', ?, NULL, ?)",
+              (SQL_WF, db.iso(mad(2026, 9, 6, 19, 25)), db.iso(mad(2026, 9, 6, 19, 26))))
+    vigilante.revisar(c, registro, mad(2026, 12, 2, 1, 0))
+    colgadas = lambda: [f for f in _sin_senal(c, "cerveza.sql") if "Empezó a las" in f["resumen"]]
+    assert colgadas() == []  # (su horario puede dar otra «Sin señal»; esta no)
+    c.execute("INSERT INTO ejecuciones VALUES ('e4', ?, 'waiting', ?, NULL, ?)",
+              (SQL_WF, db.iso(mad(2026, 11, 1, 0, 30)), db.iso(mad(2026, 11, 1, 0, 31))))
+    vigilante.revisar(c, registro, mad(2026, 12, 2, 1, 0))
+    assert len(colgadas()) == 1 and "Empezó a las 00:30" in colgadas()[0]["resumen"]
+
+
 def test_los_receptores_y_formularios_sin_horario_no_suenan(c, registro):
     nuevos = vigilante.revisar(c, registro, mad(2026, 11, 24, 23, 0))
     assert not set(nuevos) & {"cerveza.control", "moneys.errores", "cerveza.formulario", "transcripciones.cola"}
