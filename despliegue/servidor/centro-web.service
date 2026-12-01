@@ -1,0 +1,30 @@
+# /etc/systemd/system/centro-web.service — la app del Centro de mando (§ A1, § A20.1)
+# Mismo patrón que moneys.service. Escucha SOLO en 127.0.0.1:8030 (nginx delante).
+# No recibe la clave de n8n: esa está en /etc/centro/n8n.env y solo la lee centro-n8n (§ A20.2).
+[Unit]
+Description=Centro de mando - web (Flask + gunicorn)
+After=network-online.target centro-n8n.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=centro
+Group=centro
+WorkingDirectory=/opt/centro/codigo/app
+EnvironmentFile=/etc/centro/comun.env
+EnvironmentFile=/etc/centro/web.env
+ExecStart=/opt/centro/.venv/bin/gunicorn --workers 1 --threads 16 --bind 127.0.0.1:8030 \
+    --timeout 30 --access-logfile - --error-logfile - 'centro.web:crear_app()'
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/data/centro
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

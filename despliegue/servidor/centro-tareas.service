@@ -1,0 +1,26 @@
+# /etc/systemd/system/centro-tareas.service — latido, lectura de n8n, vigilante y mantenimiento (§ A5)
+[Unit]
+Description=Centro de mando - tareas (cada 60 s)
+After=network-online.target centro-n8n.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=centro
+Group=centro
+WorkingDirectory=/opt/centro/codigo/app
+EnvironmentFile=/etc/centro/comun.env
+ExecStart=/opt/centro/.venv/bin/python -m centro.tareas
+Restart=on-failure
+RestartSec=10s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/data/centro
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

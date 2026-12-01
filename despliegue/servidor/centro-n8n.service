@@ -1,0 +1,29 @@
+# /etc/systemd/system/centro-n8n.service — el único proceso con la clave de n8n (§ A20.2)
+# Lista cerrada; con CENTRO_SOLO_LECTURA=1 (hito 1) no deja pasar ninguna escritura a n8n.
+# Escucha en 127.0.0.1:8031 con token interno (desviación 1 de CONSTRUCCION.md: sin socket por ahora).
+[Unit]
+Description=Centro de mando - adaptador de n8n
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=centro-n8n
+Group=centro-n8n
+WorkingDirectory=/opt/centro/codigo/app
+EnvironmentFile=/etc/centro/comun.env
+EnvironmentFile=/etc/centro/n8n.env
+ExecStart=/opt/centro/.venv/bin/gunicorn --workers 1 --threads 4 --bind 127.0.0.1:8031 \
+    --timeout 30 --access-logfile - --error-logfile - 'centro_n8n.servicio:wsgi()'
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target
