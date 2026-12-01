@@ -14,7 +14,7 @@ WorkingDirectory=/opt/centro/codigo/app
 EnvironmentFile=/etc/centro/comun.env
 EnvironmentFile=/etc/centro/n8n.env
 ExecStart=/opt/centro/.venv/bin/gunicorn --workers 1 --threads 4 --bind 127.0.0.1:8031 \
-    --timeout 30 --access-logfile - --error-logfile - 'centro_n8n.servicio:wsgi()'
+    --timeout 30 --no-control-socket --access-logfile - --error-logfile - 'centro_n8n.servicio:wsgi()'
 Restart=on-failure
 RestartSec=5s
 NoNewPrivileges=yes
