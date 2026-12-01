@@ -67,6 +67,7 @@ const PROY = {
   cerveza: { n: "Cerveza", d: "La colección familiar: de PDT LISTAR al Sheet maestro, enriquecida y publicada en la web.", link: ["Abrir la web", "https://coleccion-cerveza.duckdns.org"] },
   moneys: { n: "MONEYS", d: "Ciclo mensual de las finanzas: Trade Republic y Revolut a Splitwise, consolidación y exportación al Sheet MONEYS.", link: ["Abrir el panel", "https://moneys-juvufu.duckdns.org"] },
   transcripciones: { n: "Transcripciones", d: "Links de YouTube, X o archivos a la cola de Notion. El portátil transcribe; Claude da formato.", link: null },
+  centro: { n: "Pruebas", d: "Los flujos CM · PRUEBA: solo sirven para comprobar el propio Centro. No tocan datos de nadie.", link: null },
 };
 const EST = {
   apagado: ["Apagado", "off"], sin_senal: ["Sin señal", "alarma"], en_curso: ["En curso", "curso"], error: ["Error", "err"],

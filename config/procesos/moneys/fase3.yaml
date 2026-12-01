@@ -38,5 +38,6 @@ avisos_proximos: []
 ciclo:
   guia: moneys-mensual
   fase: III
-nota: 'Sub-flujo sin disparador propio: sin interruptor en el Centro hasta H0-a (§
-  A6.3). La lanza el puente con mes y año.'
+nota: 'Sub-flujo del Lanzador v2. H0-a (M-24): n8n exige publicarlo antes que quien
+  lo llama. El Centro lo lanzará a través del Lanzador (§ A24), cuando MONEYS le dé
+  una entrada invocable.'

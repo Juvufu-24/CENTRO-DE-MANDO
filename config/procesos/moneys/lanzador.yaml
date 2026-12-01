@@ -1,9 +1,9 @@
 id: moneys.lanzador
 proyecto: moneys
-nombre: 0. LANZADOR MONEYS
+nombre: 0. LANZADOR v2 MONEYS
 motor: n8n
 n8n:
-  workflow_id: ZauW70JlBolUqnsc
+  workflow_id: 6t8kjfoPJ44p9Fmh
   accion_puente: null
   interruptor: normal
   en_todos: true
@@ -27,3 +27,6 @@ horario: []
 margen_min: 20
 avisos_proximos: []
 ciclo: null
+nota: 'Lanzador v2 (§ A24): trigger de Telegram, bloqueo de 30 min (Lanzador_Ordenes)
+  y ULTIMO_CERRADO. Id del traslado de MONEYS del 01/12/2026, no comprobado aún contra
+  n8n por el Centro.'

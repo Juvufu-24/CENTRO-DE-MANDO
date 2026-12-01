@@ -83,7 +83,7 @@ def test_apagar_todos_deja_receptores_encendidos(cliente, est, huella):
     """Caso de control de § A6.3: tras apagar todo, 0 publicados en el grupo y los receptores en 1."""
     r = _todos(cliente, "global", False, huella("todos.apagar", {"ambito": "global"}))
     d = r.get_json()
-    assert r.status_code == 200 and d["ok"] and d["maestro"]["estado"] == "apagado" and d["maestro"]["total"] == 13
+    assert r.status_code == 200 and d["ok"] and d["maestro"]["estado"] == "apagado" and d["maestro"]["total"] == 12  # § A24: la fase I ya no entra
     grupo = {p.workflow_id for p in cliente.application.config["REGISTRO"].en_todos()}
     assert all(not est.flujos[wf]["active"] for wf in grupo)
     assert est.flujos[CONTROL]["active"] and est.flujos["x0jrrlNRP4iHbLYh"]["active"]

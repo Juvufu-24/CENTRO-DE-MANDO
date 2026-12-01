@@ -15,16 +15,16 @@ MAD = ZoneInfo("Europe/Madrid")
 
 def test_el_registro_real_es_valido():
     r = reg.cargar(PROCESOS)
-    assert len(r) == 29
+    assert len(r) == 31  # + ACTUALIZAR de MONEYS (§ A24) y CM · PRUEBA (caso de control del hito 1)
     # Todos los flujos de n8n del inventario, una sola entrada por id (§ A6.3)
-    assert len(r.de_n8n()) == 24
+    assert len(r.de_n8n()) == 26
 
 
 def test_todos_son_13_flujos():
-    """§ A21: 10 de Cerveza, 2 de MONEYS y 1 de Transcripciones; 7, 9A y 9C fuera; 11 dentro."""
+    """§ A21 y § A24: 10 de Cerveza, 1 de MONEYS (el Lanzador v2; la fase I ya es sub-flujo) y 1 de Transcripciones."""
     r = reg.cargar(PROCESOS)
     assert len(r.en_todos("cerveza")) == 10
-    assert len(r.en_todos("moneys")) == 2
+    assert len(r.en_todos("moneys")) == 1
     assert len(r.en_todos("transcripciones")) == 1
     ids = {p.id for p in r.en_todos()}
     assert "cerveza.centro-mando-tg" in ids

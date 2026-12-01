@@ -1,0 +1,41 @@
+id: moneys.actualizar
+proyecto: moneys
+nombre: ACTUALIZAR (fase II y después III)
+motor: n8n
+n8n:
+  workflow_id: 5iTlYzYHWyadO7Z1
+  accion_puente: null
+  interruptor: ninguno
+  en_todos: false
+  orden: 100
+lanzar:
+  parametros:
+  - nombre: mes
+    tipo: entero
+    min: 1
+    max: 12
+  - nombre: anio
+    tipo: entero
+    min: 2024
+    max: 2030
+  reconfirmar: true
+  riesgo: null
+escribe:
+- splitwise
+- sheet_moneys
+gasta: []
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 60
+horario: []
+margen_min: 20
+avisos_proximos: []
+ciclo: null
+nota: 'Sub-flujo del Lanzador v2 (§ A24): II y después III. El Centro lo lanzará a
+  través del Lanzador, nunca directo.'
