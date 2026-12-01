@@ -304,7 +304,7 @@ function muestraAcceso(msgInicial) {
   };
   vacia(caja, h("div", { class: "lock" }, h("div", { class: "lock__c" },
     h("h1", { text: "Centro de mando" }),
-    h("pre", { text: "sesión: cerrada\nproyectos: MONEYS · Cerveza · Transcripciones\n\nDesde aquí se lanzan procesos reales.\nHace falta identificarse." }),
+    h("pre", { text: "sesión: cerrada\nproyectos: MONEYS · Cerveza · Transcripciones\n\n" + (SOLO ? "Solo lectura: aquí se ve el estado real de los procesos." : "Desde aquí se lanzan procesos reales.") + "\nHace falta identificarse." }),
     OFRECE_LLAVE ? h("button", { class: "btn btn--lanzar btn--grande", type: "button", onclick: conLlave }, ico("dedo"), "Entrar con huella") : null,
     msg,
     OFRECE_LLAVE ? h("button", { class: "btn btn--ghost", type: "button", text: "Usar contraseña", onclick: () => { form.hidden = false; pw.focus(); } }) : null,
