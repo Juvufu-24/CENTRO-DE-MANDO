@@ -71,6 +71,19 @@ Resultados en `H0/resultados/h0-20261201-2044-h2.txt` (red cerrada) y `h0-202612
 | M-33 | ¿Puede la rutina avisar por HTTP al terminar? | **No con la red por defecto**: el proxy del entorno devuelve 403 para `juvufu.duckdns.org`. La rutina lo explica en su sesión | Sesión de la rutina | Cada entorno de rutina del Centro necesita en su lista de red `central-juvufu.duckdns.org` (y `juvufu.duckdns.org` si avisa a n8n) |
 | M-34 | Con la red del entorno en **Limited** y esos dos dominios en **Allowed domains**, ¿llega el aviso? | **Sí**: lanzada 21:22:04 UTC, aviso en CM · PRUEBA-ECO a las 21:22:33, **29 s**, con el cuerpo `{"lanzamiento_id": "prueba-h2-1", "imagenes": 3}` | `h0.sh h2` | § A7.2 confirmado: la rutina recibe el `lanzamiento_id` en el texto y lo devuelve al avisar. Sin medir todavía: el conector de Notion (la rutina no lo usó) y el límite de ejecuciones por día |
 
+## 02/12/2026 (noche) — hito 1 desplegado en solo lectura
+
+Registro completo en la rama de construcción: `despliegue/DESPLIEGUE.md`. Autorizado por Nieto en el chat.
+
+| # | Qué se midió | Resultado | Fuente | Qué cambia en el plan |
+|---|---|---|---|---|
+| M-35 | ¿Pasa la suite en el servidor (Python 3.10)? | **Sí, 160 tests**, tras añadir `webauthn==3.0.1` a `requirements.txt` (faltaba: en el PC estaba instalada a mano) | `instalar.sh codigo` | Los tests se pasan en el servidor en cada despliegue |
+| M-36 | ¿Lee el Centro n8n de verdad? | **Sí**: `centro-n8n` → `GET /api/v1/workflows` y `/executions` 200; 26 flujos del registro y 147 ejecuciones. El Lanzador v2 (`6t8kjfoPJ44p9Fmh`) y ACTUALIZAR (`5iTlYzYHWyadO7Z1`) existen y están publicados | Base del Centro, en solo lectura | § A24.1 comprobado contra n8n |
+| M-37 | ¿Siguen bien las otras apps tras la recarga de nginx y certbot? | **Sí**, desde fuera: colección 302, n8n 200, MONEYS 200 | `instalar.sh nginx`, `certbot` | — |
+| M-38 | HTTPS y acceso | `https://central-juvufu.duckdns.org/salud` 200; `http` → 301; certificado hasta el 01/03/2027; contraseña equivocada → 401; API sin sesión → 401 | `curl` desde el PC | — |
+| M-39 | ¿Hay en n8n ejecuciones de antes del Centro que se queden abiertas? | **Sí**: una espera de `04. Núcleo Procesar Correo` desde el **06/09/2026**. Daba un «Sin señal» falso | Base del Centro | El vigilante ignora lo anterior al 01/11/2026 (§ A23.4). Hallazgo para Cerveza: esa ejecución sigue abierta en n8n |
+| M-40 | ¿Está en GitHub el commit desplegado? | **No**: el clasificador de permisos de la sesión paró el `git push` | — | Pendiente de Nieto (regla 3) |
+
 ### Lo que queda para H0 (necesita a Nieto)
 
 H0 y H2 están hechos. Sin medir: las duraciones de las fases (M-29), el conector de Notion en una
