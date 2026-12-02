@@ -371,3 +371,17 @@ semana»).
   armonización; están en `CERVEZA\CERVEZAS CODE\5. PROMPTS\` (M-12).
 - **Recomiendo** apuntarla a la carpeta buena cuando pase a rutina o a la cola del portátil
   (C-CMD-ARMON). Es trabajo de Cerveza; hoy la tarea está desactivada y no hace daño.
+
+---
+
+## Nuevas, salidas del alcance del 02/12/2026 (§ A25)
+
+### Q-M13 · ¿Cómo encaja ACTUALIZAR con las revisiones de cada fase (P16)?
+- **Duda.** P16 dice que cada fase abre una «Revisión fase X» y que hay que cerrarla antes de la
+  siguiente. ACTUALIZAR, en cambio, hace la II y la III seguidas, sin parar entre medias.
+- **Opciones.**
+  - (a) Una sola «Revisión actualizar · mes», que hay que cerrar antes del siguiente ACTUALIZAR o de la
+    fase I del mes siguiente.
+  - (b) Dos revisiones, la de la II y la de la III, abiertas a la vez al terminar.
+  - (c) Desde el Centro no se usa ACTUALIZAR: II y III por separado, con su revisión entre medias.
+- **Recomiendo (a):** es como lo usas ya por Telegram, y deja una sola cosa que mirar.

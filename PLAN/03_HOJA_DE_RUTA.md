@@ -69,6 +69,13 @@ pantalla apagada y la app cerrada**, y Telegram sigue recibiendo lo mismo. *Caso
 **Fichas:** C-LAN-N8N, C-LAN-MON (fases II y III; la I con el CSV), C-SW-FLUJO, C-SW-TODOS,
 C-PROC-ACC, C-PROC-PROG; piezas § A6.1 a A6.3, A19.12.
 
+**Partido en dos (02/12/2026, § A25):**
+
+- **3a, interruptores:** se puede ya. Falta el modo intermedio y `CM · PRUEBA` con interruptor.
+- **3b, lanzar:** depende del puente y de las entradas invocables. Las primeras acciones reales de
+  MONEYS son los dos recorridos de § A25: «Actualizar el mes» y «Subir el CSV de Trade Republic»,
+  los dos a través del Lanzador v2.
+
 **Orden interno:** primero todo contra `CM · PRUEBA`; luego una acción real de Cerveza de bajo riesgo
 (`cerveza.sql`, que es idempotente [INV § 6]); luego el resto.
 

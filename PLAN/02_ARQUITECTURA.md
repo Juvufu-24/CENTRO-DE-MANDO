@@ -1163,3 +1163,70 @@ que necesite se pide como tarea de MONEYS (su `PLAN_MONEYS.md` manda).
     MONEYS: todo se lanza a mano. Lo único que le queda abierto es la Fase E (años consecutivos), para
     enero de 2027.
 
+
+## A25. Alcance ampliado: los dos recorridos de MONEYS y el camino a los mandos (02/12/2026)
+
+Lo pidió Nieto el 02/12/2026: **igual que «la playa» en Cerveza, quiere dos recorridos de un toque para
+MONEYS**. El hito 3 se parte en dos (3a interruptores, 3b lanzar), para poder ver funcionar los
+interruptores sin esperar al puente.
+
+1. **Los dos recorridos.**
+   - **«Actualizar el mes»**: la orden `/actualiza [mes]` del Lanzador v2, que ejecuta ACTUALIZAR
+     (`5iTlYzYHWyadO7Z1`: fase II y después fase III).
+   - **«Subir el CSV de Trade Republic»**: la fase I, con el archivo y el periodo.
+
+   Los dos van en la pestaña MONEYS, arriba del todo, como la rutina de la playa en Cerveza → Mandos.
+   Las fases II y III sueltas siguen en el plan (C-LAN-MON), pero detrás de estos dos.
+2. **Entran por el Lanzador v2, nunca directos** (§ A24.2): con el mismo bloqueo de 30 minutos, el mismo
+   `ULTIMO_CERRADO` y los mismos mensajes en Telegram. Los dos dependen de **la entrada invocable del
+   Lanzador**, que es tarea de MONEYS.
+
+   **Contrato que se le pide**:
+   - entrada: `{orden: "actualiza" | "csv", mes, anio, lanzamiento_id, archivo}`, con el archivo en
+     binario y solo para `csv`;
+   - salida: el contrato de las fases, `{estado, procesados, resumen}` (§ A24.4);
+   - un rechazo del Lanzador (mes cerrado, orden en curso) sale como `estado: "rechazado"` y su motivo,
+     y no se lanza nada.
+3. **«Actualizar el mes», toque a toque.**
+   - **El mes.** El Centro propone el primer mes abierto (el siguiente a `ULTIMO_CERRADO` y a la
+     casilla de PRESUPUESTO, § A24.5), y Nieto solo puede cambiarlo por otro mes abierto.
+   - **La huella** (en el ordenador, la contraseña).
+   - **Los pasos se ven**: Lanzador → fase II → fase III → «Listo: N consolidados · M exportados».
+   - **Qué se guarda.** Las cifras son los `procesados` de cada fase. El `resumen` se enseña al llegar
+     y **no se guarda** en el servidor (P15).
+   - **Hipótesis:** las ejecuciones de II y III aparecen por separado en la lectura de ejecuciones, con
+     su id. Si no, la pantalla enseña un solo paso, «Actualizando».
+4. **«Subir el CSV», toque a toque.**
+   - **El archivo.** Se elige con el selector de archivos, no con «Compartir» (§ A20.8). Solo se
+     acepta `.csv`, de 2 MB como máximo. **Hipótesis:** hay que medir un CSV real.
+   - **El periodo** lo declara Nieto, con el mes abierto propuesto. Después, la huella.
+   - **El CSV no toca el disco del servidor.** El Centro se lo pasa al puente en la misma petición,
+     sin escribirlo en disco, en la base ni en los logs. Es la regla de C-LAN-MON, con dos detalles que
+     hay que construir:
+     - Flask guarda en un temporal de disco las subidas de más de 500 KB: hace falta un
+       `stream_factory` en memoria.
+     - nginx escribe en disco los cuerpos que no caben en su búfer: hace falta un
+       `client_body_buffer_size` de 2 MB en el bloque del Centro.
+   - **Al terminar** se enseñan los posibles duplicados que da el resumen (§ A24.3), sin guardarlos.
+5. **Revisiones (P16).** ACTUALIZAR encadena II y III en una sola orden, y P16 pide cerrar la revisión
+   de una fase antes de la siguiente. **Q-M13**; mientras Nieto no conteste, vale la recomendación:
+   una sola «Revisión actualizar · mes», que hay que cerrar antes del siguiente ACTUALIZAR o de la fase
+   I del mes siguiente.
+6. **Caso de control** (sin tocar datos): pedir ACTUALIZAR de **noviembre de 2026**, que ya está
+   cerrado. El Lanzador tiene que rechazarlo, el Centro tiene que decir «mes cerrado», y no puede
+   aparecer ninguna ejecución de la fase II.
+7. **Qué falta para encender y apagar (hito 3a).** El código ya está hecho y probado (C-SW-FLUJO,
+   C-SW-TODOS, con reconfirmación), y la clave ya publica y despublica (M-23).
+   - Falta un modo intermedio en lugar de `CENTRO_SOLO_LECTURA=1`, que deje pasar los interruptores y
+     siga rechazando lanzar y enviar.
+   - Falta que `CM · PRUEBA` tenga interruptor, para que sea el primer flujo que se enciende y se
+     apaga (regla 6).
+   - Falta desplegarlo, con la aprobación de Nieto.
+   - Después, la llave en el Android, para la huella.
+8. **Qué falta para lanzar (hito 3b).**
+   - **`CM · PUENTE`** (§ A6.1). Claude da el JSON y Nieto lo importa. Lleva una credencial de Header
+     Auth, que crea Nieto, y su token, que va en `/etc/centro`.
+   - **Antes de publicar el puente, la pregunta del 5678** (§ A23.2).
+   - **Las entradas invocables**: la del Lanzador v2 (MONEYS, punto 2) y Q-C1 de Cerveza (RAMA LOTE,
+     9D, 9B: la playa).
+   - **Comprobar** que `6. SQL` tiene un `executeWorkflowTrigger`, como suponía el catálogo de § A6.1.
