@@ -97,6 +97,23 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
                                modo_local=app.config["MODO_LOCAL"], solo_lectura=app.config["SOLO_LECTURA"],
                                version=version_estaticos())
 
+    # Identidad (identidad/ en main): los navegadores piden estos tres en la raíz, sin sesión.
+    from flask import send_from_directory
+    iconos = os.path.join(app.static_folder, "iconos")
+
+    @app.get("/favicon.ico")
+    def favicon():
+        return send_from_directory(iconos, "favicon.ico", mimetype="image/x-icon", max_age=86400)
+
+    @app.get("/apple-touch-icon.png")
+    def apple_touch_icon():
+        return send_from_directory(iconos, "apple-touch-icon.png", max_age=86400)
+
+    @app.get("/manifest.webmanifest")
+    def manifiesto():
+        return send_from_directory(iconos, "manifest.webmanifest", mimetype="application/manifest+json",
+                                   max_age=3600)
+
     @app.get("/api/registro")
     @acceso.requiere_sesion
     def ver_registro():

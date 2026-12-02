@@ -1,0 +1,16 @@
+{
+  "name": "Centro de mando",
+  "short_name": "Centro",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#061512",
+  "theme_color": "#061512",
+  "icons": [
+    { "src": "/static/iconos/icon-192.png",          "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/iconos/icon-512.png",          "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/iconos/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/static/iconos/icon-monochrome.svg",   "sizes": "any",     "type": "image/svg+xml", "purpose": "monochrome" }
+  ]
+}
