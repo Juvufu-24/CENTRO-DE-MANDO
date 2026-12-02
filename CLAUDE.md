@@ -37,6 +37,19 @@ vuelven a preguntar. Si algo de aquí choca con un documento del plan, manda est
   puente); **clave de n8n propia, «CENTRO DE MANDO», con ámbitos** (26/11; no es el token MCP de MONEYS); **la fase IV queda fuera**; **MONEYS se lanza a través de su Lanzador v2**, nunca llamando a sus fases directamente (`02` § A24); **el Centro no se ocupa de nada anterior al
   01/11/2026**; los Sheets se leen con las cuentas de servicio existentes; sin vigía externo.
 
+- **El Centro asume el mando de todos los proyectos** (02/12/2026). MONEYS y Cerveza quedan «en pausa»
+  y sus cambios se hacen desde aquí hasta la primera versión funcional del Centro. Eso incluye las
+  entradas invocables del Lanzador v2, de RAMA LOTE, de 9D y de 9B, y el flujo `CM · PUENTE`. Nieto
+  lo aprobó en bloque; con eso queda cumplida la aprobación expresa de la regla 2. Siguen en pie:
+  - **Copia antes de cambiar un flujo de producción**: su JSON en `n8n/copias/<fecha>/`, fuera de git
+    si lleva identificadores sensibles.
+  - Las reglas de MONEYS de § A24.9.
+  - P10.
+  - La guardia del MCP: leer es libre; editar, publicar o ejecutar pide permiso en cada llamada.
+- **MCP de n8n en este proyecto** (02/12/2026): `https://juvufu.duckdns.org/mcp-server/http`, con
+  OAuth y en el ámbito local de esta carpeta. La guardia está en `.claude/hooks/n8n-guard.js`, copiada
+  de MONEYS. Solo se ven los flujos que Nieto marca como «Available in MCP».
+
 ## Reglas duras (servidor y plan)
 
 1. **n8n no se rompe**: aloja producción de MONEYS. Nada de reinstalar, actualizar ni recrear el contenedor de paso.
