@@ -6,7 +6,7 @@ procesos, leído de la API de n8n cada 60 s. No enciende, apaga ni lanza nada: l
 detrás, `centro-n8n` (`CENTRO_SOLO_LECTURA=1`). Lo autorizó Nieto en el chat el 02/12/2026. El plan de
 la noche está en `PLAN_NOCHE.md`.
 
-Commit desplegado: el que dice `/opt/centro/codigo/COMMIT` (la última vez, `26639ee`), etiquetado en
+Commit desplegado: el que dice `/opt/centro/codigo/COMMIT` (la última vez, `9b8b408`, el 02/12 a la 01:31: favicons y manifiesto), etiquetado en
 local como `despliegue-hito1-<sha>`. **No está en GitHub todavía**: el `git push` lo paró el
 clasificador de permisos de la sesión (ver «Desviaciones»).
 
