@@ -463,3 +463,5 @@ select.op{background:var(--sunken)}
 /* Hito 1: solo lectura. Sin botones de lanzar; los interruptores se ven pero no se tocan. */
 body[data-solo="1"] .btn--lanzar, body[data-solo="1"] .btn--play { display: none; }
 body[data-solo="1"] .sw { cursor: default; opacity: .75; }
+/* Hito 3a: interruptores sí; lanzar todavía no. */
+body[data-modo="interruptores"] .btn--lanzar, body[data-modo="interruptores"] .btn--play { display: none; }

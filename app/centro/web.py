@@ -12,8 +12,20 @@ from .config import Config, cargar_tokens_emisores
 
 # Lo que cambia algo fuera del Centro: interruptores, lanzar, rutinas y enviar a la cola.
 RUTAS_QUE_ACTUAN = ("/api/flujos/", "/api/todos/", "/api/procesos/", "/api/rutinas/", "/api/enviar")
+RUTAS_INTERRUPTORES = ("/api/flujos/", "/api/todos/")
 TEXTO_SOLO_LECTURA = ("El Centro está en solo lectura (hito 1): mira n8n, pero no enciende, apaga ni lanza nada. "
                       "Eso llega con el hito 3.")
+TEXTO_INTERRUPTORES = ("De momento el Centro enciende y apaga flujos, pero todavía no lanza procesos ni envía a la "
+                       "cola: eso llega con el puente (hito 3b).")
+
+
+def bloqueo_por_modo(modo: str, metodo: str, ruta: str) -> str | None:
+    """El texto del rechazo, o None si el modo deja pasar esa petición."""
+    if metodo == "GET" or not ruta.startswith(RUTAS_QUE_ACTUAN) or modo == "completo":
+        return None
+    if modo == "interruptores" and ruta.startswith(RUTAS_INTERRUPTORES):
+        return None
+    return TEXTO_SOLO_LECTURA if modo == "lectura" else TEXTO_INTERRUPTORES
 
 
 def version_estaticos() -> str:
@@ -38,7 +50,9 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     app.config["AUTENTICADOR_PRUEBA"] = os.environ.get("CENTRO_AUTENTICADOR_PRUEBA") == "1"
     app.config["MODO_LOCAL"] = os.environ.get("CENTRO_MODO_LOCAL") == "1"  # enseña «datos de ejemplo»
     # Hito 1 (03_HOJA_DE_RUTA): el Centro mira y no toca. Se rechaza en el servidor, no solo en la pantalla.
-    app.config["SOLO_LECTURA"] = os.environ.get("CENTRO_SOLO_LECTURA") == "1"
+    from .config import modo_desde_entorno
+    app.config["MODO"] = modo_desde_entorno()
+    app.config["SOLO_LECTURA"] = app.config["MODO"] == "lectura"
     db.iniciar(config.db)
 
     from . import (acceso, avisos, enviar, estados, eventos, interruptores, lanzar, llaves, mandos, rutinas,
@@ -58,8 +72,10 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     @app.before_request
     def solo_lectura():
         from flask import request
-        if app.config["SOLO_LECTURA"] and request.method != "GET" and request.path.startswith(RUTAS_QUE_ACTUAN):
-            return jsonify(error="solo_lectura", detalle=TEXTO_SOLO_LECTURA), 403
+        texto = bloqueo_por_modo(app.config["MODO"], request.method, request.path)
+        if texto:
+            return jsonify(error="solo_lectura" if app.config["MODO"] == "lectura" else "aun_no",
+                           detalle=texto), 403
 
     @app.after_request
     def cabeceras(r):
@@ -95,7 +111,7 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     def inicio():
         return render_template("index.html", autenticador_prueba=app.config["AUTENTICADOR_PRUEBA"],
                                modo_local=app.config["MODO_LOCAL"], solo_lectura=app.config["SOLO_LECTURA"],
-                               version=version_estaticos())
+                               modo=app.config["MODO"], version=version_estaticos())
 
     # Identidad (identidad/ en main): los navegadores piden estos tres en la raíz, sin sesión.
     from flask import send_from_directory

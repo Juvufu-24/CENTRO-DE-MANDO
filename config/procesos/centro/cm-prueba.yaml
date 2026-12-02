@@ -5,7 +5,7 @@ motor: n8n
 n8n:
   workflow_id: O9BHhearfCY1YFzX
   accion_puente: null
-  interruptor: ninguno
+  interruptor: normal
   en_todos: false
   orden: 100
 lanzar:
@@ -28,4 +28,6 @@ margen_min: 20
 avisos_proximos: []
 ciclo: null
 nota: 'Flujo de prueba del Centro (regla 6). Caso de control del hito 1: publicarlo
-  en n8n y ver que el Centro lo refleja en menos de 2 minutos.'
+  en n8n y ver que el Centro lo refleja en menos de 2 minutos. Desde el hito 3a tiene
+  interruptor: es el primer flujo que se enciende y se apaga desde el Centro. Fuera de
+  «todos».'

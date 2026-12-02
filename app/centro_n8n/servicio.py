@@ -43,9 +43,10 @@ class ErrorN8n(Exception):
         self.codigo = codigo
 
 
-def crear_app(registro, transporte, token_interno: str, solo_lectura: bool = False) -> Flask:
+def crear_app(registro, transporte, token_interno: str, solo_lectura: bool = False, modo: str | None = None) -> Flask:
     if not token_interno:
         raise SystemExit("centro-n8n necesita CENTRO_N8N_TOKEN_INTERNO")
+    modo = modo or ("lectura" if solo_lectura else "completo")
     app = Flask(__name__)
     flujos = {p.workflow_id: p for p in registro.de_n8n()}
     # Última versión publicada que se ha visto de cada flujo (hipótesis H0-d: si n8n vacía
@@ -70,9 +71,12 @@ def crear_app(registro, transporte, token_interno: str, solo_lectura: bool = Fal
     def autorizar():
         if not hmac.compare_digest(request.headers.get("X-Centro-Interno", ""), token_interno):
             return jsonify(error="no autorizado"), 401
-        if solo_lectura and request.method != "GET":
-            # Hito 1: ninguna escritura llega a n8n, la pida quien la pida (segunda barrera tras centro-web)
-            return jsonify(error="solo_lectura"), 403
+        if request.method != "GET" and modo != "completo":
+            # Segunda barrera tras centro-web. Hito 1: ninguna escritura llega a n8n. Hito 3a: solo
+            # encender y apagar (parar una ejecución espera al modo completo).
+            es_interruptor = request.path.startswith("/flujos/") and request.path.endswith(("/encender", "/apagar"))
+            if modo == "lectura" or not es_interruptor:
+                return jsonify(error="solo_lectura" if modo == "lectura" else "aun_no"), 403
 
     def _estado(f):
         wf = f["id"]
@@ -191,13 +195,13 @@ def main():
 def wsgi(url: str | None = None, clave: str | None = None):
     """Para gunicorn en el servidor: gunicorn 'centro_n8n.servicio:wsgi()'."""
     from centro import registro as reg
-    from centro.config import Config
+    from centro.config import Config, modo_desde_entorno
     clave = os.environ.get("N8N_API_KEY", "") if clave is None else clave
     if not clave:
         raise SystemExit("centro-n8n necesita N8N_API_KEY (en su propio .env, § A20.2)")
     url = url or os.environ.get("N8N_URL", "http://127.0.0.1:5678")
     return crear_app(reg.cargar(Config().procesos), Transporte(url, clave), os.environ.get("CENTRO_N8N_TOKEN_INTERNO", ""),
-                     solo_lectura=os.environ.get("CENTRO_SOLO_LECTURA") == "1")
+                     modo=modo_desde_entorno())
 
 
 if __name__ == "__main__":

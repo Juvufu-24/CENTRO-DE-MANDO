@@ -33,3 +33,20 @@ def cargar_tokens_emisores() -> dict[str, str]:
             emisor = k[len("CENTRO_TOKEN_"):-len("_SHA256")].lower().replace("_", "-")
             tokens[emisor] = v.strip().lower()
     return tokens
+
+
+# Modo del Centro en el servidor (03_HOJA_DE_RUTA, § A25.7):
+#   lectura        hito 1: mira n8n y no cambia nada
+#   interruptores  hito 3a: enciende y apaga flujos; no lanza, no corre rutinas, no envía a la cola
+#   completo       todo
+# CENTRO_MODO manda; sin ella, CENTRO_SOLO_LECTURA=1 equivale a «lectura» (compatible con el hito 1).
+MODOS = ("lectura", "interruptores", "completo")
+
+
+def modo_desde_entorno() -> str:
+    m = os.environ.get("CENTRO_MODO", "").strip().lower()
+    if m:
+        if m not in MODOS:
+            raise SystemExit(f"CENTRO_MODO no válido: {m!r} (vale {', '.join(MODOS)})")
+        return m
+    return "lectura" if os.environ.get("CENTRO_SOLO_LECTURA") == "1" else "completo"

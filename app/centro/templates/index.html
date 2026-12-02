@@ -15,7 +15,7 @@
 {% if autenticador_prueba %}<script src="/static/autenticador_prueba.js?v={{ version }}"></script>{% endif %}
 <script src="/static/app.js?v={{ version }}" defer></script>
 </head>
-<body data-local="{{ '1' if modo_local else '0' }}" data-prueba="{{ '1' if autenticador_prueba else '0' }}" data-solo="{{ '1' if solo_lectura else '0' }}">
+<body data-local="{{ '1' if modo_local else '0' }}" data-prueba="{{ '1' if autenticador_prueba else '0' }}" data-solo="{{ '1' if solo_lectura else '0' }}" data-modo="{{ modo }}">
 <div id="app" data-den="normal" hidden>
   <header class="cab">
     <div class="gut wide">

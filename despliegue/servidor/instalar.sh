@@ -10,6 +10,7 @@
 #   nginx                bloque propio, nginx -t, recarga y comprobación de las otras apps
 #   certbot              certificado de central-juvufu y redirección a https
 #   comprobar            casos de control en el propio servidor
+#   modo M               lectura | interruptores | completo (§ A25.7): cambia CENTRO_MODO y reinicia
 #   deshacer             para el Centro y quita su bloque de nginx (no toca nada más)
 # Nunca: n8n, docker, el cortafuegos, otra app, ni abrir /etc/centro/*.env.
 # =============================================================================
@@ -82,7 +83,8 @@ servicios)
       "PYTHONPATH=/opt/centro/codigo/app" "PYTHONUNBUFFERED=1" "TZ=Europe/Madrid" > /etc/centro/comun.env
     chmod 600 /etc/centro/comun.env; ok "comun.env creado (con un token interno nuevo, sin enseñarlo)"
   else ok "comun.env ya existe: se deja"; fi
-  grep -q '^CENTRO_SOLO_LECTURA=1$' /etc/centro/comun.env && ok "solo lectura puesto" || para "comun.env sin CENTRO_SOLO_LECTURA=1"
+  if grep -q '^CENTRO_MODO=' /etc/centro/comun.env; then ok "modo: $(grep '^CENTRO_MODO=' /etc/centro/comun.env | cut -d= -f2)"
+  else grep -q '^CENTRO_SOLO_LECTURA=1$' /etc/centro/comun.env && ok "solo lectura puesto" || para "comun.env sin CENTRO_MODO ni CENTRO_SOLO_LECTURA=1"; fi
   for s in centro-n8n centro-tareas centro-web; do install -m 644 "$AQUI/$s.service" /etc/systemd/system/$s.service; done
   systemctl daemon-reload
   for s in centro-n8n centro-web centro-tareas; do systemctl enable -q $s; systemctl restart $s; sleep 3; done
@@ -90,6 +92,16 @@ servicios)
   for s in centro-n8n centro-web centro-tareas; do systemctl is-active -q $s && ok "$s activo y $(systemctl is-enabled $s)" || { mal "$s no arranca"; journalctl -u $s -n 30 --no-pager; }; done
   c=$(curl -s -o /dev/null -m 10 -w '%{http_code}' http://127.0.0.1:8030/salud); [ "$c" = 200 ] && ok "/salud $c" || mal "/salud $c (si es 503 al principio, el latido tarda hasta 60 s)"
   c=$(curl -s -o /dev/null -m 10 -w '%{http_code}' http://127.0.0.1:8031/flujos); [ "$c" = 401 ] && ok "centro-n8n sin token interno -> 401" || mal "centro-n8n sin token -> $c"
+  ;;
+modo)
+  # § A25.7: lectura (hito 1) | interruptores (hito 3a) | completo. Copia comun.env y reinicia el Centro.
+  M="${2:-}"; case "$M" in lectura|interruptores|completo) ;; *) para "uso: instalar.sh modo lectura|interruptores|completo";; esac
+  cp -a /etc/centro/comun.env "/etc/centro/comun.env.bak-$F"
+  sed -i '/^CENTRO_SOLO_LECTURA=/d;/^CENTRO_MODO=/d' /etc/centro/comun.env
+  echo "CENTRO_MODO=$M" >> /etc/centro/comun.env; chmod 600 /etc/centro/comun.env
+  ok "comun.env: CENTRO_MODO=$M (copia en comun.env.bak-$F)"
+  systemctl restart centro-n8n centro-web centro-tareas; sleep 6
+  for s in centro-n8n centro-web centro-tareas; do systemctl is-active -q $s && ok "$s activo" || mal "$s no arranca"; done
   ;;
 nginx)
   install -m 644 "$AQUI/nginx-centro.conf" /etc/nginx/sites-available/centro

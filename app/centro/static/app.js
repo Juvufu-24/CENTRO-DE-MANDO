@@ -9,6 +9,10 @@ const PRUEBA = document.body.dataset.prueba === "1";
 const SOLO = document.body.dataset.solo === "1";  // hito 1: solo lectura (el servidor lo hace cumplir)
 const TXT_SOLO = "Solo lectura (hito 1): el Centro mira n8n, pero no enciende, apaga ni lanza nada.";
 const RUTAS_QUE_ACTUAN = ["/api/flujos/", "/api/todos/", "/api/procesos/", "/api/rutinas/", "/api/enviar"];
+// Hito 3a (§ A25.7): enciende y apaga, pero todavía no lanza ni envía (el servidor lo hace cumplir).
+const SOLO_INTERRUPTORES = document.body.dataset.modo === "interruptores";
+const TXT_INTERRUPTORES = "De momento el Centro enciende y apaga flujos, pero todavía no lanza procesos ni envía a la cola: eso llega con el puente.";
+const RUTAS_INTERRUPTORES = ["/api/flujos/", "/api/todos/"];
 
 function h(tag, props, ...hijos) {
   const e = document.createElement(tag);
@@ -96,6 +100,10 @@ async function api(metodo, url, cuerpo, cabeceras) {
   if (SOLO && metodo !== "GET" && RUTAS_QUE_ACTUAN.some((p) => url.startsWith(p))) {
     toast(TXT_SOLO);
     return { status: 403, json: { error: "solo_lectura", detalle: TXT_SOLO } };
+  }
+  if (SOLO_INTERRUPTORES && metodo !== "GET" && RUTAS_QUE_ACTUAN.some((p) => url.startsWith(p)) && !RUTAS_INTERRUPTORES.some((p) => url.startsWith(p))) {
+    toast(TXT_INTERRUPTORES);
+    return { status: 403, json: { error: "aun_no", detalle: TXT_INTERRUPTORES } };
   }
   let r;
   try {
@@ -399,6 +407,7 @@ function franjas() {
   const out = [];
   if (LOCAL) out.push(h("p", { class: "local", text: "Local · n8n, el puente y Claude son simulados; los datos son de ejemplo." }));
   if (SOLO) out.push(h("p", { class: "local", text: TXT_SOLO }));
+  if (SOLO_INTERRUPTORES) out.push(h("p", { class: "local", text: TXT_INTERRUPTORES }));
   if (S.error) out.push(h("div", { class: "franja-est franja-est--ko" }, h("b", { text: S.error === "sin red" ? "Sin conexión" : "El Centro no responde" }),
     h("span", { text: "Lo de abajo es la última lectura buena" + (S.leido ? ", de las " + fmtH(S.leido) : "") + ", y puede estar vieja. No se puede lanzar nada hasta que vuelva." })));
   else if (S.fuente === "viejo") out.push(h("div", { class: "franja-est franja-est--ko" }, h("b", { text: "n8n no responde" }),
