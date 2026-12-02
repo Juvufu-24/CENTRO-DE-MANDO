@@ -83,6 +83,7 @@ Registro completo en la rama de construcción: `despliegue/DESPLIEGUE.md`. Autor
 | M-38 | HTTPS y acceso | `https://central-juvufu.duckdns.org/salud` 200; `http` → 301; certificado hasta el 01/03/2027; contraseña equivocada → 401; API sin sesión → 401 | `curl` desde el PC | — |
 | M-39 | ¿Hay en n8n ejecuciones de antes del Centro que se queden abiertas? | **Sí**: una espera de `04. Núcleo Procesar Correo` desde el **06/09/2026**. Daba un «Sin señal» falso | Base del Centro | El vigilante ignora lo anterior al 01/11/2026 (§ A23.4). Hallazgo para Cerveza: esa ejecución sigue abierta en n8n |
 | M-40 | ¿Está en GitHub el commit desplegado? | **No**: el clasificador de permisos de la sesión paró el `git push` | — | Pendiente de Nieto (regla 3) |
+| M-41 | **Caso de control del hito 1:** Nieto publica `CM · PRUEBA` en n8n; ¿lo refleja el Centro? | **Sí**: Nieto entró con su contraseña (02/12, 01:03) y el Centro guarda `CM · PRUEBA` publicado, leído a las 01:09 por el ciclo de 60 s. El Registro enseña sus ejecuciones reales del 26/11. Falta: verlo despublicarse, y entrar desde el Android con la llave (0 llaves registradas todavía) | Captura de Nieto y base del Centro | El hito 1 queda hecho cuando se vea desde el Android |
 
 ### Lo que queda para H0 (necesita a Nieto)
 
