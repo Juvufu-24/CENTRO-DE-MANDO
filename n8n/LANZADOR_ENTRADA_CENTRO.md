@@ -75,3 +75,22 @@ guarda en la base del Centro (`app/tests/test_lanzar.py`, `test_csv_llega_al_pue
 - Centro desplegado; límite de nginx medido desde fuera: 1,5 MB a `/api/procesos/x/lanzar` → 401 (llega al
   Centro, sin sesión); 200 KB a `/api/acceso/contrasena` → 413 (el resto sigue en 64 KB).
 - Pendiente: la prueba real con un CSV solo de meses cerrados.
+
+## Actualizar el mes (09/12/2026, autonomía total en n8n)
+
+Puente (borrador; la versión publicada sigue siendo `b67edfb6…`):
+- `Validar orden`: acción `moneys.actualiza` → `moneys.actualizar`, con `enteros: {mes: [1, 12], anio: [2024, 2030]}`.
+- `Según la acción`: tercera salida → `Entradas · actualiza` (`{orden: "actualiza", mes, anio}`) → el mismo
+  `Ejecutar Lanzador MONEYS v2`. El Lanzador vuelve a comprobar el mes (cerrado, futuro) en `Parsear_Orden`.
+- `Evento final`: `rechazado` pasa **tal cual** (antes se convertía en `fallido`), con «Rechazado: <motivo>».
+  El Centro lo entiende desde el commit `7ee236c`: **hay que desplegar el Centro antes de publicar el puente**.
+
+| Ejecución | Caso | Resultado |
+|---|---|---|
+| 3634 | Actualizar noviembre 2026, Lanzador fijado a «rechazado» | `{orden: actualiza, mes: 11, anio: 2026}` al Lanzador; evento `rechazado` con su motivo |
+| 3635 | Mes 13 | 400 «parámetro fuera de rango: mes»; nada se ejecuta |
+| 3636 | `centro.prueba` con `falla: si` | Igual que antes: `fallido` |
+
+Centro (`7ee236c`): `moneys.actualizar` con `accion_puente: moneys.actualiza`; `revisiones.py` abre la
+«Revisión actualizar · mes» al terminar (no con un rechazo), bloquea otro ACTUALIZAR y la fase I hasta
+cerrarla, y se cierra «buena» o «rechazada» con nota desde Avisos.
