@@ -45,7 +45,10 @@ vuelven a preguntar. Si algo de aquí choca con un documento del plan, manda est
     si lleva identificadores sensibles.
   - Las reglas de MONEYS de § A24.9.
   - P10.
-  - La guardia del MCP: leer es libre; editar, publicar o ejecutar pide permiso en cada llamada.
+  - La guardia del MCP: **desde el 09/12/2026, autonomía total en n8n** (Nieto levantó el permiso por
+    llamada; `.claude/hooks/n8n-guard.js` deja pasar todo). Siguen en pie la copia antes de cambiar un
+    flujo de producción, § A24.9 (ninguna ejecución real de MONEYS sin orden de Nieto ni meses cerrados),
+    P10 y la regla 6 (pruebas con flujos de prueba o en modo prueba con datos fijados).
 - **MCP de n8n en este proyecto** (02/12/2026): `https://juvufu.duckdns.org/mcp-server/http`, con
   OAuth y en el ámbito local de esta carpeta. La guardia está en `.claude/hooks/n8n-guard.js`, copiada
   de MONEYS. Solo se ven los flujos que Nieto marca como «Available in MCP».
