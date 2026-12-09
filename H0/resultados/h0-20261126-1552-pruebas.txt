@@ -1,0 +1,38 @@
+H0 · modo pruebas · 2026-11-26 15:52 +0100
+Necesito los ids de los flujos de prueba importados (salen en la URL de cada uno en n8n).
+Id de CM · PRUEBA: Id de CM · PRUEBA-SUB: Id de CM · PRUEBA-ERR: Id de CM · PRUEBA-FORM: URL de produccion del formulario de prueba (https://juvufu.duckdns.org/form/...): Esto publica, ejecuta y despublica SOLO los flujos CM · PRUEBA*. Ningun flujo de produccion. [escribe SI para seguir] Clave de la API de n8n (no se ve al escribir): 
+AVISO: la clave tiene permisos 644. En Linux/WSL, OpenSSH la rechazara: chmod 600.
+>> ubuntu@130.61.37.251  (clave: copia local en ./clave/)
+
+===== Punto de partida: el sub-flujo y el receptor NO deben estar publicados =====
+CM · PRUEBA-SUB | active = False | {'versionId': '(con valor)', 'activeVersionId': '(vacio)', 'versionCounter': '(con valor)', 'activeVersion': '(vacio)'}
+CM · PRUEBA-ERR | active = True | {'versionId': '(con valor)', 'activeVersionId': '(con valor)', 'versionCounter': '(con valor)', 'activeVersion': '(con valor)'}
+
+===== H0-a (medido el 26/11): n8n exige publicar los sub-flujos antes que el padre. Se publica CM · PRUEBA-SUB =====
+publicar sub-flujo -> 200
+
+===== H0-d: publicar CM · PRUEBA con la API =====
+POST activate -> 200
+CM · PRUEBA | active = True | {'versionId': '(con valor)', 'activeVersionId': '(con valor)', 'versionCounter': '(con valor)', 'activeVersion': '(con valor)'}
+
+===== H0-a: el padre publicado llama al sub-flujo SIN publicar =====
+respuesta (200): {"padre":"ok","sub":{"eco":"sub-ok","hora":"2026-11-26T15:53:28.264+01:00"}}
+LECTURA: 200 con sub.eco=sub-ok -> se puede llamar sin publicar. 500, o un error que hable de publicar -> hay que publicar los sub-flujos.
+
+===== H0-f: si el sub-flujo falla, ¿salta su error workflow (CM · PRUEBA-ERR)? =====
+respuesta (500): {"padre":"ok","sub":"error","detalle":"Fallo provocado por la prueba H0-f del Centro de mando"}
+ejecuciones de CM · PRUEBA-ERR desde la prueba: 1 -> SÍ salta
+
+===== H0-e: el servidor envia el formulario por POST =====
+publicar formulario -> 200
+POST con campos 'codigo' y 'foto' -> 200
+POST con campos 'field-0' y 'field-1' -> 200
+ejecuciones del formulario de prueba: 2
+  llegó: {'codigo': 'PRUEBA-H0', 'trae_archivo': True}
+  llegó: {'codigo': None, 'trae_archivo': True}
+LECTURA: una ejecucion con codigo=PRUEBA-H0 y trae_archivo=true -> el Centro puede reenviar a 9C por POST (§ A19.8 a).
+
+===== Limpieza: despublicar los flujos de prueba =====
+despublicar O9BHhearfCY1YFzX -> 200
+despublicar mCpNRTdZnHIMmeVD -> 200
+despublicar bIeL6elxKakGX6ah -> 200

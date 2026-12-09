@@ -8,15 +8,15 @@ jornadas son estimaciones de las fichas, sin medir.
 
 | Qué | Pregunta | Bloquea |
 |---|---|---|
-| Crear el dominio de DuckDNS | Q-A1 | Hito 1 |
-| Decidir sobre el `python3` colgado del servidor | Q-A5 | Hito 1 (recomendado) y línea L |
-| **Aprobar el cierre del puerto 5678** a internet (regla en `DOCKER-USER`, con copia) | Q-A7, § A20.3 | H0: va antes de crear la clave y el puente |
-| Crear la clave de la API de n8n (sabiendo que puede equivaler a administrador) | Q-N4, § A20.2 | H0 y Hito 1 |
+| Crear el dominio de DuckDNS (`central-juvufu`) | Q-A1 | Hito 1 |
+| Parar el `python3` colgado (decidido: se para, Q-A5) | Q-A5 | Hito 1 (recomendado) y línea L |
+| ~~Aprobar el cierre del puerto 5678~~ **No por ahora** (25/11). Se vuelve a preguntar antes de publicar el puente | Q-A7, § A23.2 | Ya no bloquea H0 |
+| Crear la clave de la API de n8n, propia del Centro y con sus ámbitos | Q-N4, § A23.3 | H0 y Hito 1 |
 | Crear la rutina de prueba de Claude y darle su token | — | H0 (H2) |
 | Aprobar los cambios en Cerveza: entradas invocables y bifurcación de `10.` | Q-C1, § A17 | Hitos 2 y 6 |
 | Aprobar la bifurcación en MONEYS | § A17 | Hito 2 (MONEYS) |
 | Crear la integración de Notion de solo lectura y dar la URL de la vista | Q-T2 | Hito 4 |
-| Crear la cuenta de servicio lectora y compartir los dos Sheets | Q-M7 | Hitos 5 y 7 |
+| ~~Crear la cuenta de servicio lectora~~ Se reutilizan las existentes (Q-M7 b) | Q-M7, § A23.7 | Nada |
 
 ## H0 · Comprobaciones previas (≈ 1,5 jornadas)
 
@@ -32,7 +32,7 @@ Deciden piezas de la arquitectura (§ A18). Se hacen con flujos **de prueba nuev
 | H0-e | El servidor puede enviar un formulario de n8n por POST (9C) | No → acción en el puente (§ A19.8 b) |
 | H0-f | El `errorWorkflow` de las fases de MONEYS salta cuando las lanza el puente | No → el puente avisa él mismo del fallo |
 | H0-g | Si la pantalla de crear clave de n8n 2.30.8 ofrece ámbitos (prueba: `POST /api/v1/workflows` de un flujo vacío con la clave, y borrarlo) | Sin ámbitos → la clave solo la toca `centro-n8n` (§ A20.2), que es el diseño por defecto |
-| H0-h | Que el 5678 ya no responde desde fuera y el Centro sigue llegando por `127.0.0.1` | Si responde → no se crea ni la clave ni el puente |
+| H0-h | Si el 5678 responde desde fuera (hoy sí: Q-A7 «no por ahora») | Solo informa. Antes de publicar el puente se vuelve a preguntar (§ A23.2) |
 | H1 | El contenedor de n8n llega a la IP pública propia | No → Q-A2 (b), con regla de `iptables` |
 | H2 | Rutina de prueba con Drive y Notion, por API, que avisa al terminar; arranque y límites diarios | Sin Drive → la identificación va a la cola del portátil |
 
@@ -56,7 +56,9 @@ la tabla cambia en menos de 2 minutos; si no cambia, la lectura no es real.
 
 **Fichas:** C-AV-PEST, C-AV-REGLAS, C-AV-N8N (familia), C-TG, C-ARM-PWA (instalación y push).
 **Cambios en otros proyectos:** bifurcación en `10.`, en `ERRORES MONEYS` y en el LANZADOR (§ A10),
-con su copia y la aprobación de Nieto. Vigía `CM · VIGÍA`.
+con su copia y la aprobación de Nieto. Vigía `CM · VIGÍA`. **Salud del servidor** (§ A23.10): la
+skill-tarea de solo lectura que mira CPU, memoria, procesos colgados, servicios, certificados y disco,
+y avisa por el Centro.
 
 **Hecho cuando:** un error real de un flujo de Cerveza o de MONEYS suena en el móvil **con la
 pantalla apagada y la app cerrada**, y Telegram sigue recibiendo lo mismo. *Caso de control:* apagar
@@ -66,6 +68,13 @@ pantalla apagada y la app cerrada**, y Telegram sigue recibiendo lo mismo. *Caso
 
 **Fichas:** C-LAN-N8N, C-LAN-MON (fases II y III; la I con el CSV), C-SW-FLUJO, C-SW-TODOS,
 C-PROC-ACC, C-PROC-PROG; piezas § A6.1 a A6.3, A19.12.
+
+**Partido en dos (02/12/2026, § A25):**
+
+- **3a, interruptores:** se puede ya. Falta el modo intermedio y `CM · PRUEBA` con interruptor.
+- **3b, lanzar:** depende del puente y de las entradas invocables. Las primeras acciones reales de
+  MONEYS son los dos recorridos de § A25: «Actualizar el mes» y «Subir el CSV de Trade Republic»,
+  los dos a través del Lanzador v2.
 
 **Orden interno:** primero todo contra `CM · PRUEBA`; luego una acción real de Cerveza de bajo riesgo
 (`cerveza.sql`, que es idempotente [INV § 6]); luego el resto.

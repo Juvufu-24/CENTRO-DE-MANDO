@@ -10,7 +10,7 @@ razones y lo descartado; lo que necesita a Nieto remite a `PREGUNTAS.md` (`Q-…
    móvil de Nieto (Android, Chrome, app instalada)
         │  HTTPS · sesión + huella · push · «Compartir»
         ▼
-   nginx ── mando-juvufu.duckdns.org (bloque propio, log propio)          [Q-A1]
+   nginx ── central-juvufu.duckdns.org (bloque propio, log propio)          [Q-A1]
         │
         ▼
    centro-web  (Flask + gunicorn, 127.0.0.1:8020)      centro-tareas (un proceso)
@@ -52,7 +52,7 @@ razones y lo descartado; lo que necesita a Nieto remite a `PREGUNTAS.md` (`Q-…
 | Datos | `/data/centro.db` (SQLite en modo WAL) | Como la colección. Un solo usuario y pocas escrituras por minuto: no justifica otro motor |
 | Secretos | `/opt/centro/.env`, `chmod 600`, dueño `centro` (§ A20.1); la clave de n8n, en el `.env` propio de `centro-n8n` | Mismo patrón que MONEYS, con usuarios sin privilegios (§ A16) |
 | nginx | `sites-available/centro`, dominio propio, log `/var/log/nginx/centro.*.log`, HTTPS con certbot | Regla dura 2 del servidor |
-| Dominio | `mando-juvufu.duckdns.org` (propuesta) | DuckDNS no admite subdominios anidados [INV]. **Q-A1** |
+| Dominio | `central-juvufu.duckdns.org` (Q-A1, 25/11/2026) | DuckDNS no admite subdominios anidados [INV]. **Q-A1** |
 | Despliegue | Copia desde un commit ya subido, con `/opt/centro.bak-<fecha>` y `/data/centro.db.bak-<fecha>` antes | Reglas duras 3 y 5. Se reutiliza el patrón de `subir-panel.sh` de MONEYS |
 | Actualizaciones en pantalla | SSE (`/api/vivo`), con `proxy_buffering off` solo en esa ruta; si falla, la página pregunta cada 15 s | Ahorra peticiones en el móvil sin otro servidor |
 
@@ -306,9 +306,12 @@ Hay tres sitios, y el registro dice cuál usa cada proceso (`motor`):
 
 - **Nube:** el Centro llama al endpoint de la rutina con su token (uno por rutina, en `.env`) y le
   pasa en el texto `lanzamiento_id` y los parámetros. La rutina termina con un `POST /api/eventos`.
-  Si no llega en `tiempo_max_min`, el vigilante lo marca. **Hipótesis a probar (hito H2):** que la
-  rutina tenga los conectores de Drive y Notion, salida a internet para avisar, y un número de
-  ejecuciones por día suficiente.
+  Si no llega en `tiempo_max_min`, el vigilante lo marca. **Medido en H2 (01/12/2026, M-31 a M-34):**
+  el lanzamiento por la API funciona y devuelve la URL de la sesión (el Centro la guarda con el
+  lanzamiento); el conector de Drive funciona; de lanzar a avisar, 29 s. **Condición:** el entorno en
+  la nube de cada rutina necesita la red en **Limited** con `central-juvufu.duckdns.org` en
+  **Allowed domains**; con la red por defecto, el aviso sale con 403. Sin medir: el conector de Notion
+  y el límite de ejecuciones por día.
 - **Portátil:** la tarea queda **en cola** y el botón lo dice: «En cola: correrá cuando el portátil
   se encienda (último contacto: hace 3 h)». El agente del portátil es una tarea de Windows, como el
   «Worker Transcriptor» que ya existe [INV § TRANS]: al iniciar sesión y cada 10 minutos.
@@ -687,7 +690,7 @@ con flujos de prueba nuevos, nunca ejecutando uno de producción.
 | Hito | Qué se comprueba | Qué cambia según el resultado |
 |---|---|---|
 | H0 · n8n | (a) Si un flujo publicado ejecuta con Execute Workflow un sub-flujo **sin publicar** (con dos flujos de prueba). (b) Qué campos da la API para «versión publicada» frente a «borrador». (c) Duraciones reales de 3, 4, 5 y 6 en el historial de ejecuciones (lectura). (d) Que `activate` y `deactivate` publican y despublican en 2.30.8 | (a) decide si «todos» incluye sub-flujos y si «la playa» necesita interruptores. (b) decide el aviso de borradores (§ A6.2). (c) da los tiempos de § A15 |
-| H1 · red | Que el contenedor de n8n llega a `https://mando-juvufu.duckdns.org` (salida a la IP pública propia) | **Hecho el 21/11/2026 (M-05): llega** (200 a otro dominio propio). La entrada de eventos va por el dominio público |
+| H1 · red | Que el contenedor de n8n llega a `https://central-juvufu.duckdns.org` (salida a la IP pública propia) | **Hecho el 21/11/2026 (M-05): llega** (200 a otro dominio propio). La entrada de eventos va por el dominio público |
 | H2 · rutinas | Una rutina de prueba con los conectores de Drive y Notion, disparada por API, que avisa al Centro al terminar: si funciona, cuánto tarda en arrancar y cuántas ejecuciones por día admite el plan | Si no hay conector de Drive en las rutinas, la identificación de PDT LISTAR va a la cola del portátil |
 
 ## A19. Piezas añadidas durante las fichas (fase 3)
@@ -763,7 +766,8 @@ viejo con su hora, como la pantalla de error de la C.
 ### A19.8 Reenviar a un formulario de n8n (amplía § A6.1)
 `C-CMD-FOTO` manda la foto y el código a 9C, que es un formulario de n8n (`formTrigger`), no una
 acción del puente. Dos caminos: (a) el servidor del Centro envía un `POST multipart` a la URL de
-producción del formulario, como haría el navegador (**hipótesis**: hito H0 (e)); (b) una acción
+producción del formulario, como haría el navegador (**medido el 26/11, M-27: funciona**, llegan el
+código y el archivo con los nombres de campo del formulario); (b) una acción
 `cerveza.cambiar_foto` en el puente, que recibe el archivo y llama a 9C (necesita que 9C tenga una
 entrada invocable, como Q-C1). Se prueba (a) primero.
 
@@ -963,8 +967,9 @@ inserta la regla si no está. *Caso de control:* tras un reinicio de prueba (con
   estado de `confirma.ok`, **cuenta como el paso**; si no, la rutina lanza la suya.
 - **Una sola ruta para lanzar:** `POST /api/procesos/<id>/lanzar`, con `{parametros}`. En ella se
   comprueban la huella, la concurrencia y el bloqueo de la guía (§ A11.3).
-- **Sub-flujos dentro de «todos»** (solo si H0-a lo exige): se encienden antes que quien los llama y
-  se **apagan después** de las entradas.
+- **Sub-flujos dentro de «todos»** (H0-a lo exige, M-24): se encienden antes que quien los llama y
+  se **apagan después** de las entradas. Lo mismo vale para un flujo de error: tiene que estar
+  publicado para poder elegirse como `errorWorkflow` (M-25).
 - **RAMA LOTE sale de «todos»** en cuanto tenga su entrada invocable (Q-C1). Hasta entonces, la
   confirmación de «Encender todos» avisa de la carrera con `_listado.txt` (§ A19.11).
 
@@ -992,3 +997,236 @@ cosas al dibujar el plan. Se deciden aquí, pendientes de que Nieto revise la ma
 Además, la maqueta baja la navegación al pie en el móvil (Procesos · Mandos · Avisos · Enviar · Más) y
 deja el selector de la C en escritorio. Es una decisión de diseño de la maqueta, no del plan: vale si
 Nieto la da por buena al revisarla.
+
+## A22. Huella solo en el Android (decisión de Nieto, 25/11/2026)
+
+Nieto considera Windows Hello una capa de complejidad innecesaria en el ordenador. Queda así, y manda
+sobre § A2, § A19.1 y § A20.6:
+
+- **En el ordenador:** no se registra ninguna llave de acceso. Se entra con la contraseña, y las
+  acciones de riesgo de § A20.7 se reconfirman **escribiendo otra vez la contraseña**. El permiso sigue
+  siendo de un solo uso, atado a la acción y a sus parámetros, y caduca en 5 minutos.
+- **En el Android:** sigue la llave de acceso con la huella, para entrar y para reconfirmar.
+- **Contrapesos** (la validación avisó, en S-07, de que la contraseña sola daría todas las
+  reconfirmaciones): cada reconfirmación con contraseña cuenta en el mismo freno de intentos que la
+  entrada y deja un evento en el registro, y tres fallos seguidos cierran la sesión. Se mantienen la
+  contraseña generada de 20 caracteres o más, el tope de 50 fallos al día y los avisos de cada entrada
+  con contraseña de § A20.6.
+- **Riesgo que se acepta:** quien tenga la contraseña puede hacer, desde un ordenador, todo lo que hace
+  la huella. La protección es la propia contraseña, sus frenos y sus avisos.
+
+## A23. Lo que cambian las respuestas de Nieto (25/11/2026)
+
+Las 39 respuestas están en `PREGUNTAS.md`, en «Respuestas de Nieto». Esto es lo que mueven en el plan,
+y manda sobre lo anterior:
+
+1. **Dominio:** `central-juvufu.duckdns.org` (Q-A1), en vez de `mando-juvufu`.
+2. **El 5678 sigue abierto por ahora** (Q-A7 c). § A20.3 queda **en suspenso**: deja de ser requisito
+   previo de H0, porque H0 llama a n8n por `127.0.0.1` y no necesita el puerto cerrado. El riesgo se
+   acepta: con el puerto abierto, una clave filtrada se podría usar desde internet. **Se vuelve a
+   preguntar antes de publicar el puente** (hito 3, mandos de n8n), que es cuando el Centro empieza a usar la clave a
+   diario. La orden de cierre sigue verificada (M-21) para cuando Nieto la quiera.
+3. **La clave de n8n tiene ámbitos** (Q-N4, superada): la clave que ya existe, creada desde MONEYS, «no
+   tiene todos los permisos». Eso indica que esta instancia sí ofrece ámbitos, al contrario de lo que
+   suponía § A20.2. Se confirma con `h0.sh lecturas`. **Recomendación: una clave propia del Centro**
+   (`centro-de-mando`), no la de MONEYS, para poder revocar una sin romper la otra (regla dura 2). Sus
+   ámbitos, los mínimos:
+   - **para H0:** listar y leer flujos, publicar y despublicar, listar y leer ejecuciones;
+   - **solo para la prueba `ambitos`:** crear y borrar flujos. Con ámbitos, esa prueba ya no hace
+     falta, y se puede saltar;
+   - **para el Centro, más adelante:** detener ejecuciones (M-19) y leer tablas de datos (M-20), si
+     la lista los ofrece.
+
+   **Hecho el 26/11/2026: el Centro tiene su propia clave, «CENTRO DE MANDO»**, con ámbitos *Custom*:
+   `workflow:list`, `workflow:read`, `workflow:activate`, `workflow:deactivate`, `execution:list` y
+   `execution:read` (M-23). Lo que se creó «ayer» en MONEYS era un **token MCP de instancia**, otra
+   cosa distinta de una clave de la API; la idea de compartir clave venía de confundir los dos y queda
+   descartada. La clave antigua «PROYECTO CERVEZAS» (todos los ámbitos) caducó el 13/11/2026; Cerveza
+   está parado a propósito y no se toca desde aquí.
+
+   El proceso `centro-n8n` y su lista cerrada (§ A20.2) se mantienen igual: los ámbitos son una
+   segunda barrera, no sustituyen a la primera.
+4. **El Centro empieza el 1 de noviembre de 2026** (nota de Q-M3). La guía de MONEYS no deduce ni
+   enseña nada de octubre ni de antes. El caso de octubre de los requisitos se queda como la **forma**
+   del caso de control de C-MON-GUIA y C-REV, aplicada al primer mes que vea el Centro: por ejemplo,
+   «Noviembre: consolidación pendiente de revisión. Próximo paso: fase III de noviembre». Q-M3 (los
+   duplicados de octubre) pasa al proyecto MONEYS.
+5. **Fase I:** MONEYS quita el sondeo de Drive, y la fase I se lanzará siempre, con el CSV adjunto
+   (nota de Q-M1). C-LAN-MON lanza con el adjunto y no espera a ningún sondeo. Hasta que MONEYS lo
+   cambie, el botón enseña el estado real. **Fase IV:** no existe (Q-M2); sale del inventario y de la
+   guía.
+6. **«Último cierre»** = el último mes con su casilla de la **fila 4 de la hoja PRESUPUESTO** del Sheet
+   maestro a `TRUE` (nota de Q-M11). Es lo mismo que usa el panel. Llega por el token de solo lectura de
+   `/api/moneys` (Q-M8 a), trabajo de MONEYS; no hace falta una celda nueva. «Sin conciliar» sigue
+   fuera de la v1.
+7. **Sheets con las cuentas de servicio existentes** (Q-M7 b): no hay cuenta de solo lectura. Riesgo
+   aceptado: el Centro tiene permiso de escritura en los Sheets, aunque su código solo lea. El código
+   de lectura no usa ninguna llamada de escritura de la API de Sheets, y la clave la lee solo el
+   proceso de fondo.
+8. **Sin vigía externo** (Q-A9 b): se acepta que, si cae la VM entera con Telegram silenciado, no suene
+   nada.
+9. **Cerveza:** el límite del importador sube a 50 (Q-C2, trabajo de Cerveza). La clave de la cuenta de
+   servicio puede ser secreto de una rutina (Q-C4 a), así que `protocolo-marcas` y la puerta 2 de
+   armonización pueden correr en la nube. **Transcripciones:** la tarea de formato pasa a una rutina en
+   la nube **diaria** (Q-T6).
+10. **Tarea nueva, salud del servidor** (nota de Q-A5): una skill-tarea que compruebe de vez en cuando
+    la salud del servidor y de sus procesos (CPU y memoria, procesos colgados como el `python3`,
+    servicios, certificados, disco), y que el Centro la tenga como proceso propio, con su aviso. Parte
+    de `comprobar_servidor.sh` (reutilizar antes de inventar), es solo de lectura y no reinicia ni
+    mata nada por su cuenta (P10). Entra en la hoja de ruta con el hito 2 (avisos), porque su valor es
+    que suene.
+
+    **Lo que enseñó el `python3` colgado (M-22, 26/11/2026)**, y es el primer caso de control de la
+    skill:
+    - **Qué era:** un diagnóstico que lanzó un agente el 14/10 para consultar `coleccion.db` en solo
+      lectura (piezas sin foto del lote `CP-00513`…`CP-00562`). En vez de usar la ruta conocida,
+      buscó la base con `glob("/**/coleccion.db", recursive=True)` desde la raíz. Lo más probable
+      (hipótesis, no reproducida) es que se metiera en `/proc`, cuyos enlaces vuelven a la raíz, y no
+      terminara nunca. Estuvo 42 días al 99,8 % de una CPU y llegó a 4,4 GB, sin hacer daño a los datos.
+    - **Cómo lo detecta la skill:** un proceso que **no pertenece a ningún servicio** de systemd ni a
+      Docker, con **más de 6 horas** de vida y más del 80 % de una CPU de media, o con más de 1 GB de
+      memoria, es «posible proceso colgado». El aviso lleva el pid, el usuario, la antigüedad, la CPU,
+      la memoria y la orden completa del proceso y de su padre, que es lo que permitió saber qué era.
+      Además vigila la memoria disponible (aviso por debajo de 2 GB) y la carga sostenida.
+    - **Qué hace:** solo avisar. Parar un proceso lo decide Nieto (P10), con la ficha del `ps`
+      guardada antes, como se hizo el 26/11.
+    - **Regla para los agentes en el servidor** (se añade al `LEEME.md` del servidor, como trabajo
+      de ese proyecto): toda orden de diagnóstico lleva `timeout` (por ejemplo `timeout 300 python3
+      …`), y una base se abre por su ruta conocida, nunca buscándola por todo el disco.
+11. **La fase IV de MONEYS se queda fuera** (Nieto, 26/11/2026). Existe y está publicada
+    («4. MONEYS - FASE IV_Report», con cambios guardados sin publicar), pero el Centro no la muestra,
+    no la lanza y la guía no la deduce. Añadirla después sigue siendo el bloque de 6 líneas de § A11.
+12. **Resultados de H0 (26/11/2026, M-23 a M-30):** la API distingue la versión guardada
+    (`versionId`) de la publicada (`activeVersionId`), así que el Centro puede avisar de «cambios sin
+    publicar» y debe encender pasando el `versionId` publicado (R-04); n8n **exige publicar los
+    sub-flujos y el flujo de error antes** que quien los usa; el `errorWorkflow` de un sub-flujo
+    **salta** cuando falla dentro de una llamada; el POST al formulario funciona (§ A19.8 a). Sin medir:
+    las duraciones (H0-c), porque no hay ejecuciones recientes; se miden en la primera semana de uso.
+
+## A24. MONEYS, cerrado como proyecto (traslado del 01/12/2026)
+
+Fuente: la página de Notion «MONEYS- RESUMEN PARA CENTRO DE MANDO» (Agenda de Proyectos), verificada
+por MONEYS al cerrar el 01/12/2026. Manda sobre el inventario del 20/11 en lo que toca a MONEYS; lo que
+no se ha comprobado aquí contra n8n se marca como hipótesis. **El Centro no cambia nada de MONEYS:** lo
+que necesite se pide como tarea de MONEYS (su `PLAN_MONEYS.md` manda).
+
+1. **El LANZADOR es ahora el Lanzador v2** (`6t8kjfoPJ44p9Fmh`, trigger de Telegram). Fases con los
+   mismos ids: I `Nr7Chj5RIUqzwBvV` (archivo + periodo), II `A99pEc08Gdw2Hw0h`, III `MbU7OlFoNgqi6uIH`
+   (`targetMonth`, `targetYear`), y una nueva, **ACTUALIZAR** `5iTlYzYHWyadO7Z1` (II y después III).
+   `ERRORES MONEYS` `x0jrrlNRP4iHbLYh` es el error workflow de todas. Órdenes: el CSV (fase I),
+   `/actualiza [mes]`, `/consolida [mes]`, `/exporta [mes]`, `/estado`, `/ayuda`. La fase IV ya no
+   está entre ellas (§ A23.11). Se corrige § A6, § A11 y la ficha C-LAN-MON al construir.
+2. **El Lanzador v2 tiene reglas que el Centro no puede saltarse:** una tabla `Lanzador_Ordenes`
+   (`33Tjh5iAD8UkLblu`) con una fila por orden, donde **una orden en curso de menos de 30 minutos
+   bloquea las demás**, y la constante `ULTIMO_CERRADO` (hoy 2026/11), con la que **rechaza los meses
+   cerrados**. Si el puente llamara a las fases directamente, se saltaría las dos. Por la regla 7 («un
+   botón llama a la misma entrada que Telegram»), **el Centro lanza MONEYS a través del Lanzador v2**.
+   Para eso el Lanzador necesita una segunda entrada invocable (`executeWorkflowTrigger`) que reciba lo
+   mismo que una orden de Telegram (`orden`, `mes`, `archivo` si es la fase I), y que conteste por el
+   mismo camino. **Es una tarea de MONEYS** (se pide, no se construye desde aquí; P4 y regla 2), y
+   bloquea el hito de lanzar MONEYS, no los anteriores. Hasta entonces, MONEYS se vigila y no se lanza.
+3. **La fase I se lanza con el CSV, ya no con «dejarlo en Drive y esperar el sondeo»:** el Lanzador v2
+   pasa el archivo y el periodo a la fase I. C-LAN-MON F1 pasa a ser «subir el CSV en el Centro → la
+   entrada del punto 2 con `archivo`». La fase I avisa en su resumen de **posibles duplicados** (mismo
+   importe ±1 día) sin saltarse nada: la «Revisión fase I» los enseña, y el aviso de C-MON-GUIA sobre
+   duplicados de Trade Republic sale de ahí, sin deducirlo el Centro.
+4. **El contrato de cada fase es `{estado, procesados, resumen}`**, con `estado` ∈ `completado`,
+   `sin_pendientes` o `parcial`, y cualquier otra cosa, o nada, es fallo. Coincide con los estados de
+   § A4, y es el semáforo de MONEYS. Recordatorio (P15): `resumen` puede llevar conceptos de
+   Splitwise, y no se guarda en el servidor; el Centro guarda `estado` y `procesados`.
+5. **Meses cerrados: dos marcas que pone Nieto a mano en cada cierre**, la casilla de la fila 4 de
+   PRESUPUESTO y `ULTIMO_CERRADO`. Desde el 01/12/2026, **PRESUPUESTO tiene un bloque por año**:
+   2026 en D…S, 2027 en T…AI, así que § A23.6 lee la casilla del bloque de su año (diciembre de 2026
+   es O4). Hoy, el último cerrado es noviembre de 2026. Si las dos marcas no coinciden, el Centro lo
+   avisa como «cierre a medias», y no decide cuál vale. La guía (C-MON-GUIA) no ofrece nunca un mes
+   cerrado.
+6. **Palanca de moneda:** un gasto en otra moneda distinta de EUR no se copia (II) ni se exporta
+   (III), y el resumen lo dice («N en otra moneda, fuera»). La «Revisión fase II/III» lo enseña como
+   pendiente de Nieto, no como error.
+7. **Salud del panel de MONEYS:** `GET https://moneys-juvufu.duckdns.org/salud` responde
+   `{"ok":true}` sin sesión; es lo que vigila el Centro. `/api/moneys` pide sesión y el Centro no lo
+   usa. **Aviso para enero de 2027:** con la primera fila de 2027, el panel no cuadra hasta la Fase E
+   de MONEYS (E3), y `/api/moneys` da 503. Si el Centro lo llega a ver, lo explica como «esperado
+   hasta la Fase E», no como una caída.
+8. **Estado de los procesos:** el panel no tiene un endpoint de estado. Vive en Telegram y en las
+   tablas de n8n (`Lanzador_Ordenes`, `Fase I/II/III_Procesados`). El Centro puede leerlas por la API
+   de tablas de datos (M-20), en solo lectura. **Hipótesis:** la clave «CENTRO DE MANDO» no tiene
+   todavía el ámbito de tablas de datos; se añade solo el de lectura cuando se construya esa pieza, y
+   se mide.
+9. **Reglas de MONEYS que el Centro hereda** (además de las del CLAUDE.md): ninguna ejecución de n8n
+   sin una orden de Nieto en cada caso (un botón con su confirmación cuenta como orden; ninguna rutina
+   lanza MONEYS sola, P10); el Sheet es de solo lectura; el grupo MYM de Splitwise solo se escribe
+   con una orden expresa; ningún mes cerrado se lanza nunca; ningún secreto de MONEYS sale de donde
+   está.
+10. **Lo que deja MONEYS al Centro:** MONEYS descartó tener su propia skill para lanzar órdenes (su
+    punto 5.2), porque «lanzar órdenes es trabajo del centro de mando». No hay tareas programadas en
+    MONEYS: todo se lanza a mano. Lo único que le queda abierto es la Fase E (años consecutivos), para
+    enero de 2027.
+
+
+## A25. Alcance ampliado: los dos recorridos de MONEYS y el camino a los mandos (02/12/2026)
+
+Lo pidió Nieto el 02/12/2026: **igual que «la playa» en Cerveza, quiere dos recorridos de un toque para
+MONEYS**. El hito 3 se parte en dos (3a interruptores, 3b lanzar), para poder ver funcionar los
+interruptores sin esperar al puente.
+
+1. **Los dos recorridos.**
+   - **«Actualizar el mes»**: la orden `/actualiza [mes]` del Lanzador v2, que ejecuta ACTUALIZAR
+     (`5iTlYzYHWyadO7Z1`: fase II y después fase III).
+   - **«Subir el CSV de Trade Republic»**: la fase I, con el archivo y el periodo.
+
+   Los dos van en la pestaña MONEYS, arriba del todo, como la rutina de la playa en Cerveza → Mandos.
+   Las fases II y III sueltas siguen en el plan (C-LAN-MON), pero detrás de estos dos.
+2. **Entran por el Lanzador v2, nunca directos** (§ A24.2): con el mismo bloqueo de 30 minutos, el mismo
+   `ULTIMO_CERRADO` y los mismos mensajes en Telegram. Los dos dependen de **la entrada invocable del
+   Lanzador**, que es tarea de MONEYS.
+
+   **Contrato que se le pide**:
+   - entrada: `{orden: "actualiza" | "csv", mes, anio, lanzamiento_id, archivo}`, con el archivo en
+     binario y solo para `csv`;
+   - salida: el contrato de las fases, `{estado, procesados, resumen}` (§ A24.4);
+   - un rechazo del Lanzador (mes cerrado, orden en curso) sale como `estado: "rechazado"` y su motivo,
+     y no se lanza nada.
+3. **«Actualizar el mes», toque a toque.**
+   - **El mes.** El Centro propone el primer mes abierto (el siguiente a `ULTIMO_CERRADO` y a la
+     casilla de PRESUPUESTO, § A24.5), y Nieto solo puede cambiarlo por otro mes abierto.
+   - **La huella** (en el ordenador, la contraseña).
+   - **Los pasos se ven**: Lanzador → fase II → fase III → «Listo: N consolidados · M exportados».
+   - **Qué se guarda.** Las cifras son los `procesados` de cada fase. El `resumen` se enseña al llegar
+     y **no se guarda** en el servidor (P15).
+   - **Hipótesis:** las ejecuciones de II y III aparecen por separado en la lectura de ejecuciones, con
+     su id. Si no, la pantalla enseña un solo paso, «Actualizando».
+4. **«Subir el CSV», toque a toque.**
+   - **El archivo.** Se elige con el selector de archivos, no con «Compartir» (§ A20.8). Solo se
+     acepta `.csv`, de 2 MB como máximo. **Hipótesis:** hay que medir un CSV real.
+   - **El periodo** lo declara Nieto, con el mes abierto propuesto. Después, la huella.
+   - **El CSV no toca el disco del servidor.** El Centro se lo pasa al puente en la misma petición,
+     sin escribirlo en disco, en la base ni en los logs. Es la regla de C-LAN-MON, con dos detalles que
+     hay que construir:
+     - Flask guarda en un temporal de disco las subidas de más de 500 KB: hace falta un
+       `stream_factory` en memoria.
+     - nginx escribe en disco los cuerpos que no caben en su búfer: hace falta un
+       `client_body_buffer_size` de 2 MB en el bloque del Centro.
+   - **Al terminar** se enseñan los posibles duplicados que da el resumen (§ A24.3), sin guardarlos.
+5. **Revisiones (P16).** ACTUALIZAR encadena II y III en una sola orden, y P16 pide cerrar la revisión
+   de una fase antes de la siguiente. **Q-M13**; mientras Nieto no conteste, vale la recomendación:
+   una sola «Revisión actualizar · mes», que hay que cerrar antes del siguiente ACTUALIZAR o de la fase
+   I del mes siguiente.
+6. **Caso de control** (sin tocar datos): pedir ACTUALIZAR de **noviembre de 2026**, que ya está
+   cerrado. El Lanzador tiene que rechazarlo, el Centro tiene que decir «mes cerrado», y no puede
+   aparecer ninguna ejecución de la fase II.
+7. **Qué falta para encender y apagar (hito 3a).** El código ya está hecho y probado (C-SW-FLUJO,
+   C-SW-TODOS, con reconfirmación), y la clave ya publica y despublica (M-23).
+   - Falta un modo intermedio en lugar de `CENTRO_SOLO_LECTURA=1`, que deje pasar los interruptores y
+     siga rechazando lanzar y enviar.
+   - Falta que `CM · PRUEBA` tenga interruptor, para que sea el primer flujo que se enciende y se
+     apaga (regla 6).
+   - Falta desplegarlo, con la aprobación de Nieto.
+   - Después, la llave en el Android, para la huella.
+8. **Qué falta para lanzar (hito 3b).**
+   - **`CM · PUENTE`** (§ A6.1). Claude da el JSON y Nieto lo importa. Lleva una credencial de Header
+     Auth, que crea Nieto, y su token, que va en `/etc/centro`.
+   - **Antes de publicar el puente, la pregunta del 5678** (§ A23.2).
+   - **Las entradas invocables**: la del Lanzador v2 (MONEYS, punto 2) y Q-C1 de Cerveza (RAMA LOTE,
+     9D, 9B: la playa).
+   - **Comprobar** que `6. SQL` tiene un `executeWorkflowTrigger`, como suponía el catálogo de § A6.1.

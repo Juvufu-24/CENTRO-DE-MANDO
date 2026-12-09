@@ -34,10 +34,62 @@ el cierre del 5678.
 | M-20 | ¿Se pueden leer las tablas de datos de n8n por la API? | **Sí:** `/data-tables/{id}/rows` | Especificación de la instancia | La tabla `Fase II_Procesados` de MONEYS podría ser un detector de la fase II para la guía (§ A11), en solo lectura |
 | M-21 | La regla para cerrar el 5678 | `iptables -C DOCKER-USER -i enp0s6 -p tcp -m conntrack --ctorigdstport 5678 --ctdir ORIGINAL -j DROP` → «Bad rule»: **sintaxis válida y todavía no aplicada** | `iptables -C` (solo comprueba) | La orden de `GUIA_TAREAS_NIETO.md` está verificada |
 
+## 26/11/2026 — el `python3` colgado, parado (Q-A5, con permiso expreso de Nieto)
+
+| # | Qué se hizo | Resultado | Fuente | Qué cambia en el plan |
+|---|---|---|---|---|
+| M-22 | Parar el pid 1047593 (`python3 -`, de `ubuntu`, vivo desde el 14/10, 99,8 % de CPU, 4,4 GB). Era un diagnóstico que buscaba `coleccion.db` por todo el disco. Su `ps` y el de su padre están en `~/python-colgado-2026-11-26.txt`, en el servidor | **Parado** con `kill` (sin `-9`), y su padre `bash` terminó solo. Memoria disponible: **de 5,3 a 9,8 GB**. Carga a 1 minuto: de 1,26 a 0,47. Después, n8n `/healthz` → 200, la web de la colección `/salud` → 200, nginx activo | `ps`, `free -h`, `uptime`, `curl` | Q-A5 cerrada. Hay sitio para el Centro, y la línea de Whisper en el servidor vuelve a ser posible. La skill de salud del servidor (§ A23.10) debe detectar un caso así |
+
+## 26/11/2026 — H0 con la clave propia y los flujos `CM · PRUEBA*`
+
+Resultados completos en `H0/resultados/h0-20261126-1415-lecturas.txt` y
+`h0-20261126-1552-pruebas.txt`. Solo se publicaron, ejecutaron y despublicaron flujos `CM · PRUEBA*`.
+
+| # | Qué se midió | Resultado | Fuente | Qué cambia en el plan |
+|---|---|---|---|---|
+| M-23 | La clave «CENTRO DE MANDO», con ámbitos Custom (6) | Lee flujos y ejecuciones (200), publica y despublica (200) | `h0.sh lecturas` y `pruebas` | § A23.3: clave propia, no compartida |
+| M-24 | **H0-a:** ¿se puede publicar un padre con su sub-flujo sin publicar? | **No.** 400: «Please publish all referenced sub-workflows first». Con el sub-flujo publicado, el padre publica (200) y la llamada responde `sub-ok` | `pruebas` 14:37 y 15:52 | «Encender todos» publica antes los sub-flujos (§ A20) |
+| M-25 | ¿Puede elegirse como `errorWorkflow` un flujo sin publicar? | **No**: n8n obliga a publicarlo antes (lo vio Nieto al importar) | T8 | Los flujos de error de las fases tienen que estar publicados |
+| M-26 | **H0-f:** si el sub-flujo falla dentro de una llamada, ¿salta su flujo de error? | **Sí**: 1 ejecución de `CM · PRUEBA-ERR` tras el fallo provocado | `pruebas` 15:52 | El aviso de error se puede bifurcar en el flujo de error (regla 7) |
+| M-27 | **H0-e:** ¿acepta un formulario de n8n un POST multipart del servidor? | **Sí**, con los nombres de campo del formulario (`codigo`, `foto`): llega `codigo=PRUEBA-H0` y el archivo. Con `field-0`/`field-1` llega el archivo pero no el código | `pruebas` 14:21 y 15:52 | § A19.8 (a) vale: el Centro reenvía a 9C directamente |
+| M-28 | **H0-d:** versión guardada y publicada | Cada flujo trae `versionId` (última guardada) y `activeVersionId` (publicada). Solo «4. MONEYS - FASE IV_Report» tiene cambios sin publicar | `lecturas` 14:15 | El Centro puede mostrar «cambios sin publicar»; encender pasa el `versionId` publicado (R-04) |
+| M-29 | **H0-c:** duraciones de las fases | **Sin medir**: no hay ejecuciones en los últimos 14 días (solo moneys-fase-3, 7 s) | `lecturas` 14:15 | Se miden en la primera semana de uso; hasta entonces, las de § A18 son hipótesis |
+| M-30 | **H0-h:** el 5678 desde fuera | Responde (abierto, como decidió Nieto, Q-A7) | `lecturas` 14:15 | Nada; se vuelve a preguntar antes de publicar el puente |
+
+Fuera de las pruebas, en solo lectura: los flujos programados de Cerveza (3, 4, 5, 6 y RAMA LOTE) y la
+fase I de MONEYS están sin publicar a propósito; la fase IV existe y queda fuera del Centro.
+
+## 01/12/2026 — H2: la rutina de prueba «CM · prueba H2»
+
+Resultados en `H0/resultados/h0-20261201-2044-h2.txt` (red cerrada) y `h0-20261201-2156-h2.txt` (red abierta), y en las sesiones de la rutina. Carpeta de prueba
+`CM PRUEBA H2` en Drive, con 3 fotos copiadas.
+
+| # | Qué se midió | Resultado | Fuente | Qué cambia en el plan |
+|---|---|---|---|---|
+| M-31 | ¿Se puede lanzar una rutina por su API desde fuera? | **Sí**: `POST …/routines/<trig>/fire` con el token de la rutina y `anthropic-beta: experimental-cc-routine-2026-04-01` → 200, devuelve el id y la URL de la sesión | `h0.sh h2` | § A7.2: el Centro guarda esa URL de sesión con el lanzamiento, para abrirla desde el botón |
+| M-32 | ¿Tiene la rutina el conector de Drive, y cuánto tarda en arrancar? | **Sí**: contó 3 imágenes (correcto) y escribió `_prueba_h2.txt` con el `lanzamiento_id` recibido. Lanzada 19:45:55 UTC, archivo escrito 19:46:17: **22 s** de principio a fin | Drive | El arranque cabe en los 120 s de § A7 (un caso; hay que repetirlo) |
+| M-33 | ¿Puede la rutina avisar por HTTP al terminar? | **No con la red por defecto**: el proxy del entorno devuelve 403 para `juvufu.duckdns.org`. La rutina lo explica en su sesión | Sesión de la rutina | Cada entorno de rutina del Centro necesita en su lista de red `central-juvufu.duckdns.org` (y `juvufu.duckdns.org` si avisa a n8n) |
+| M-34 | Con la red del entorno en **Limited** y esos dos dominios en **Allowed domains**, ¿llega el aviso? | **Sí**: lanzada 21:22:04 UTC, aviso en CM · PRUEBA-ECO a las 21:22:33, **29 s**, con el cuerpo `{"lanzamiento_id": "prueba-h2-1", "imagenes": 3}` | `h0.sh h2` | § A7.2 confirmado: la rutina recibe el `lanzamiento_id` en el texto y lo devuelve al avisar. Sin medir todavía: el conector de Notion (la rutina no lo usó) y el límite de ejecuciones por día |
+
+## 02/12/2026 (noche) — hito 1 desplegado en solo lectura
+
+Registro completo en la rama de construcción: `despliegue/DESPLIEGUE.md`. Autorizado por Nieto en el chat.
+
+| # | Qué se midió | Resultado | Fuente | Qué cambia en el plan |
+|---|---|---|---|---|
+| M-35 | ¿Pasa la suite en el servidor (Python 3.10)? | **Sí, 160 tests**, tras añadir `webauthn==3.0.1` a `requirements.txt` (faltaba: en el PC estaba instalada a mano) | `instalar.sh codigo` | Los tests se pasan en el servidor en cada despliegue |
+| M-36 | ¿Lee el Centro n8n de verdad? | **Sí**: `centro-n8n` → `GET /api/v1/workflows` y `/executions` 200; 26 flujos del registro y 147 ejecuciones. El Lanzador v2 (`6t8kjfoPJ44p9Fmh`) y ACTUALIZAR (`5iTlYzYHWyadO7Z1`) existen y están publicados | Base del Centro, en solo lectura | § A24.1 comprobado contra n8n |
+| M-37 | ¿Siguen bien las otras apps tras la recarga de nginx y certbot? | **Sí**, desde fuera: colección 302, n8n 200, MONEYS 200 | `instalar.sh nginx`, `certbot` | — |
+| M-38 | HTTPS y acceso | `https://central-juvufu.duckdns.org/salud` 200; `http` → 301; certificado hasta el 01/03/2027; contraseña equivocada → 401; API sin sesión → 401 | `curl` desde el PC | — |
+| M-39 | ¿Hay en n8n ejecuciones de antes del Centro que se queden abiertas? | **Sí**: una espera de `04. Núcleo Procesar Correo` desde el **06/09/2026**. Daba un «Sin señal» falso | Base del Centro | El vigilante ignora lo anterior al 01/11/2026 (§ A23.4). Hallazgo para Cerveza: esa ejecución sigue abierta en n8n |
+| M-40 | ¿Está en GitHub el commit desplegado? | Al desplegar, **no** (el clasificador de permisos de la sesión paró el `git push`). **Subido por Nieto el 02/12**: `origin/claude/dazzling-hawking-45fba6` contiene `26639ee` (comprobado con `git branch -r --contains`) | `git fetch` | Regla 3 cumplida a posteriori |
+| M-41 | **Caso de control del hito 1:** Nieto publica `CM · PRUEBA` en n8n; ¿lo refleja el Centro? | **Sí**: Nieto entró con su contraseña (02/12, 01:03) y el Centro guarda `CM · PRUEBA` publicado, leído a las 01:09 por el ciclo de 60 s. El Registro enseña sus ejecuciones reales del 26/11. Falta: verlo despublicarse, y entrar desde el Android con la llave (0 llaves registradas todavía) | Captura de Nieto y base del Centro | El hito 1 queda hecho cuando se vea desde el Android |
+| M-42 | ¿Sirve el Centro sus iconos y el manifiesto? (despliegue de `9b8b408`, 02/12 01:31) | **Sí**: `/favicon.ico`, `/apple-touch-icon.png`, `/manifest.webmanifest`, `/static/iconos/favicon.svg` y el maskable dan **200** con su tipo, sin sesión; la página los enlaza. 163 tests en verde en el servidor; las otras apps siguen respondiendo (colección 302, n8n 200, MONEYS 200). Copia previa en `/home/ubuntu/backups/pre-centro-20261202-003100` y `/opt/centro.bak-20261202-003100`. Falta: instalar la PWA en el Android y ver el icono en el lanzador | `curl` desde el PC e `instalar.sh comprobar` | Diseño en `identidad/` |
+
 ### Lo que queda para H0 (necesita a Nieto)
 
-Por orden: el cierre del 5678 (Q-A7), la clave de la API de n8n (Q-N4), los dos flujos de prueba y
-las comprobaciones H0-a a H0-h. H2 (rutinas de Claude) necesita que Nieto cree la rutina de prueba.
+H0 y H2 están hechos. Sin medir: las duraciones de las fases (M-29), el conector de Notion en una
+rutina y el límite diario de ejecuciones de rutinas (M-34).
 
 ### Para la revisión de Nieto
 

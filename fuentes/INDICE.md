@@ -47,7 +47,8 @@ mismo workflow para los dos, y se corrigió allí.
 | `DECISIONES_PENDIENTES.md` | Lo que MONEYS tiene abierto; el Centro de mando no lo decide por su cuenta |
 | `despliegue\DESPLIEGUE.md` | Cómo está montado el panel en el servidor |
 | `REDISENO_CALCULOS.md`, `AUDITORIA_FILTROS.md` | Solo si una cifra del Centro de mando lo exige. Son largos |
-| Workflows | `CENTRO DE MANDO\JSON N8N MONEYS\` (20/11/2026): lanzador, fases I a III y `ERRORES MONEYS`. Falta la fase IV |
+| Workflows | `CENTRO DE MANDO\JSON N8N MONEYS\` (20/11/2026): lanzador, fases I a III y `ERRORES MONEYS`. **Anticuado en parte:** desde el 01/12 está el Lanzador v2 y ACTUALIZAR (`02` § A24). La fase IV queda fuera |
+| Traslado de MONEYS al cerrar (01/12/2026) | Notion, Agenda de Proyectos: «MONEYS- RESUMEN PARA CENTRO DE MANDO». Lo que cambia para el Centro, en `02` § A24 |
 
 ## Cerveza
 

@@ -1,0 +1,118 @@
+H0 · modo lecturas · 2026-11-26 14:15 +0100
+Clave de la API de n8n (no se ve al escribir): 
+AVISO: la clave tiene permisos 644. En Linux/WSL, OpenSSH la rechazara: chmod 600.
+>> ubuntu@130.61.37.251  (clave: copia local en ./clave/)
+
+===== La clave funciona =====
+GET /workflows -> 200  (200 = clave valida; 401 = clave mal copiada; 403 = a la clave le falta ese ambito)
+
+===== F-02 / H0-d: rutas que declara la API de esta instancia =====
+openapi.yml -> 200
+  /audit:
+  /credentials:
+  /credentials/{id}:
+  /credentials/{id}/test:
+  /credentials/schema/{credentialTypeName}:
+  /credentials/{id}/transfer:
+  /executions:
+  /executions/{id}:
+  /executions/{id}/retry:
+  /executions/{id}/stop:
+  /executions/stop:
+  /executions/{id}/tags:
+  /tags:
+  /tags/{id}:
+  /workflows:
+  /workflows/{id}:
+  /workflows/{id}/{versionId}:
+  /workflows/{id}/activate:
+  /workflows/{id}/deactivate:
+  /workflows/{id}/archive:
+  /workflows/{id}/unarchive:
+  /workflows/{id}/transfer:
+  /workflows/{id}/tags:
+  /workflows/{id}/test-runs:
+  /workflows/{id}/test-runs/{runId}:
+  /workflows/{id}/test-runs/{runId}/test-cases:
+  /users:
+  /users/{id}:
+  /users/{id}/role:
+  /source-control/pull:
+  /variables:
+  /variables/{id}:
+  /data-tables:
+  /data-tables/{dataTableId}:
+  /data-tables/{dataTableId}/rows:
+  /data-tables/{dataTableId}/rows/update:
+  /data-tables/{dataTableId}/rows/upsert:
+  /data-tables/{dataTableId}/rows/clear:
+  /data-tables/{dataTableId}/rows/delete:
+  /data-tables/{dataTableId}/columns:
+  /data-tables/{dataTableId}/columns/{columnId}:
+  /projects:
+  /projects/{projectId}:
+  /projects/{projectId}/users:
+  /projects/{projectId}/users/{userId}:
+  /community-packages:
+  /community-packages/{name}:
+  /discover:
+  /insights/summary:
+  /projects/{projectId}/folders:
+  /projects/{projectId}/folders/{folderId}:
+  /n8n-packages/export:
+  /n8n-packages/import:
+
+===== H0-b + Q-N1: estado de cada flujo y campos de version =====
+(codigo 200)
+Campos que da la API por flujo: active, activeVersion, activeVersionId, connections, createdAt, id, isArchived, meta, name, nodeGroups, nodes, pinData, settings, shared, staticData, tags, triggerCount, updatedAt, versionId
+Campos de version/publicacion: versionId, activeVersionId, activeVersion
+ZauW70JlBolUqnsc  active=True  publicado, sin cambios pendientes  |  0. LANZADOR MONEYS
+AMnjNZiENu7wJVH2  active=True  publicado, sin cambios pendientes  |  0.1 Núcleo Asignar Código
+rq98rWeBFEVGI74N  active=True  publicado, sin cambios pendientes  |  0.2 Cerveza - Núcleo Enriquecer
+2rWTUxFbhQ5ElxaM  active=True  publicado, sin cambios pendientes  |  0.3 Núcleo Generar Ficha
+G2CijqdGamLC2Hhz  active=True  publicado, sin cambios pendientes  |  04. Núcleo Procesar Correo
+Nr7Chj5RIUqzwBvV  active=False  sin publicar  |  1. MONEYS - FASE I_Imputs
+qLh2HjUqGozf39Oq  active=False  sin publicar  |  1. RAMA LOTE
+RieCcY6Pwvxn4OCk  active=True  publicado, sin cambios pendientes  |  10. CONTROL Y NOTIFICACIONES CERVEZA
+TM2TzHcGI68GuWHn  active=True  publicado, sin cambios pendientes  |  11. CENTRO DE MANDO - CERVEZAS
+A99pEc08Gdw2Hw0h  active=True  publicado, sin cambios pendientes  |  2. MONEYS - FASE II_Consolidación Splitwise
+zfgHFO1sK1Savdvq  active=True  publicado, sin cambios pendientes  |  2. RAMA UNIDAD
+OzAw7HA2ytBfOq2d  active=False  sin publicar  |  3. - IMPORTADOR DE COLECCIONES
+PJadTpyKiLcqeeNa  active=False  sin publicar  |  3. A - RAMA IMPORTACIÓN COLECCIÓN PADRE
+MbU7OlFoNgqi6uIH  active=True  publicado, sin cambios pendientes  |  3. MONEYS - FASE III_Export Sheets
+Rr874Wzu2UA2v67U  active=False  sin publicar  |  4. BARRIDO DE ENRIQUECIMIENTO
+xieYbInrDIQzPPiQ  active=True  publicado, CON CAMBIOS GUARDADOS SIN PUBLICAR  |  4. MONEYS - FASE IV_Report
+L0ngfO6gTBYdwLZU  active=False  sin publicar  |  5. FOTOS WEB
+Q0eDeja1cyYI1TJO  active=False  sin publicar  |  6. SQL (Sheet -> web)
+OEmFGAqDeRkpPVgi  active=False  sin publicar  |  6. SQL (Sheet -> web) - obsoleto
+PW4jq94z6tDhdVr1  active=True  publicado, sin cambios pendientes  |  7. CONSULTAS COLECCIÓN
+h4uGAoRc0sAv1Lg4  active=False  sin publicar  |  7. CONTROL DE ERRORES CERVEZA
+aPhtRSZh4gFpfoSa  active=True  publicado, sin cambios pendientes  |  8. MARCAS Y ARTÍCULOS
+l2pzmdtg8WE4RtIP  active=True  publicado, sin cambios pendientes  |  9. B - SOLICITAR FORMULARIO
+7UwJuPs1G0anptxl  active=True  publicado, sin cambios pendientes  |  9A — FORMULARIO DISEÑADO
+NDliIMeWlmsz1ndj  active=True  publicado, sin cambios pendientes  |  9C - CAMBIAR FOTO (formulario)
+JKrTgteWNroNvfDM  active=True  publicado, sin cambios pendientes  |  9D - APLICAR FOTO NUEVA
+O9BHhearfCY1YFzX  active=False  sin publicar  |  CM · PRUEBA
+smj8eSHplUin9GQG  active=False  sin publicar  |  CM · PRUEBA-ECO
+O1uWX9CaZWIQez3e  active=True  publicado, sin cambios pendientes  |  CM · PRUEBA-ERR
+mCpNRTdZnHIMmeVD  active=False  sin publicar  |  CM · PRUEBA-FORM
+bIeL6elxKakGX6ah  active=False  sin publicar  |  CM · PRUEBA-SUB
+862yEdXdOdWJGnui  active=True  publicado, sin cambios pendientes  |  Cola Transcripción - Entrada (Webhook a Notion)
+x0jrrlNRP4iHbLYh  active=True  publicado, sin cambios pendientes  |  ERRORES MONEYS
+I6ATozJM49XBPbnd  active=False  sin publicar  |  My workflow
+qLuS43Ur1dXsuin7  active=False  sin publicar  |  PRUEBA - Notificación fallido
+JDYZDmaEIHQn8xV2  active=False  sin publicar  |  PRUEBA 3 - Tramo Gmail+Asunto+Formulario de RAMA UNIDAD
+lS5PGgV3oJDY9DKQ  active=False  sin publicar  |  preuba gmail
+
+===== H0-c: duraciones reales (como mucho, los ultimos 14 dias: la instancia borra lo anterior) =====
+3-importador     sin ejecuciones guardadas
+1-rama-lote      sin ejecuciones guardadas
+4-barrido        sin ejecuciones guardadas
+5-fotos-web      sin ejecuciones guardadas
+6-sql            sin ejecuciones guardadas
+moneys-fase-1    sin ejecuciones guardadas
+moneys-fase-2    sin ejecuciones guardadas
+moneys-fase-3    n=  1  estados={'success': 1}  mediana=7s  p90=7s  max=7s  de 2026-11-20T21:30 a 2026-11-20T21:30
+
+===== H0-h: ¿responde el 5678 desde fuera? =====
+RESPONDE (200): el 5678 sigue ABIERTO a internet (Q-A7: no por ahora). Se vuelve a preguntar antes de publicar el puente (§ A23.2).

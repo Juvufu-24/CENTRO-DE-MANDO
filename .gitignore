@@ -14,3 +14,9 @@ app/local/
 *.db-wal
 *.db-shm
 .venv/
+
+# Claves sueltas que Nieto deje en la carpeta: nunca se versionan.
+CLAVE*
+*clave*.txt
+TOKEN*
+*token*.txt

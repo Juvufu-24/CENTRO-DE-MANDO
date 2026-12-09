@@ -1,0 +1,3 @@
+H0 · modo pruebas · 2026-11-26 14:29 +0100
+Necesito los ids de los flujos de prueba importados (salen en la URL de cada uno en n8n).
+Id de CM · PRUEBA: Id de CM · PRUEBA-SUB: Id de CM · PRUEBA-ERR: 
