@@ -57,7 +57,7 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     app.config["SOLO_LECTURA"] = app.config["MODO"] == "lectura"
     db.iniciar(config.db)
 
-    from . import (acceso, avisos, enviar, estados, eventos, interruptores, lanzar, llaves, mandos, protocolo, revisiones, rutinas,
+    from . import (acceso, avisos, ciclo, enviar, estados, eventos, interruptores, lanzar, llaves, mandos, protocolo, revisiones, rutinas,
                    salud as salud_motores)
     from .n8n_cliente import ClienteN8n
     app.config["EMISORES"] = eventos.cargar_emisores(config.emisores, app.config["REGISTRO"])
@@ -68,9 +68,10 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     app.config["COLA"] = enviar.cola_por_defecto()
     app.config["SONDAS"] = salud_motores.cargar_config(config.salud)
     app.config["PROTOCOLO"] = protocolo.cargar(config.protocolo)
+    app.config["CICLO"] = ciclo.cargar(config.ciclo, app.config["REGISTRO"])
     app.config["RUTINAS"] = rutinas.cargar(config.rutinas, app.config["REGISTRO"])
     for m in (acceso, llaves, eventos, estados, interruptores, lanzar, salud_motores, avisos, rutinas, enviar, mandos, revisiones,
-              protocolo):
+              protocolo, ciclo):
         app.register_blueprint(m.bp)
 
     @app.before_request

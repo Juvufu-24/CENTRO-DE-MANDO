@@ -85,11 +85,11 @@ def conectar(ruta: str) -> sqlite3.Connection:
 
 def iniciar(ruta: str) -> None:
     """Crea todas las tablas (las de cada módulo también): ningún proceso depende de que otro arranque antes."""
-    from . import acceso, avisos, enviar, interruptores, lanzar, llaves, protocolo, revisiones, rutinas, salud
+    from . import acceso, avisos, ciclo, enviar, interruptores, lanzar, llaves, protocolo, revisiones, rutinas, salud
     c = conectar(ruta)
     try:
         c.executescript(ESQUEMA)
-        for m in (acceso, avisos, enviar, interruptores, lanzar, llaves, protocolo, revisiones, rutinas, salud):
+        for m in (acceso, avisos, ciclo, enviar, interruptores, lanzar, llaves, protocolo, revisiones, rutinas, salud):
             c.executescript(m.ESQUEMA)
         # Columnas añadidas después de la primera versión (bases ya creadas)
         _anadir(c, "lanzamientos", {"motor": "TEXT", "rutina": "TEXT"})

@@ -375,6 +375,8 @@ async function refrescar() {
   if (r.status === 200) S.rutinas = r.json.datos;
   const pr = await api("GET", "/api/protocolo");
   if (pr.status === 200) { S.protocolo = pr.json.datos; S.protoLeido = pr.json.leido_en; S.protoFuente = pr.json.fuente_estado; }
+  const ci = await api("GET", "/api/ciclo");
+  if (ci.status === 200) S.ciclo = ci.json.datos;
   if (S.vista === "registro") { const x = await api("GET", "/api/actividad"); if (x.status === 200) S.actividad = x.json.datos; }
   if (S.vista === "enviar" && !S.enviados) { const x = await api("GET", "/api/enviar/ultimos"); if (x.status === 200) S.enviados = x.json.datos; }
   return true;
@@ -401,7 +403,7 @@ function pinta() {
   pintaTabs(); pintaVistas(); pintaCont(); pintaPie();
   $("buscWrap").hidden = !["procesos", "mandos"].includes(S.vista);
   $("cont").hidden = S.vista !== "procesos";
-  const v = { procesos: vProcesos, mandos: vMandos, avisos: vAvisos, protocolo: vProtocolo, guia: vProximamente, enviar: vEnviar, registro: vRegistro }[S.vista];
+  const v = { procesos: vProcesos, mandos: vMandos, avisos: vAvisos, protocolo: vProtocolo, guia: vGuia, enviar: vEnviar, registro: vRegistro }[S.vista];
   const lienzo = $("lienzo");
   vacia(lienzo, franjas(), S.procesos ? v() : cargando());
 }
@@ -593,25 +595,26 @@ function lateral() {
 }
 
 /* ───────── Lanzar (C-LAN-N8N, C-CMD, C-PROC-ACC) ───────── */
-async function lanzar(m, re, params) {
+async function lanzar(m, re, params, mes) {
   if (S.error) { toast("Sin conexión con el Centro: no se puede lanzar nada.", true); return; }
   if (!S.confirmaCon) await cargaAcceso();
   const lista = m.parametros || [];
-  if (lista.length && !params) return eligeParametros(m, re);
-  const que = (re ? "Reintentar: " : m.motor === "claude-portatil" ? "Poner en cola: " : "Lanzar ahora: ") + m.nombre + (params ? " · " + Object.values(params).map((v) => v && v.nombre ? v.nombre : v).join(", ") : "");
+  if (lista.length && !params) return eligeParametros(m, re, mes);
+  const que = (re ? "Reintentar: " : m.motor === "claude-portatil" ? "Poner en cola: " : "Lanzar ahora: ") + m.nombre + (params ? " · " + Object.values(params).map((v) => v && v.nombre ? v.nombre : v).join(", ") : "") + (mes ? " · " + nombreMes(mes) : "");
   const notas = [];
   if (m.motor === "n8n") notas.push("Lo lanza el puente con la misma entrada que Telegram.");
   if (m.motor === "claude-nube") notas.push("Rutina de Claude en la nube: gasta cuota de la suscripción.");
   if (m.motor === "claude-portatil") notas.push("Queda en cola hasta que el portátil se encienda; caduca a las 24 h.");
   if ((m.gasta || []).includes("anthropic_api")) notas.push("Gasta la API de pago de Anthropic que ya usaba el flujo (Q-C6).");
   if (m.publicado === false) notas.push("El flujo está apagado y seguirá apagado: el puente lo ejecuta igual (pendiente de H0-a).");
-  const r = await conHuella((permiso) => api("POST", "/api/procesos/" + encodeURIComponent(m.id) + "/lanzar", { parametros: params || {} }, permiso ? { "X-Permiso": permiso } : {}), que, { lista: notas });
+  const r = await conHuella((permiso) => api("POST", "/api/procesos/" + encodeURIComponent(m.id) + "/lanzar", { parametros: params || {}, ciclo_mes: mes }, permiso ? { "X-Permiso": permiso } : {}), que, { lista: notas });
   if (!r) return;
   if (r.status === 202) toast(r.json.estado === "en_cola" ? "En cola: correrá cuando el portátil la recoja." : "Aceptado: " + m.nombre + ". El estado cambiará al llegar sus eventos.");
+  else if (r.status === 409 && r.json.bloqueo) { await refrescar(); pinta(); return abreBloqueo(m, r.json.bloqueo, mes || (params && params.anio ? params.anio + "-" + String(params.mes).padStart(2, "0") : null)); }
   else toast(r.json.error || "No se pudo lanzar", true);
   await refrescar(); pinta();
 }
-function eligeParametros(m, re) {
+function eligeParametros(m, re, mes) {
   const ps = m.parametros;
   if (ps.length === 1 && ps[0].tipo === "lista") {  // una sola lista: un botón por opción
     const p = ps[0], elegidos = {};
@@ -628,6 +631,9 @@ function eligeParametros(m, re) {
     else el = h("input", { type: "file", accept: p.extension, "aria-label": p.nombre, required: true });
     return { p, el };
   });
+  // El CSV no dice de qué mes es: lo dice Nieto, entre los meses abiertos de la guía
+  const meses = m.id === "moneys.fase1" ? ((S.ciclo && S.ciclo.meses) || []) : [];
+  const selMes = m.id === "moneys.fase1" ? h("select", { "aria-label": "Mes del CSV" }, meses.map((x) => h("option", { value: x.mes, text: x.nombre, selected: x.mes === mes }))) : null;
   const boton = h("button", { class: "btn btn--lanzar btn--grande", type: "submit", text: "Seguir" });
   const leer = (f) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => ko(r.error); r.readAsDataURL(f); });
   capa(cabCapa(m.nombre),
@@ -651,8 +657,9 @@ function eligeParametros(m, re) {
         }
       }
       cierraCapa();
-      lanzar(m, re, elegidos);
+      lanzar(m, re, elegidos, selMes ? selMes.value : undefined);
     } },
+      selMes ? h("label", { class: "lab" }, "Mes del CSV", selMes) : null,
       campos.map(({ p, el }) => h("label", { class: "lab" }, p.tipo === "archivo" ? "Archivo " + p.extension + " (hasta " + Math.floor(p.max_bytes / 1024) + " KB)" : p.nombre, el)),
       m.id === "moneys.fase1" ? h("p", { class: "motivo", text: "El CSV de Trade Republic. El Centro no lo guarda: lo pasa al Lanzador, que lo deja en Drive y lanza la fase I, como por Telegram." }) : null,
       boton, msg));
@@ -680,15 +687,15 @@ function vMandos() {
       cols.append(h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Flujos de n8n · " + PROY[k].n }), h("i")),
         h("p", { class: "prosa", text: "Interruptor a la izquierda; «play» a la derecha para lanzarlo ya. Todo cambio de interruptor pide confirmación (la huella en el móvil, la contraseña en el ordenador)." }),
         flujos.map(flujoFila), d.candados.map(candadoFila), d.sub.filter((x) => x.lanzable && filtraQ(x.nombre)).map(subFila),
-        d.sub.some((x) => !x.lanzable) ? h("p", { class: "motivo mt2", text: "Sin interruptor aquí: " + d.sub.filter((x) => !x.lanzable).map((x) => x.nombre).join(", ") + ". Son sub-flujos; entrarían en «todos» solo si H0-a lo exige." + (k === "moneys" ? " Las fases II y III se lanzan desde la guía." : "") }) : null));
+        d.sub.some((x) => !x.lanzable) ? h("p", { class: "motivo mt2", text: "Sin interruptor aquí: " + d.sub.filter((x) => !x.lanzable).map((x) => x.nombre).join(", ") + ". Son sub-flujos; entrarían en «todos» solo si H0-a lo exige." + (k === "moneys" ? " Las fases II y III van dentro de ACTUALIZAR." : "") }) : null));
     }
     const cl = d.claude.filter((x) => filtraQ(x.nombre));
     if (cl.length) cols.append(h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Claude · " + PROY[k].n }), h("i")),
       h("p", { class: "prosa", text: "«Nube»: rutina de Claude, corre aunque el portátil esté apagado. «Portátil»: queda en cola hasta que se encienda." }),
       cl.map(cmdFila)));
     if (k === "moneys") cols.append(h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Fases del ciclo" }), h("i")),
-      h("p", { class: "prosa", text: "Las fases se lanzan desde la guía, con el mes ya elegido y sus bloqueos. La guía llega en la siguiente versión." }),
-      h("button", { class: "btn btn--sec", type: "button", text: "Ver la guía (próximamente)", onclick: () => irVista("guia") })));
+      h("p", { class: "prosa", text: (S.ciclo ? S.ciclo.siguiente.texto + " " : "") + "La guía lleva el mes ya elegido y dice qué está bloqueado y por qué." }),
+      h("button", { class: "btn btn--sec", type: "button", text: "Ver la guía", onclick: () => irVista("guia") })));
     if (k === "transcripciones") cols.append(h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Enviar un link" }), h("i")),
       h("p", { class: "prosa", text: "El único «lanzar» del flujo de la cola es mandarle una entrada." }),
       h("button", { class: "btn btn--lanzar", type: "button", text: "Ir a Enviar", onclick: () => irVista("enviar") })));
@@ -979,7 +986,7 @@ async function abreRevision(a) {
       h("span", { text: "Estado" }), h("b", { text: rv.estado + (rv.nota ? " · " + rv.nota : "") })),
     rv.mirar.length ? [h("span", { class: "lab", text: "Dónde mirar" }), h("ul", {}, rv.mirar.map((t) => h("li", { text: t })))] : null,
     rv.execution_url ? h("p", {}, h("a", { href: rv.execution_url, target: "_blank", rel: "noopener", text: "Ver la ejecución en n8n" })) : null,
-    abierta ? [h("p", { class: "motivo", text: "Mientras esté abierta no se puede lanzar otro ACTUALIZAR ni subir el CSV." }),
+    abierta ? [h("p", { class: "motivo", text: "Mientras esté abierta, la guía no deja subir otro CSV ni ACTUALIZAR." }),
       h("label", { class: "lab" }, "Nota (obligatoria para rechazar)", nota),
       h("div", { class: "botonera" },
         h("button", { class: "btn btn--lanzar", type: "button", text: "Dar por buena", onclick: () => cierra("buena") }),
@@ -1128,13 +1135,97 @@ function protoFila(x, gr) {
         x.foto ? h("a", { class: "btn btn--sec", href: x.foto, target: "_blank", rel: "noopener noreferrer", text: "Ver la foto" }) : h("span", { class: "motivo", text: "Sin foto en el Sheet" }))) : null);
 }
 
-/* ───────── Vistas que llegan más adelante ───────── */
-function vProximamente() {
-  const t = ["Guía de MONEYS: próximamente", "La guía del ciclo mensual (fases, bloqueos, desbloqueo confirmado y revisiones de P12–P16) llega en la siguiente versión. Mientras, las fases II y III no se lanzan desde el Centro."];
-  return h("div", { class: "vacio" }, h("b", { text: t[0] }), h("p", { text: t[1] }), h("button", { class: "btn btn--sec", type: "button", text: "Ir a Procesos", onclick: () => irVista("procesos") }));
+/* ───────── Vista: la guía de MONEYS (C-MON-GUIA, C-MON-BLOQ, C-MON-DESBLOQ) ───────── */
+const nombreMes = (m) => new Date(m + "-15T12:00:00Z").toLocaleDateString("es-ES", { month: "long", year: "numeric", timeZone: "UTC" }).replace(" de ", " ");
+const FASE = { pendiente: ["Pendiente", "gris"], en_curso: ["En marcha", "curso"], por_revisar: ["Por revisar", "rev"], revisada: ["Revisada", "ok"], rehacer: ["Rehacer", "err"] };
+async function cicloPost(ruta, cuerpo, bien) {
+  const r = await api("POST", "/api/ciclo/" + ruta, cuerpo);
+  if (r.status === 200) toast(bien); else toast(r.json.error || "No se pudo", true);
+  await refrescar(); pinta();
 }
-
-/* ───────── Capas: Más, Salud, Preferencias ───────── */
+function lanzaFase(f, mes) {
+  const m = item(f.proceso);
+  if (!m) { toast("No encuentro ese proceso", true); return; }
+  if (f.proceso === "moneys.fase1") lanzar(m, false, null, mes);
+  else lanzar(m, false, { mes: Number(mes.slice(5)), anio: Number(mes.slice(0, 4)) });
+}
+async function abreRevisionDe(id) {
+  const r = await api("GET", "/api/revisiones");
+  const rv = r.status === 200 ? r.json.revisiones.find((x) => x.id === id) : null;
+  if (rv) abreRevision({ id: rv.aviso_id }); else toast("No encuentro esa revisión", true);
+}
+/* Saltar un bloqueo (P14): el riesgo a la vista, la huella, un solo uso y diez minutos */
+function abreBloqueo(m, b, mes) {
+  const puede = b.saltable && mes;
+  capa(cabCapa("Bloqueado"), h("p", { class: "mt2", text: m.nombre + (mes ? " · " + nombreMes(mes) : "") }),
+    h("p", { class: "prosa", text: b.motivo }), h("div", { class: "riesgo", text: b.riesgo }),
+    h("div", { class: "botonera" },
+      b.revision ? h("button", { class: "btn btn--lanzar", type: "button", text: "Abrir la revisión", onclick: () => { cierraCapa(); abreRevisionDe(b.revision); } }) : null,
+      puede ? h("button", { class: "btn btn--peligro", type: "button", text: "Saltar el bloqueo", onclick: () => { cierraCapa(); saltaBloqueo(m, b, mes); } }) : null,
+      h("button", { class: "btn btn--sec", type: "button", text: "Dejarlo", onclick: () => cierraCapa() })),
+    puede ? h("p", { class: "motivo", text: "Saltarlo no lanza nada: da permiso para lanzarlo una sola vez en los diez minutos siguientes, y queda en el Registro." }) : null);
+}
+async function saltaBloqueo(m, b, mes) {
+  if (!S.confirmaCon) await cargaAcceso();
+  const r = await conHuella((permiso) => api("POST", "/api/ciclo/saltar", { proceso: m.id, mes, regla: b.regla }, permiso ? { "X-Permiso": permiso } : {}),
+    "Saltar el bloqueo «" + b.motivo + "» para " + m.nombre, { riesgo: b.riesgo });
+  if (!r) return;
+  if (r.status === 200) toast("Desbloqueado hasta las " + fmtH(r.json.hasta) + ", una sola vez.");
+  else toast(r.json.error || "No se pudo desbloquear", true);
+  await refrescar(); pinta();
+}
+function vGuia() {
+  const d = S.ciclo;
+  if (!d) return cargando();
+  const g = d.siguiente, out = [];
+  const mesG = d.meses.find((x) => x.mes === g.mes), fG = mesG && mesG.fases.find((x) => x.id === g.fase);
+  const acc = h("div", { class: "f__a" });
+  if (g.tipo === "revisar" && fG && fG.revision) acc.append(h("button", { class: "btn btn--lanzar btn--grande", type: "button", text: "Abrir la revisión", onclick: () => abreRevisionDe(fG.revision) }));
+  if (g.tipo === "cerrar") acc.append(h("button", { class: "btn btn--lanzar btn--grande", type: "button", text: "Cerrar " + mesG.nombre, onclick: () => cierraMes(mesG) }));
+  out.push(h("div", { class: "guia__sig" }, h("span", { class: "lab", text: "Siguiente paso" }), h("p", { text: g.texto }), acc.childNodes.length ? acc : null));
+  if (d.revision_sin_mes) out.push(h("div", { class: "franja-est" }, h("b", { text: "Hay una revisión abierta" }),
+    h("span", { text: "«" + d.revision_sin_mes.titulo + "», de algo lanzado por Telegram. Bloquea hasta que la cierres." }),
+    h("button", { class: "btn btn--sec", type: "button", text: "Abrirla", onclick: () => abreRevisionDe(d.revision_sin_mes.id) })));
+  for (const m of d.meses) out.push(h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: m.nombre }), h("i"), h("span", { class: "lab", text: m.acabado ? m.completo ? "completo" : "abierto" : "en marcha" })),
+    m.fases.map((f, i) => guiaFase(f, m, i, g)),
+    m.completo && m.acabado ? h("p", { class: "prosa mt2", text: d.cierre.replace("{mes}", m.nombre) }) : null));
+  if (!d.meses.length) out.push(h("div", { class: "vacio" }, h("b", { text: "Ningún mes abierto" }), h("p", { text: "Todo está cerrado hasta " + d.ultimo_cerrado.nombre + "." })));
+  if (d.sin_mes.length) out.push(h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Lanzado por Telegram" }), h("i")),
+    h("p", { class: "prosa", text: "n8n no dice de qué mes era, así que no cuenta en las fases de arriba. Si vale, dilo tú con «Está hecha»." }),
+    h("div", { class: "log" }, d.sin_mes.map((x) => h("div", { class: "lg lg--fijo prot__l" }, h("time", { text: fmtDia(x.en) + " " + fmtH(x.en) }), h("span", { text: x.fase + " · " + x.estado }))))));
+  out.push(h("div", { class: "guia__pie" }, h("p", { class: "motivo", text: "Último mes cerrado: " + d.ultimo_cerrado.nombre + ". La guía sabe lo que has lanzado desde el Centro y lo que le digas; todavía no mira Splitwise ni el Sheet." }),
+    d.ultimo_cerrado.reabrible ? h("button", { class: "btn btn--ghost", type: "button", text: "Reabrir " + d.ultimo_cerrado.nombre, onclick: async () => { if (await confirma("Reabrir " + d.ultimo_cerrado.nombre, "Vuelve a salir en la guía como mes abierto. No cambia nada en MONEYS.", "Reabrir")) cicloPost("cerrar-mes", { mes: d.ultimo_cerrado.mes, cerrado: false }, "Reabierto."); } }) : null));
+  return out;
+}
+async function cierraMes(m) {
+  if (await confirma("Cerrar " + m.nombre, S.ciclo.cierre.replace("{mes}", m.nombre), "Está cerrado")) cicloPost("cerrar-mes", { mes: m.mes, cerrado: true }, "Cerrado. La guía pasa al mes siguiente.");
+}
+function guiaFase(f, m, i, g) {
+  const [txt, clase] = FASE[f.estado];
+  const pendientes = f.bloqueos.filter((b) => !b.saltado_hasta), saltados = f.bloqueos.filter((b) => b.saltado_hasta);
+  const toca = g.tipo !== "revisar" && g.mes === m.mes && g.fase === f.id;
+  const proc = item(f.proceso), acc = h("div", { class: "f__a" });
+  const etiqueta = f.proceso === "moneys.fase1" ? "Subir el CSV" : "Actualizar " + m.nombre.split(" ")[0];
+  if (f.estado === "en_curso") acc.append(h("button", { class: "btn btn--sec", type: "button", disabled: true, text: "En marcha" }));
+  else if (f.revision) acc.append(h("button", { class: "btn btn--lanzar", type: "button", text: "Abrir la revisión", onclick: () => abreRevisionDe(f.revision) }));
+  else acc.append(h("button", { class: "btn " + (toca ? "btn--lanzar" : "btn--sec"), type: "button", disabled: pendientes.length > 0, text: etiqueta, onclick: () => lanzaFase(f, m.mes) }));
+  const dice = (valor, t, bien) => h("button", { class: "btn btn--ghost", type: "button", text: t, onclick: () => cicloPost("confirmar", { mes: m.mes, fase: f.id, valor }, bien) });
+  if (f.estado !== "en_curso") {
+    if (f.confirmado && f.fuente === "confirmado") acc.append(dice(null, "Quitar lo que dije", "Vuelve a contar lo que sabe el Centro."));
+    else if (!f.hecha_en) acc.append(dice("hecha", "Está hecha", "Apuntado: hecha y revisada."));
+    else if (f.estado === "revisada") acc.append(dice("no_hecha", "No está hecha", "Apuntado: vuelve a estar pendiente."));
+  }
+  return h("div", { class: "paso paso--" + ({ revisada: "h", en_curso: "c", rehacer: "f", por_revisar: "w" }[f.estado] || "p") },
+    h("span", { class: "paso__i", text: f.estado === "revisada" ? "✓" : i + 1 }),
+    h("div", { class: "guia__f" }, h("span", { class: "paso__n", text: f.nombre }),
+      h("span", { class: "paso__d", text: f.fuente === "confirmado" ? "Lo dijiste tú " + hace(f.en) : f.en ? "Última ejecución " + hace(f.en) : "Sin lanzar desde el Centro" }),
+      f.nota ? h("span", { class: "paso__d", text: f.nota }) : null,
+      f.revision ? null : pendientes.map((b) => h("div", { class: "bloq" }, h("b", { text: "Bloqueado" }), h("span", { text: b.motivo }),
+        proc ? h("button", { class: "btn btn--ghost", type: "button", text: b.saltable ? "Ver el riesgo o saltarlo" : "Por qué", onclick: () => abreBloqueo(proc, b, m.mes) }) : null)),
+      saltados.map((b) => h("p", { class: "motivo", text: "Desbloqueado hasta las " + fmtH(b.saltado_hasta) + ", una sola vez: " + b.motivo })),
+      acc),
+    h("span", { class: "st st--" + clase, text: txt }));
+}
 function abreMas() {
   capa(cabCapa("Más"), h("div", { class: "botonera" },
     ["guia", "protocolo", "registro"].map((k) => { const v = VISTAS.find((x) => x.k === k); return h("button", { class: "btn btn--sec btn--grande", type: "button", disabled: !vistaDisponible(k), text: v.t + (vistaDisponible(k) ? "" : " · solo en " + PROY[v.solo].n), onclick: () => irVista(k) }); }),

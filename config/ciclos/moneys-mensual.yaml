@@ -1,0 +1,35 @@
+# El ciclo mensual de MONEYS (C-MON-GUIA, § A11.1). Cambiar una fase, una regla o un texto es cambiar este
+# archivo; solo un tipo de regla nuevo es código (app/centro/ciclo.py).
+#
+# Hoy el ciclo son dos fases, porque así se lanza (§ A25, Q-M13 a): el CSV (fase I) y ACTUALIZAR (II y
+# después III, en una sola orden). La fase IV no existe (Q-M2).
+ciclo: moneys-mensual
+proyecto: moneys
+# El último mes cerrado al arrancar la guía (§ A24.5): lo mismo que ULTIMO_CERRADO del Lanzador v2. De aquí en
+# adelante, cada mes se cierra en la propia guía; este valor no hace falta volver a tocarlo.
+ultimo_cerrado: "2026-11"
+fases:
+  - id: csv
+    nombre: Fase I · CSV de Trade Republic
+    corto: subir el CSV
+    proceso: moneys.fase1
+    al_acabar_el_mes: true        # con el mes en marcha no es el siguiente paso, pero se puede
+    reglas:
+      - regla: ya_hecha
+        motivo: "Ya se importó un CSV de {mes}"
+        riesgo: "La fase I avisa de posibles duplicados, pero no se salta ninguno: importar otra vez el mismo fichero duplica los gastos en Splitwise."
+      - regla: mes_anterior
+        fase: actualizar
+        motivo: "{mes_anterior} no está terminado: falta ACTUALIZAR, o su revisión"
+        riesgo: "Se mezclan en Splitwise los gastos de un mes nuevo con los de otro que aún no has dado por bueno."
+  - id: actualizar
+    nombre: Fases II y III · Actualizar
+    corto: actualizar el mes
+    proceso: moneys.actualizar
+    repetir_tras: csv             # un CSV posterior obliga a volver a actualizar
+    al_acabar_el_mes: true        # y uno hecho antes de acabar el mes no vale como el último
+    reglas: []
+cierre:
+  texto: "Marca la casilla de {mes} en la fila 4 de PRESUPUESTO y sube ULTIMO_CERRADO en el Lanzador v2. Eso lo haces tú: el Centro solo apunta que está cerrado."
+# La revisión abierta (P16, Q-M13) bloquea siempre; aquí solo su riesgo, para poder saltarla (P14).
+riesgo_revision: "Lanzas sobre algo que todavía no has mirado: si la ejecución anterior salió mal, esta se construye encima."

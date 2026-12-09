@@ -1,9 +1,9 @@
 """Revisiones de Nieto (P16, § A11.5, C-REV): «una ejecución que Nieto tiene que mirar».
 
-De momento solo las abre ACTUALIZAR de MONEYS (Q-M13, respuesta (a) del 09/12/2026): una sola
-«Revisión actualizar · <mes> <año>» al terminar (bien, a medias o mal), que hay que cerrar antes del
-siguiente ACTUALIZAR o de subir el CSV del mes siguiente (fase I). Un «rechazado» del Lanzador no abre
-nada: no se ejecutó nada.
+Las abren las dos fases del ciclo de MONEYS al terminar (bien, a medias o mal): el CSV, «Revisión fase I ·
+<mes>», y ACTUALIZAR, «Revisión actualizar · <mes>», una sola para la II y la III (Q-M13 (a), 09/12/2026).
+Mientras haya una abierta no se lanza ninguna de las dos, salvo saltando el bloqueo (P14, `ciclo.py`). Un
+«rechazado» del Lanzador no abre nada: no se ejecutó nada.
 
 - Se abre desde `avisos.procesar`, con el evento final del proceso (cursor por `eventos.n`: un reenvío no
   abre otra). Relanzar con una abierta la marca «sustituida» y abre la nueva.
@@ -12,7 +12,6 @@ nada: no se ejecutó nada.
 """
 from __future__ import annotations
 
-import json
 from datetime import datetime
 
 from flask import Blueprint, current_app, g, jsonify, request
@@ -38,8 +37,16 @@ MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto
 
 # Qué procesos abren revisión, qué bloquea mientras está abierta y dónde mirar (§ A11.1, `revisar`).
 ABREN = {
+    "moneys.fase1": {
+        "nombre": "Revisión fase I",
+        "fallo": "Revisión del fallo de la fase I",
+        "bloquea": ("moneys.actualizar", "moneys.fase1"),
+        "mirar": ["Los gastos de Trade Republic en «Mismamente Yo Mismo» (Splitwise): corrige ahí lo que haga falta",
+                  "Los posibles duplicados que diga el resumen, en Telegram"],
+    },
     "moneys.actualizar": {
         "nombre": "Revisión actualizar",
+        "fallo": "Revisión del fallo de actualizar",
         "bloquea": ("moneys.actualizar", "moneys.fase1"),
         "mirar": ["Los gastos del mes en los grupos de Splitwise (fase II)",
                   "Las filas del mes en el Sheet de MONEYS (fase III)"],
@@ -48,16 +55,10 @@ ABREN = {
 
 
 def _periodo(c, ev) -> tuple[int | None, int | None]:
-    """El mes y el año salen del lanzamiento del Centro; un ACTUALIZAR de Telegram no los trae."""
-    if not ev["lanzamiento_id"]:
-        return None, None
-    f = c.execute("SELECT parametros FROM lanzamientos WHERE id = ?", (ev["lanzamiento_id"],)).fetchone()
-    try:
-        p = json.loads(f["parametros"]) if f else {}
-    except ValueError:
-        p = {}
-    mes, anio = p.get("mes"), p.get("anio")
-    return (mes, anio) if isinstance(mes, int) and isinstance(anio, int) else (None, None)
+    """El mes y el año salen del lanzamiento del Centro; lo lanzado por Telegram no los trae."""
+    from .ciclo import mes_de_lanzamiento
+    m = mes_de_lanzamiento(c, ev["lanzamiento_id"])
+    return (int(m[5:]), int(m[:4])) if m else (None, None)
 
 
 def abrir_si_toca(c, p, ev, cuando: datetime, crear_aviso) -> int | None:
@@ -71,7 +72,7 @@ def abrir_si_toca(c, p, ev, cuando: datetime, crear_aviso) -> int | None:
         return None
     mes, anio = _periodo(c, ev)
     fallo = ev["estado"] in (c_.get("fallo") or [])
-    titulo = (d["nombre"] if not fallo else "Revisión del fallo de actualizar") + \
+    titulo = (d["nombre"] if not fallo else d["fallo"]) + \
         (f" · {MESES[mes - 1]} {anio}" if mes else "")
     c.execute("UPDATE revisiones SET estado = 'sustituida', cerrada_en = ? WHERE proceso = ? AND estado IN (?, ?)",
               (db.iso(cuando), p.id, *ABIERTAS))
@@ -82,20 +83,9 @@ def abrir_si_toca(c, p, ev, cuando: datetime, crear_aviso) -> int | None:
     rid = cur.lastrowid
     aviso = crear_aviso(c, tipo="Revisión", regla="rev", titulo=titulo, ahora=cuando, proyecto=p.proyecto,
                         proceso=p.id, grave=False, boton="revision", clave=f"revision:{rid}",
-                        detalle="Hay que mirarla y cerrarla antes del siguiente ACTUALIZAR o de subir el CSV.")
+                        detalle="Hay que mirarla y cerrarla antes de subir otro CSV o de ACTUALIZAR.")
     c.execute("UPDATE revisiones SET aviso_id = ? WHERE id = ?", (aviso, rid))
     return rid
-
-
-def bloqueo(c, proceso_id: str) -> str | None:
-    """Q-M13: con una revisión abierta, ni otro ACTUALIZAR ni la fase I."""
-    for origen, d in ABREN.items():
-        if proceso_id in d["bloquea"]:
-            f = c.execute("SELECT titulo FROM revisiones WHERE proceso = ? AND estado IN (?, ?) ORDER BY id DESC",
-                          (origen, *ABIERTAS)).fetchone()
-            if f:
-                return f"antes hay que cerrar «{f['titulo']}» (Avisos)"
-    return None
 
 
 def abierta_de(c, proceso_id: str) -> bool:

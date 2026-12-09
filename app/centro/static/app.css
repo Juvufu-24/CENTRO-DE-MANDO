@@ -482,3 +482,12 @@ button.cifra:hover{background:var(--sunken)}
 @media (min-width:860px){
   .prot__f{grid-template-columns:70px minmax(0,1fr) 190px 170px 60px}
 }
+
+/* Guía de MONEYS (C-MON-GUIA) */
+.guia__sig{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--r-md);background:var(--panel);padding:var(--s4);margin-top:var(--s4);display:flex;flex-direction:column;gap:var(--s2)}
+.guia__sig p{margin:0;font-size:16px;font-weight:500;line-height:1.45;max-width:70ch}
+.guia__f{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
+.guia__f p{margin:0}
+.guia__f .bloq .btn{align-self:flex-start}
+.guia__pie{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;justify-content:space-between;margin-top:var(--s4)}
+.guia__pie p{margin:0;max-width:70ch}

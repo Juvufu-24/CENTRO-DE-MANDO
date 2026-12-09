@@ -6,7 +6,7 @@ import json
 
 from flask import Blueprint, current_app, jsonify
 
-from . import acceso, db
+from . import acceso, ciclo, db
 from .cron import describir
 from .estados import calcular, cuando, fuente_estado, proxima, situaciones, NOMBRES
 from .interruptores import AMBITOS, estado_maestro
@@ -20,6 +20,8 @@ ACCIONES = {
     "rutina.cancelada": "Cancelaste la rutina", "enviar": "Enviaste a la cola", "llave.registrada": "Registraste una llave",
     "llave.revocada": "Revocaste una llave", "aviso.resuelto_a_mano": "Resolviste un aviso a mano",
     "aviso.reabierto": "Reabriste un aviso", "ajuste": "Cambiaste qué suena",
+    "revision": "Cerraste una revisión", "desbloqueo": "Saltaste un bloqueo", "ciclo.confirmar": "Corregiste la guía",
+    "ciclo.cerrar": "Cerraste un mes", "ciclo.reabrir": "Reabriste un mes", "reconfirmacion.contrasena": "Confirmaste con la contraseña",
 }
 
 
@@ -29,7 +31,7 @@ def _horario(p) -> str:
     return {"cerveza.procesar-correo": "mira el correo cada minuto", "cerveza.rama-lote": "mira PDT LISTAR cada 60 min",
             "transcripciones.cola": "recibe links por webhook", "cerveza.consultas": "responde a la web y al bot",
             "cerveza.centro-mando-tg": "espera órdenes del bot", "moneys.lanzador": "espera órdenes del bot",
-            "moneys.fase1": "mira la carpeta TRADE REPUBLIC"}.get(p.id, "sin hora (espera su disparo)")
+            "moneys.fase1": "espera el CSV"}.get(p.id, "sin hora (espera su disparo)")
 
 
 def item(p, sit, leidos, ahora) -> dict:
@@ -106,9 +108,16 @@ def actividad():
             if rutina:
                 par = {k: v for k, v in par.items() if k != "id"}
                 par = {"rutina": rutina["nombre"], **par}
-            filas.append({"en": a["en"], "tipo": "accion", "proyecto": p.proyecto if p else None,
+            texto = p["nombre"] if p else ", ".join(f"{k}: {v}" for k, v in par.items())
+            if par.get("ciclo_mes"):
+                texto += f" · {ciclo.en_texto(par['ciclo_mes'])}"
+            del_ciclo = a["accion"] == "desbloqueo" or a["accion"].startswith("ciclo.")
+            if del_ciclo:
+                texto = ciclo.texto_registro(app.config["CICLO"], par, json.loads(a["resultado"] or "{}"))
+            filas.append({"en": a["en"], "tipo": "accion",
+                          "proyecto": p.proyecto if p else app.config["CICLO"]["proyecto"] if del_ciclo else None,
                           "titulo": ACCIONES.get(a["accion"], a["accion"]), "estado": "accion",
-                          "texto": p["nombre"] if p else ", ".join(f"{k}: {v}" for k, v in par.items()),
+                          "texto": texto,
                           "procesados": None, "origen": a["usuario"], "execution_url": None})
     finally:
         c.close()

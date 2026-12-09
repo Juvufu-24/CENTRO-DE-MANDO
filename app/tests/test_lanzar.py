@@ -1,6 +1,6 @@
 """Lanzar (§ A6.1, § A20.4, § A20.14) contra un puente simulado."""
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -40,9 +40,9 @@ def huella(config, reloj):
     return emitir
 
 
-def _lanzar(cliente, pid, parametros=None, permiso=None):
+def _lanzar(cliente, pid, parametros=None, permiso=None, **extra):
     h = {"X-Permiso": permiso} if permiso else {}
-    return cliente.post(f"/api/procesos/{pid}/lanzar", json={"parametros": parametros or {}}, headers=h)
+    return cliente.post(f"/api/procesos/{pid}/lanzar", json={"parametros": parametros or {}, **extra}, headers=h)
 
 
 def _verificar(anonimo, lid, accion, parametros, token=TOKEN_PUENTE):
@@ -162,17 +162,19 @@ import hashlib
 
 CSV = "Fecha;Concepto;Importe\n2026-12-01;PRUEBA;-1,00\n".encode()
 B64 = base64.b64encode(CSV).decode()
+MES = {"ciclo_mes": "2026-12"}  # de qué mes es el CSV: lo dice Nieto
 
 
 def _csv(nombre="TR Diciembre 2026.csv", contenido=B64):
     return {"archivo": {"nombre": nombre, "contenido": contenido}}
 
 
-def test_csv_llega_al_puente_fuera_de_parametros_y_no_se_guarda(cliente, anonimo, puente, huella, config):
+def test_csv_llega_al_puente_fuera_de_parametros_y_no_se_guarda(cliente, anonimo, puente, huella, config, reloj):
+    reloj.dt = datetime(2026, 12, 9, 10, 0, tzinfo=timezone.utc)
     datos = {"nombre": "TR Diciembre 2026.csv", "sha256": hashlib.sha256(B64.encode()).hexdigest(), "tamano": len(CSV)}
-    r = _lanzar(cliente, "moneys.fase1", _csv())
-    assert r.status_code == 403 and r.get_json()["parametros"] == {"id": "moneys.fase1", "archivo": datos}
-    r = _lanzar(cliente, "moneys.fase1", _csv(), permiso=huella({"id": "moneys.fase1", "archivo": datos}))
+    r = _lanzar(cliente, "moneys.fase1", _csv(), **MES)
+    assert r.status_code == 403 and r.get_json()["parametros"] == {"id": "moneys.fase1", "archivo": datos, **MES}
+    r = _lanzar(cliente, "moneys.fase1", _csv(), permiso=huella({"id": "moneys.fase1", "archivo": datos, **MES}), **MES)
     assert r.status_code == 202
     lid = r.get_json()["lanzamiento_id"]
     assert puente.recibido == [{"accion": "moneys.csv", "parametros": {"archivo": datos}, "lanzamiento_id": lid,
@@ -225,12 +227,13 @@ def test_no_se_lanza_lo_que_esta_apagado_en_n8n(cliente, puente, huella, config)
     assert _lanzar(cliente, "cerveza.barrido", permiso=huella({"id": "cerveza.barrido"})).status_code == 202
 
 
-def test_las_fases_de_moneys_miran_su_lanzador_no_su_flujo(cliente, puente, huella, config):
+def test_las_fases_de_moneys_miran_su_lanzador_no_su_flujo(cliente, puente, huella, config, reloj):
+    reloj.dt = datetime(2026, 12, 9, 10, 0, tzinfo=timezone.utc)
     # La fase I está sin publicar a propósito; lo que llama el puente es el Lanzador v2 (n8n.via)
     _flujo(config, "Nr7Chj5RIUqzwBvV", False)
     _flujo(config, "6t8kjfoPJ44p9Fmh", False)
     datos = {"nombre": "TR Diciembre 2026.csv", "sha256": hashlib.sha256(B64.encode()).hexdigest(), "tamano": len(CSV)}
-    r = _lanzar(cliente, "moneys.fase1", _csv(), permiso=huella({"id": "moneys.fase1", "archivo": datos}))
+    r = _lanzar(cliente, "moneys.fase1", _csv(), permiso=huella({"id": "moneys.fase1", "archivo": datos, **MES}), **MES)
     assert r.status_code == 409 and "apagado" in r.get_json()["error"]
     _flujo(config, "6t8kjfoPJ44p9Fmh", True)
-    assert _lanzar(cliente, "moneys.fase1", _csv(), permiso=huella({"id": "moneys.fase1", "archivo": datos})).status_code == 202
+    assert _lanzar(cliente, "moneys.fase1", _csv(), permiso=huella({"id": "moneys.fase1", "archivo": datos, **MES}), **MES).status_code == 202

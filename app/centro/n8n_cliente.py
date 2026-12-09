@@ -90,7 +90,7 @@ class ClienteN8n:
                 continue
             ya = c.execute("SELECT 1 FROM eventos WHERE proceso = ? AND (ejecucion_id = ? OR id_evento LIKE ?) LIMIT 1",
                            (p.id, e["id"], f"{e['id']}:%")).fetchone()
-            if ya:
+            if ya or _la_conto_el_puente(c, p.id, e):
                 continue
             guardar(c, "centro", {
                 "id_evento": f"ejecucion:{e['id']}", "proceso": p.id, "proyecto": p.proyecto, "estado": estado,
@@ -98,6 +98,15 @@ class ClienteN8n:
                 "resumen": None if estado == "completado" else "Sin detalle: ver la ejecución en n8n",
                 "ejecucion_id": e["id"],
             })
+
+
+def _la_conto_el_puente(c, proceso: str, e) -> bool:
+    """El puente avisa con SU id de ejecución, no con el del flujo al que llama. Si esta ejecución cae dentro de
+    un lanzamiento del Centro que ya tuvo su final, es la misma: un segundo evento reabriría su revisión."""
+    return c.execute("SELECT 1 FROM eventos v JOIN lanzamientos l ON l.id = v.lanzamiento_id "
+                     "WHERE v.proceso = ? AND v.estado NOT IN ('iniciado', 'esperando') "
+                     "AND l.creado <= ? AND v.ocurrido_en >= ? LIMIT 1",
+                     (proceso, e["empezo_en"] or e["acabo_en"], e["acabo_en"])).fetchone() is not None
 
 
 def _iso_o_none(v):
