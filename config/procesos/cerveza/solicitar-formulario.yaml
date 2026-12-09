@@ -4,15 +4,16 @@ nombre: 9B SOLICITAR FORMULARIO
 motor: n8n
 n8n:
   workflow_id: l2pzmdtg8WE4RtIP
-  accion_puente: null
+  accion_puente: cerveza.solicitudes
   interruptor: normal
   en_todos: true
   orden: 90
 lanzar:
   parametros: []
-  reconfirmar: false
+  reconfirmar: true
   riesgo: null
-escribe: []
+escribe:
+- sheet_maestro
 gasta: []
 confirma:
   ok:

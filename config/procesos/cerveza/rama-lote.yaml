@@ -29,6 +29,5 @@ horario: []
 margen_min: 20
 avisos_proximos: []
 ciclo: null
-nota: Drive Trigger cada 60 min. Acción del puente «cerveza.lote» con la recomendación
-  de Q-C1 (Cerveza le da una entrada invocable); sale de «todos» cuando la tenga de
-  verdad (§ A20.14).
+nota: 'Drive Trigger cada 60 min, y desde el Centro por «cerveza.lote» (entrada MANDO, Q-C1, 09/12).
+  Está sin publicar a propósito; mientras siga apagado, el Centro no lo lanza (M-43).'

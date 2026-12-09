@@ -206,3 +206,31 @@ def test_el_limite_de_4_mb_es_solo_para_lanzar(cliente):
     relleno = "x" * (64 * 1024)
     assert cliente.post("/api/procesos/moneys.fase1/lanzar", json={"parametros": {"relleno": relleno}}).status_code == 400
     assert cliente.post("/api/acceso/contrasena", json={"contrasena": relleno}).status_code == 413
+
+
+def _flujo(config, workflow_id, publicado):
+    c = db.conectar(config.db)
+    with c:
+        c.execute("INSERT OR REPLACE INTO flujos (workflow_id, publicado, borrador_distinto, leido_en) VALUES (?,?,?,?)",
+                  (workflow_id, int(publicado), 0, "2026-12-09T22:00:00"))
+    c.close()
+
+
+def test_no_se_lanza_lo_que_esta_apagado_en_n8n(cliente, puente, huella, config):
+    # M-43: un flujo publicado no puede llamar a uno sin publicar; el Centro no manda una orden que va a fallar
+    _flujo(config, "Rr874Wzu2UA2v67U", False)  # 4. BARRIDO, sin publicar
+    r = _lanzar(cliente, "cerveza.barrido", permiso=huella({"id": "cerveza.barrido"}))
+    assert r.status_code == 409 and "apagado" in r.get_json()["error"] and puente.recibido == []
+    _flujo(config, "Rr874Wzu2UA2v67U", True)
+    assert _lanzar(cliente, "cerveza.barrido", permiso=huella({"id": "cerveza.barrido"})).status_code == 202
+
+
+def test_las_fases_de_moneys_miran_su_lanzador_no_su_flujo(cliente, puente, huella, config):
+    # La fase I está sin publicar a propósito; lo que llama el puente es el Lanzador v2 (n8n.via)
+    _flujo(config, "Nr7Chj5RIUqzwBvV", False)
+    _flujo(config, "6t8kjfoPJ44p9Fmh", False)
+    datos = {"nombre": "TR Diciembre 2026.csv", "sha256": hashlib.sha256(B64.encode()).hexdigest(), "tamano": len(CSV)}
+    r = _lanzar(cliente, "moneys.fase1", _csv(), permiso=huella({"id": "moneys.fase1", "archivo": datos}))
+    assert r.status_code == 409 and "apagado" in r.get_json()["error"]
+    _flujo(config, "6t8kjfoPJ44p9Fmh", True)
+    assert _lanzar(cliente, "moneys.fase1", _csv(), permiso=huella({"id": "moneys.fase1", "archivo": datos})).status_code == 202

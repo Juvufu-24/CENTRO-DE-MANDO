@@ -5,6 +5,7 @@ motor: n8n
 n8n:
   workflow_id: 5iTlYzYHWyadO7Z1
   accion_puente: moneys.actualiza
+  via: 6t8kjfoPJ44p9Fmh
   interruptor: ninguno
   en_todos: false
   orden: 100

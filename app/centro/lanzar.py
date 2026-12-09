@@ -235,6 +235,20 @@ def entrada(p) -> tuple[str | None, str | None]:
 
 
 
+def apagado(c, p) -> str | None:
+    """M-43: un flujo publicado no puede llamar a uno sin publicar («Workflow is not active»). Si el Centro
+    ya sabe que el flujo al que llama el puente está apagado, no manda una orden que va a fallar. `n8n.via`
+    es ese flujo cuando no es el del proceso (las fases de MONEYS van por su Lanzador v2). Sin lectura, deja
+    pasar: el puente dirá el fallo. P10: el Centro no lo enciende por su cuenta."""
+    if p.motor != "n8n":
+        return None
+    n = p.get("n8n") or {}
+    fila = c.execute("SELECT publicado FROM flujos WHERE workflow_id=?", (n.get("via") or n["workflow_id"],)).fetchone()
+    if fila is not None and not fila[0]:
+        return "está apagado en n8n: enciéndelo con su interruptor y vuelve a lanzarlo"
+    return None
+
+
 def bloqueo_guia(p) -> str | None:
 
     """§ A11.3: las fases del ciclo se lanzan desde la guía, que comprueba el bloqueo justo antes."""
@@ -357,6 +371,8 @@ def crear_lanzamiento(c, app, p, params: dict, usuario: str, ahora, rutina: str 
 
     from .revisiones import bloqueo as bloqueo_revision
     if m := bloqueo_revision(c, p.id):
+        return 409, {"error": m}
+    if m := apagado(c, p):
         return 409, {"error": m}
     if en_curso(c, app.config["REGISTRO"], p, ahora, rutina=rutina):
 

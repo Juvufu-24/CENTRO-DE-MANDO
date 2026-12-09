@@ -5,6 +5,7 @@ motor: n8n
 n8n:
   workflow_id: Nr7Chj5RIUqzwBvV
   accion_puente: moneys.csv
+  via: 6t8kjfoPJ44p9Fmh
   interruptor: ninguno
   en_todos: false
   orden: 100
