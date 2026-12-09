@@ -191,3 +191,20 @@ def test_ejecucion_en_curso_que_desaparece_no_se_queda_en_curso(config, registro
         assert c.execute("SELECT estado FROM ejecuciones WHERE id = ?", (e["id"],)).fetchone()[0] == "desaparecida"
     finally:
         c.close()
+
+
+def test_un_flujo_borrado_de_n8n_no_deja_la_lectura_vieja(config, registro, cliente, n8n):
+    """Su fila antigua hacía que el Centro dijera «n8n no responde» para siempre."""
+    from datetime import timedelta
+    from centro.estados import fuente_estado
+    db.iniciar(config.db)
+    c = db.conectar(config.db)
+    try:
+        ahora = db.ahora()
+        c.execute("INSERT INTO flujos VALUES ('borrado', 1, NULL, ?)", (db.iso(ahora - timedelta(days=14)),))
+        cliente.sincronizar(c, registro, ahora)
+        assert fuente_estado(c, ahora)[0] == "fresco"
+        assert c.execute("SELECT 1 FROM flujos WHERE workflow_id = 'borrado'").fetchone() is None
+        assert fuente_estado(c, ahora + timedelta(hours=1))[0] == "viejo"  # y n8n caído sí se nota
+    finally:
+        c.close()

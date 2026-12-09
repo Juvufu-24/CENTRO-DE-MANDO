@@ -170,7 +170,9 @@ def contadores(filas: list[dict]) -> dict[str, int]:
 
 
 def fuente_estado(c, ahora: datetime) -> tuple[str, str | None]:
-    f = c.execute("SELECT MIN(leido_en) AS m FROM flujos").fetchone()
+    # La lectura es de todos a la vez: vale la más reciente. Con la más antigua, un flujo borrado de n8n
+    # dejaba «n8n no responde» para siempre.
+    f = c.execute("SELECT MAX(leido_en) AS m FROM flujos").fetchone()
     if not f or not f["m"]:
         return "sin_respuesta", None
     leido = db.leer_iso(f["m"])

@@ -49,6 +49,7 @@ REGLAS = [
     {"k": "tra", "n": "Transcripción rechazada", "def": "suena", "grave": False},
     {"k": "lan", "n": "Lanzado desde el Centro", "def": "registro", "grave": False},
     {"k": "rech", "n": "Orden rechazada por su flujo", "def": "suena", "grave": False},
+    {"k": "prot", "n": "Código nuevo en protocolo", "def": "silencio", "grave": False},
 ]
 VALORES = {"suena", "silencio", "registro"}
 FIJAS = {"acceso"}  # siempre suenan
@@ -168,11 +169,12 @@ def procesar(c: sqlite3.Connection, registro, ahora: datetime) -> int:
         raise
 
 
-def salud_cambio(c, motor: str, nombre: str, antes: str | None, ahora_estado: str, ahora: datetime) -> None:
+def salud_cambio(c, motor: str, nombre: str, antes: str | None, ahora_estado: str, ahora: datetime,
+                 detalle: str = "Dos fallos seguidos de su sonda.") -> None:
     """Una sonda que se pone roja crea un aviso grave; al volver a verde, se resuelve sola."""
     if ahora_estado == "rojo" and antes != "rojo":
         crear(c, tipo="Salud", regla="salud", titulo=f"{nombre} no responde", ahora=ahora, grave=True,
-              detalle="Dos fallos seguidos de su sonda.", proceso=f"salud.{motor}", boton="salud")
+              detalle=detalle, proceso=f"salud.{motor}", boton="salud")
     elif ahora_estado == "verde" and antes in ("rojo", "ambar"):
         resolver_solos(c, f"salud.{motor}", ahora, tipos=("Salud",))
 

@@ -373,6 +373,8 @@ async function refrescar() {
   if (a.status === 200) S.avisos = a.json.datos;
   if (s.status === 200) S.salud = s.json.datos;
   if (r.status === 200) S.rutinas = r.json.datos;
+  const pr = await api("GET", "/api/protocolo");
+  if (pr.status === 200) { S.protocolo = pr.json.datos; S.protoLeido = pr.json.leido_en; S.protoFuente = pr.json.fuente_estado; }
   if (S.vista === "registro") { const x = await api("GET", "/api/actividad"); if (x.status === 200) S.actividad = x.json.datos; }
   if (S.vista === "enviar" && !S.enviados) { const x = await api("GET", "/api/enviar/ultimos"); if (x.status === 200) S.enviados = x.json.datos; }
   return true;
@@ -399,7 +401,7 @@ function pinta() {
   pintaTabs(); pintaVistas(); pintaCont(); pintaPie();
   $("buscWrap").hidden = !["procesos", "mandos"].includes(S.vista);
   $("cont").hidden = S.vista !== "procesos";
-  const v = { procesos: vProcesos, mandos: vMandos, avisos: vAvisos, protocolo: vProximamente, guia: vProximamente, enviar: vEnviar, registro: vRegistro }[S.vista];
+  const v = { procesos: vProcesos, mandos: vMandos, avisos: vAvisos, protocolo: vProtocolo, guia: vProximamente, enviar: vEnviar, registro: vRegistro }[S.vista];
   const lienzo = $("lienzo");
   vacia(lienzo, franjas(), S.procesos ? v() : cargando());
 }
@@ -438,7 +440,8 @@ function pintaVistas() {
   const n = avisosNuevos(S.proy);
   vacia($("vistas"), VISTAS.map((v) => h("button", { class: "vista", type: "button", "aria-pressed": String(S.vista === v.k), disabled: !vistaDisponible(v.k),
     title: vistaDisponible(v.k) ? null : "Este proyecto no tiene esta vista", onclick: () => irVista(v.k) },
-  v.t, v.k === "avisos" && n ? h("span", { class: "badge", "aria-label": n + " avisos nuevos", text: n }) : null)));
+  v.t, v.k === "protocolo" && S.protocolo && S.protocolo.nuevos ? h("span", { class: "badge badge--suave", "aria-label": S.protocolo.nuevos + " códigos nuevos", text: S.protocolo.nuevos }) : null,
+  v.k === "avisos" && n ? h("span", { class: "badge", "aria-label": n + " avisos nuevos", text: n }) : null)));
   const enMas = ["protocolo", "guia", "registro"].includes(S.vista);
   const it = (k, t, i, extra) => h("button", { type: "button", "aria-current": (S.vista === k || (k === "mas" && enMas)) ? "page" : null,
     disabled: k !== "mas" && !vistaDisponible(k), onclick: () => irVista(k) }, ico(i), t, extra);
@@ -481,6 +484,7 @@ function pintaPie() {
 }
 function irVista(v) {
   if (v === "mas") return abreMas();
+  if (S.vista === "protocolo" && v !== "protocolo") protoVistos();
   if (!vistaDisponible(v)) S.proy = "todos";
   S.vista = v;
   cierraCapa();
@@ -495,7 +499,18 @@ function cabProyecto() {
   const P = PROY[S.proy];
   return h("div", { class: "phead " + railDe(S.proy) }, h("h2", { text: P.n }), h("p", { class: "prosa", text: P.d }),
     h("div", { class: "phead__f" }, P.link ? h("a", { class: "btn btn--sec", href: P.link[1], target: "_blank", rel: "noopener noreferrer", text: P.link[0] + " →" }) : null,
-      h("span", { class: "motivo", text: "Cifras del proyecto (piezas, tesorería, cola): próximamente, cuando cada proyecto dé su acceso de lectura." })));
+      S.proy === "cerveza" ? null : h("span", { class: "motivo", text: "Cifras del proyecto (tesorería, cola): próximamente, cuando cada proyecto dé su acceso de lectura." })),
+    S.proy === "cerveza" ? cifrasCerveza() : null);
+}
+/* Cabecera de Cerveza (C-CAB-CER): la misma lectura que Protocolo, no se cuenta dos veces */
+function cifrasCerveza() {
+  const d = S.protocolo;
+  if (!d || S.protoFuente === "sin_dato") return h("p", { class: "motivo mt2", text: "Cifras de la colección: el Centro todavía no lee el Sheet." });
+  const c = (n, t, ir) => h(ir ? "button" : "div", { class: "cifra", type: ir ? "button" : null, onclick: ir }, h("b", { text: n }), h("span", { class: "lab", text: t }));
+  return [h("div", { class: "cifras" + (S.protoFuente === "viejo" ? " cifras--viejo" : "") },
+    c(d.piezas.toLocaleString("es-ES"), "Piezas"), c(d.por_revisar, "Por revisar", () => irVista("protocolo")),
+    c(d.ultimo_lote ? fmtDia(d.ultimo_lote) : "—", "Último lote")),
+  h("p", { class: "motivo mt2", text: (S.protoFuente === "viejo" ? "Dato viejo: leído " : "Sheet leído ") + hace(S.protoLeido) })];
 }
 
 /* ───────── Vista: Procesos ───────── */
@@ -930,6 +945,7 @@ async function abreAviso(a) {
   if (m && m.lanzable && a.estado !== "resuelto" && ["Error de n8n", "Error de Claude", "Sin señal"].includes(a.tipo)) acc.append(h("button", { class: "btn btn--lanzar", type: "button", onclick: () => { cierraCapa(); lanzar(m, true); } }, ico("play"), "Reintentar"));
   if (m && m.interruptor === "normal") acc.append(h("button", { class: "btn btn--sec", type: "button", text: "Ir al interruptor", onclick: () => irAlInterruptor(m.id) }));
   if (a.boton === "rutina") acc.append(h("button", { class: "btn btn--sec", type: "button", text: "Abrir la rutina", onclick: () => { irVista("mandos"); abreRutina(); } }));
+  if (a.boton === "protocolo") acc.append(h("button", { class: "btn btn--lanzar", type: "button", text: "Ver Protocolo", onclick: () => irVista("protocolo") }));
   if (a.boton === "salud") acc.append(h("button", { class: "btn btn--sec", type: "button", text: "Ver la salud de los motores", onclick: abreSalud }));
   if (a.tipo === "Acceso") acc.append(h("button", { class: "btn btn--sec", type: "button", text: "Ver las llaves", onclick: () => abrePrefs() }));
   if (a.boton === "revision") return abreRevision(a);
@@ -1040,11 +1056,81 @@ function vRegistro() {
   return [out, h("p", { class: "motivo mt", text: "Es historia: sin botones de acción. Se guarda 90 días. De MONEYS, sin detalle." })];
 }
 
+/* ───────── Vista: Protocolo de Cerveza (C-CER-PROT) ───────── */
+const hace = (iso) => {
+  if (!iso) return "nunca";
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+  return m < 1 ? "ahora mismo" : m < 60 ? "hace " + m + " min" : fmtDia(iso).toLowerCase() + " a las " + fmtH(iso);
+};
+const dias = (n) => n === 0 ? "desde hoy" : n === 1 ? "lleva 1 día" : "lleva " + n + " días";
+async function protoVistos() {
+  const cods = ((S.protocolo && S.protocolo.codigos) || []).filter((x) => x.nuevo).map((x) => x.code_item);
+  if (!cods.length) return;
+  S.protocolo.codigos.forEach((x) => { x.nuevo = false; });
+  S.protocolo.nuevos = 0;
+  await api("POST", "/api/protocolo/visto", { codigos: cods });
+}
+async function protoLeer(boton) {
+  boton.disabled = true;
+  const antes = S.protoLeido;
+  const r = await api("POST", "/api/protocolo/leer");
+  if (r.status !== 202) { boton.disabled = false; toast("No se pudo pedir la lectura", true); return; }
+  toast("Pedido: el Centro lee el Sheet en menos de un minuto.");
+  for (let i = 0; i < 16 && S.vista === "protocolo"; i++) {
+    await new Promise((ok) => setTimeout(ok, 5000));
+    const x = await api("GET", "/api/protocolo");
+    if (x.status === 200 && (x.json.leido_en !== antes || (x.json.datos.error && !x.json.datos.pedido))) break;
+  }
+  await refrescar(); pinta();
+}
+function vProtocolo() {
+  const d = S.protocolo;
+  if (!d) return cargando();
+  if (S.protoFuente === "sin_dato") return h("div", { class: "vacio" }, h("b", { text: "El Centro todavía no lee el Sheet" }),
+    h("p", { text: d.error ? "El último intento falló: " + d.error + "." : "Falta darle la cuenta de servicio que ya usa Cerveza (poner_sheets.sh). Solo pedirá permiso de lectura." }));
+  const out = [h("div", { class: "prot__h" },
+    h("p", {}, h("b", { text: d.por_revisar + (d.por_revisar === 1 ? " código" : " códigos") }), d.nuevos ? h("span", { class: "st st--curso", text: d.nuevos + (d.nuevos === 1 ? " nuevo" : " nuevos") }) : null,
+      h("span", { class: "motivo", text: "Sheet leído " + hace(S.protoLeido) })),
+    h("div", { class: "f__a" }, d.nuevos ? h("button", { class: "btn btn--ghost", type: "button", text: "Marcar como vistos", onclick: () => protoVistos().then(pinta) }) : null,
+      h("button", { class: "btn btn--sec", type: "button", disabled: d.pedido, text: d.pedido ? "Leyendo…" : "Actualizar ahora", onclick: (ev) => protoLeer(ev.currentTarget) }),
+      h("a", { class: "btn btn--sec", href: d.url_hoja, target: "_blank", rel: "noopener noreferrer", text: "Abrir el Sheet" })))];
+  if (S.protoFuente === "viejo") out.push(h("div", { class: "franja-est franja-est--ko" }, h("b", { text: "No puedo leer el Sheet" }),
+    h("span", { text: (d.error ? d.error + ". " : "") + "Esto es lo último que leí bien, " + hace(S.protoLeido) + "." })));
+  if (!d.codigos.length) out.push(h("div", { class: "vacio" }, h("b", { text: "Ningún código en protocolo" }), h("p", { text: "No hay piezas pendientes de identificar ni de revisar." })));
+  for (const gr of d.grupos) {
+    const l = d.codigos.filter((x) => x.grupo === gr.k);
+    if (l.length) out.push(h("div", { class: "gh" }, h("h2", { class: "lab", text: gr.nombre }), h("i"), h("span", { class: "lab", text: l.length })),
+      h("div", { class: "tabla" }, l.map((x) => protoFila(x, gr))));
+  }
+  const raros = Object.entries(d.desconocidos);
+  if (raros.length) out.push(h("div", { class: "franja-est" }, h("b", { text: "Estados que no conozco" }),
+    h("span", { text: raros.map(([e, n]) => "«" + e + "» (" + n + ")").join(", ") + ". Ningún flujo los recoge: suele ser una errata en el Sheet." })));
+  if (d.salidos.length) out.push(h("div", { class: "gh" }, h("h2", { class: "lab", text: "Salieron en los últimos 30 días" }), h("i"), h("span", { class: "lab", text: d.salidos.length })),
+    h("div", { class: "tabla" }, d.salidos.map((x) => protoFila(x, null))));
+  out.push(h("p", { class: "motivo mt", text: "El Centro solo lee: el estado se cambia en el Sheet, o lo cambia un flujo. Lee cada 10 minutos." }));
+  return out;
+}
+function protoFila(x, gr) {
+  const k = "proto:" + x.code_item, ab = S.abierto.has(k);
+  const marca = [x.marca, x.coleccion].filter(Boolean).join(" · ");
+  const estado = x.salio_en ? h("span", { class: "st st--ok", text: "salió" }) : x.nuevo ? h("span", { class: "st st--curso", text: "nuevo" }) : x.errata ? h("span", { class: "ej", title: "En el Sheet pone «" + x.estado + "»", text: "errata" }) : null;
+  return h("div", { class: "fila p-cerveza" + (x.salio_en ? " fila--off" : "") },
+    h("button", { class: "f__sum prot__f", type: "button", "aria-expanded": String(ab), onclick: () => { ab ? S.abierto.delete(k) : S.abierto.add(k); pinta(); } },
+      h("span", { class: "f__e" }, estado), h("span", { class: "f__n" }, x.code_item, h("em", { text: x.nombre ? " · " + x.nombre : "" })),
+      h("span", { class: "f__m", text: marca || "sin marca" }),
+      h("span", { class: "f__h", text: x.salio_en ? x.estado_salida : x.desde_antes ? "de antes del Centro" : dias(x.dias) }), h("span", { class: "f__g", text: ab ? "cerrar" : "abrir" })),
+    ab ? h("div", { class: "f__x" },
+      gr ? [h("p", { class: "prosa", text: "Por qué suele estar aquí: " + gr.causa }), h("p", { class: "prosa", text: "Qué hacer: " + gr.que_hacer })] : null,
+      x.errata ? h("p", { class: "prosa", text: "En el Sheet pone «" + x.estado + "», una errata de «pendiente_revision»: ningún flujo la reconoce." }) : null,
+      x.reentradas ? h("p", { class: "motivo", text: "Ha vuelto a entrar " + x.reentradas + (x.reentradas === 1 ? " vez." : " veces.") }) : null,
+      h("div", { class: "log" }, x.historial.map((e, i) => h("div", { class: "lg lg--fijo prot__l" }, h("time", { text: fmtDia(e.en) + " " + fmtH(e.en) }), h("span", { text: e.estado + (i === 0 && x.desde_antes ? " (ya estaba así en la primera lectura)" : "") })))),
+      h("div", { class: "f__a" }, h("a", { class: "btn btn--lanzar", href: x.url, target: "_blank", rel: "noopener noreferrer", text: "Abrir su fila" }),
+        x.foto ? h("a", { class: "btn btn--sec", href: x.foto, target: "_blank", rel: "noopener noreferrer", text: "Ver la foto" }) : h("span", { class: "motivo", text: "Sin foto en el Sheet" }))) : null);
+}
+
 /* ───────── Vistas que llegan más adelante ───────── */
 function vProximamente() {
-  const t = S.vista === "guia"
-    ? ["Guía de MONEYS: próximamente", "La guía del ciclo mensual (fases, bloqueos, desbloqueo confirmado y revisiones de P12–P16) llega en la siguiente versión. Mientras, las fases II y III no se lanzan desde el Centro."]
-    : ["Protocolo de Cerveza: próximamente", "La lista de piezas pendientes de identificar o revisar llega cuando Cerveza dé su acceso de lectura al Sheet maestro."];
+  const t = ["Guía de MONEYS: próximamente", "La guía del ciclo mensual (fases, bloqueos, desbloqueo confirmado y revisiones de P12–P16) llega en la siguiente versión. Mientras, las fases II y III no se lanzan desde el Centro."];
   return h("div", { class: "vacio" }, h("b", { text: t[0] }), h("p", { text: t[1] }), h("button", { class: "btn btn--sec", type: "button", text: "Ir a Procesos", onclick: () => irVista("procesos") }));
 }
 
@@ -1058,8 +1144,8 @@ function abreSalud() {
   const s = S.salud;
   const fila = (c, n, t, hora) => h("div", { class: "mot" }, h("i", { class: c }), h("span", {}, h("b", { text: n }), h("small", { text: t })), h("span", { class: "motivo", text: hora }));
   const col = { verde: "g", ambar: "a", rojo: "r", sin_dato: "n" };
-  const txt = { verde: "responde", ambar: "1 fallo", rojo: "no responde: 2 fallos seguidos", sin_dato: "aún sin comprobar" };
-  capa(cabCapa("Salud de los motores"), h("p", { class: "prosa", text: "Cada sonda se comprueba cada minuto. Suena tras 2 fallos seguidos." }),
+  const txt = { verde: "responde", ambar: "1 fallo", rojo: "no responde", sin_dato: "aún sin comprobar" };
+  capa(cabCapa("Salud de los motores"), h("p", { class: "prosa", text: "Cada sonda se comprueba cada minuto. Suena tras 2 fallos seguidos (el Sheet, tras 5)." }),
     s ? s.motores.map((m) => fila(col[m.estado], m.nombre, txt[m.estado], m.comprobado_en ? fmtH(m.comprobado_en) : "—")) : null,
     s ? fila(s.vigilante_vivo ? "g" : "r", "Vigilante del Centro", s.vigilante_vivo ? "latido reciente" : "el vigilante no responde", "") : null,
     fila("n", "Portátil", "sin agente todavía: la cola la recogerá cuando exista", ""),

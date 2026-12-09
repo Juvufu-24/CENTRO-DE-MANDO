@@ -465,3 +465,20 @@ body[data-solo="1"] .btn--lanzar, body[data-solo="1"] .btn--play { display: none
 body[data-solo="1"] .sw { cursor: default; opacity: .75; }
 /* Hito 3a: interruptores sí; lanzar todavía no. */
 body[data-modo="interruptores"] .btn--lanzar, body[data-modo="interruptores"] .btn--play { display: none; }
+
+/* Protocolo de Cerveza y cifras de cabecera (C-CER-PROT, C-CAB-CER) */
+.cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2);margin-top:var(--s3);max-width:560px}
+.cifra{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--s2) var(--s3);background:var(--row);color:inherit;text-align:left;min-height:var(--tap)}
+button.cifra{cursor:pointer}
+button.cifra:hover{background:var(--sunken)}
+.cifra b{font-size:17px;font-weight:600;white-space:nowrap}
+.cifras--viejo b{color:var(--ink-faint)}
+.badge--suave{background:var(--progress-soft);color:var(--on-progress)}
+.prot__h{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;justify-content:space-between;margin-top:var(--s4)}
+.prot__h p{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;margin:0}
+.prot__h b{font-size:15px}
+.gh h2.lab{margin:0}
+.prot__l{grid-template-columns:112px minmax(0,1fr)}
+@media (min-width:860px){
+  .prot__f{grid-template-columns:70px minmax(0,1fr) 190px 170px 60px}
+}

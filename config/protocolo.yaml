@@ -1,0 +1,28 @@
+# Protocolo de Cerveza (C-CER-PROT): qué se lee del Sheet maestro y qué se sigue.
+# Las columnas se buscan por su nombre en la fila 1 (comprobadas el 09/12/2026, M-46): mover una no rompe nada.
+hoja:
+  id: 1XtjR-pGXr2Rj7-WzqSrb-QSXp4uMrEsscDTT0pF5yk0
+  nombre: CERVEZAS
+  gid: 41093519
+cada_min: 10
+columnas:            # solo estas: nunca se pide la hoja entera (§ A16)
+  codigo: CODE ITEM
+  nombre: ITEM
+  marca: MARCA
+  coleccion: COLECCIÓN
+  estado: ESTADO
+  foto: IMAGEN URL
+grupos:
+  identificacion:
+    nombre: Pendiente de identificación
+    estados: [pdt_identificación]
+    causa: "RAMA LOTE la marcó para revisar al darla de alta: no estaba claro qué pieza es."
+    que_hacer: "Identifícala y cambia su ESTADO a «borrador» en el Sheet: el BARRIDO la recoge."
+  revision:
+    nombre: Pendiente de revisión
+    estados: [pendiente_revision, pdt_revisión]
+    causa: "Falló el enriquecimiento (4. BARRIDO) o la subida (5. FOTOS WEB), o caducó el formulario del correo (2. RAMA UNIDAD)."
+    que_hacer: "Mira qué le falta en el Sheet. «borrador» la vuelve a enriquecer; «completo» la vuelve a subir."
+erratas: [pdt_revisión]          # Q-C3: es una errata de pendiente_revision
+# Los demás valores que escriben los flujos. Uno que no esté aquí sale en «estados desconocidos».
+conocidos: [borrador, completo, pdt_publicar, publicado, pdt_regeneración, provisional, exportado, pdt_exportar]

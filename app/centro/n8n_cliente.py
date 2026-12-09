@@ -50,12 +50,16 @@ class ClienteN8n:
     def sincronizar(self, c: sqlite3.Connection, registro, ahora: datetime) -> None:
         """Lectura de cada minuto (§ A6.4): estado publicado, ejecuciones nuevas y red de seguridad (§ A4.3)."""
         leido = db.iso(ahora)
-        for f in self.flujos():
+        flujos = self.flujos()
+        for f in flujos:
             c.execute("INSERT INTO flujos (workflow_id, publicado, borrador_distinto, leido_en) VALUES (?,?,?,?) "
                       "ON CONFLICT(workflow_id) DO UPDATE SET publicado=excluded.publicado, "
                       "borrador_distinto=excluded.borrador_distinto, leido_en=excluded.leido_en",
                       (f["workflow_id"], int(f["publicado"]),
                        None if f["borrador_distinto"] is None else int(f["borrador_distinto"]), leido))
+        if flujos:  # lo que n8n ya no tiene (borrado, o fuera del registro) deja de tener estado
+            c.execute("DELETE FROM flujos WHERE workflow_id NOT IN (%s)" % ",".join("?" * len(flujos)),
+                      [f["workflow_id"] for f in flujos])
         # Desde la última vista, salvo que alguna siga en curso: entonces desde ella, para releer su final.
         f = c.execute("SELECT MAX(CAST(id AS INTEGER)) AS m, "
                       "MIN(CASE WHEN estado IN ('running','new','waiting') THEN CAST(id AS INTEGER) END) AS r "

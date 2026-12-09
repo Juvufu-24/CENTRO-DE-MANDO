@@ -8,7 +8,7 @@ import logging
 import time
 from types import SimpleNamespace
 
-from . import avisos, db, mantenimiento, registro as reg, rutinas, salud, vigilante
+from . import avisos, db, mantenimiento, protocolo, registro as reg, rutinas, salud, sheets, vigilante
 from .config import Config
 
 log = logging.getLogger("centro-tareas")
@@ -21,7 +21,8 @@ def contexto(config: Config, registro) -> SimpleNamespace:
                                    "PUENTE": lanzar.puente_por_defecto(), "CLAUDE_NUBE": lanzar.nube_por_defecto()})
 
 
-def ciclo(config: Config, registro: reg.Registro, ahora, n8n=None, sondas=None, sonda=None, ctx=None) -> dict:
+def ciclo(config: Config, registro: reg.Registro, ahora, n8n=None, sondas=None, sonda=None, ctx=None,
+          proto=None) -> dict:
     """Una vuelta. `n8n` es un cliente de centro-n8n (o None si no hay); si falla, el resto sigue."""
     db.iniciar(config.db)  # idempotente: no depende de que centro-web haya arrancado antes
     c = db.conectar(config.db)
@@ -43,6 +44,11 @@ def ciclo(config: Config, registro: reg.Registro, ahora, n8n=None, sondas=None, 
                 rutinas.avanzar(c, ctx, ahora)
             except Exception as ex:
                 log.warning("rutinas: %s", ex)
+        if proto is not None:  # (configuración, lector del Sheet de Cerveza)
+            try:
+                protocolo.pasada(c, proto[0], proto[1], ahora)
+            except Exception as ex:
+                log.warning("protocolo: %s", type(ex).__name__)
         avisos.procesar(c, registro, ahora)
         return {"n8n_leido": leido, "sin_senal": nuevos, "salud": estados_salud}
     finally:
@@ -58,10 +64,13 @@ def main() -> None:
     n8n = ClienteN8n(config.n8n_servicio_url, config.n8n_servicio_token)
     sondas = salud.cargar_config(config.salud)
     ctx = contexto(config, registro)
+    proto = (protocolo.cargar(config.protocolo), sheets.lector_por_defecto())
+    if proto[1] is None:
+        log.info("sin lector del Sheet de Cerveza: Protocolo queda sin datos (poner_sheets.sh)")
     log.info("arranca con %d procesos y %d sondas", len(registro), len(sondas))
     while True:
         ahora = db.ahora()
-        r = ciclo(config, registro, ahora, n8n, sondas, ctx=ctx)
+        r = ciclo(config, registro, ahora, n8n, sondas, ctx=ctx, proto=proto)
         try:
             c = db.conectar(config.db)
             try:

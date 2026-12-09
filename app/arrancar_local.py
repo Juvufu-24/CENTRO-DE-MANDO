@@ -76,6 +76,7 @@ def main() -> int:
         "CENTRO_AUTENTICADOR_PRUEBA": "1" if prueba else "0",
         "CENTRO_MODO_LOCAL": "1", "CENTRO_CICLO_S": "5",
         "CENTRO_N8N_URL": f"http://127.0.0.1:{servicio}", "CENTRO_N8N_TOKEN_INTERNO": t["interno"],
+        "CENTRO_HOJA_EJEMPLO": str(APP / "simulados" / "hoja_cerveza.json"),
         "CENTRO_SALUD": str(APP.parent / "config" / "salud.local.yaml"),
         "CENTRO_TOKEN_N8N_SHA256": sha(t["emisor_n8n"]),
         "CENTRO_TOKEN_RUTINA_IDENTIFICAR_LOTE_SHA256": sha(t["emisor_rutina_lote"]),
