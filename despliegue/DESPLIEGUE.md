@@ -80,12 +80,12 @@ recarga), y comprueba las otras apps. No toca código, base ni secretos. Restaur
 
 | Pieza | Estado |
 |---|---|
-| Flujo `CM · PUENTE` en n8n (`WjcdejeAAMb1pGrT`, webhook `POST /webhook/centro-mando`) | Creado por el MCP, **sin publicar**. Su código: `n8n/cm-puente.sdk.js` |
+| Flujo `CM · PUENTE` en n8n (`WjcdejeAAMb1pGrT`, webhook `POST /webhook/centro-mando`) | **Publicado** el 09/12 con la aprobación de Nieto. Su código: `n8n/cm-puente.sdk.js` |
 | Catálogo cerrado | Una acción: `centro.prueba` → `CM · PRUEBA-SUB` (`bIeL6elxKakGX6ah`), parámetro `falla` ∈ {no, si} |
 | Registro | `config/procesos/centro/cm-prueba-sub.yaml` (`accion_puente: centro.prueba`, sin interruptor) |
 | Emisor de eventos | `puente` en `config/emisores.yaml` (motores n8n) |
 | Secreto | `bash despliegue/poner_puente.sh` → `/etc/centro/puente.env` (root, 600), que leen `centro-web` y `centro-tareas` (no `centro-n8n`); «Bearer T» queda en el portapapeles para la credencial |
-| Credencial `CM · PUENTE` en n8n (Header Auth, `Authorization`) | **Falta**: la crea Nieto. Al crear el flujo, n8n asignó sola al webhook la credencial de Cerveza «X-Sync-Token — Coleccion Web»: se sustituye por `CM · PUENTE` en los cinco nodos antes de publicar |
+| Credencial `CM PUENTE` en n8n (Header Auth, `qsoTaDPivD1i2rgB`) | Creada por Nieto y puesta en los cuatro nodos que la usan. Sustituye a la de Cerveza que n8n había asignado sola al webhook al crear el flujo |
 
 Orden para ponerlo en marcha: desplegar la rama (las unidades leen `puente.env`) → `poner_puente.sh` →
 crear la credencial → Claude la pone en los nodos → publicar el puente → modo `completo` → casos de control:
@@ -94,3 +94,8 @@ crear la credencial → Claude la pone en los nodos → publicar el puente → m
 2. Con falla «si» → evento `fallido`.
 3. Una orden con `lanzamiento_id` inventado → el Centro responde 403 al verificar y el puente no ejecuta nada.
 4. Una acción fuera del catálogo → el puente responde 400.
+
+**Medido al publicar (09/12):** `POST /webhook/centro-mando` sin token → **403** «Authorization data is
+wrong!»; la forma larga que enseña el MCP (`/webhook/<webhookId>/centro-mando`) → **404**, igual que una
+ruta inventada. Así que la URL buena es la corta, la de `puente.env`. Ninguna de las tres llamadas creó
+una ejecución (búsqueda de ejecuciones del puente: 0).
