@@ -28,5 +28,4 @@ horario: []
 margen_min: 20
 avisos_proximos: []
 ciclo: null
-nota: 'Su scheduleTrigger tiene la regla vacía `[{}]`: horario sin confirmar (H0),
-  no se vigila.'
+nota: 'Corre cada día a las 00:00 (M-45), aunque su regla esté vacía; su horario aún no se vigila.'
