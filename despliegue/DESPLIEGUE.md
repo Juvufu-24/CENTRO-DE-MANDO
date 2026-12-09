@@ -99,3 +99,15 @@ crear la credencial → Claude la pone en los nodos → publicar el puente → m
 wrong!»; la forma larga que enseña el MCP (`/webhook/<webhookId>/centro-mando`) → **404**, igual que una
 ruta inventada. Así que la URL buena es la corta, la de `puente.env`. Ninguna de las tres llamadas creó
 una ejecución (búsqueda de ejecuciones del puente: 0).
+
+**Casos de control del puente (09/12, Centro en modo `completo`, lanzados por Nieto desde la web):**
+
+| Caso | Ejecución del puente | Resultado medido |
+|---|---|---|
+| 1. CM · PRUEBA-SUB, falla «no» | 3620 (0,3 s), sub-flujo 3621 | Verificación `valido: true`; eventos `iniciado` y `completado` aceptados (`ok`, no duplicados); `eco: sub-ok` |
+| 2. CM · PRUEBA-SUB, falla «si» | 3622 (0,3 s), sub-flujo 3623 | Salida de error del Execute Workflow → evento `fallido` con el mensaje del sub-flujo; el Centro lo enseña como **error**, en «Requiere tu atención», con «Reintentar» y «Ver log» |
+| 3. Orden con `lanzamiento_id` inventado | — | **Pendiente** |
+| 4. Acción fuera del catálogo | — | **Pendiente** |
+
+Nota: la ejecución del puente queda en «success» aunque el destino falle (el fallo viaja como evento al
+Centro). Es lo buscado: el puente hizo su trabajo.
