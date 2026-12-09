@@ -106,8 +106,8 @@ una ejecución (búsqueda de ejecuciones del puente: 0).
 |---|---|---|
 | 1. CM · PRUEBA-SUB, falla «no» | 3620 (0,3 s), sub-flujo 3621 | Verificación `valido: true`; eventos `iniciado` y `completado` aceptados (`ok`, no duplicados); `eco: sub-ok` |
 | 2. CM · PRUEBA-SUB, falla «si» | 3622 (0,3 s), sub-flujo 3623 | Salida de error del Execute Workflow → evento `fallido` con el mensaje del sub-flujo; el Centro lo enseña como **error**, en «Requiere tu atención», con «Reintentar» y «Ver log» |
-| 3. Orden con `lanzamiento_id` inventado | — | **Pendiente** |
-| 4. Acción fuera del catálogo | — | **Pendiente** |
+| 3. Orden con `lanzamiento_id` inventado | 3626 (prueba con datos fijados) | El puente, si el Centro no contesta `valido: true`, se para en «¿Lo emitió el Centro?»: ni `iniciado` ni sub-flujo. Y el Centro real, sin token o con uno inventado → **401** `{valido:false}` (medido con curl). Con el token bueno y un id inventado → 403: cubierto por `test_verificar_exige_token_del_puente_y_lo_mismo_que_se_creo`, no medido en el servidor (haría falta el token) |
+| 4. Acción fuera del catálogo | 3625 (prueba con datos fijados) | `moneys.borrar-todo` → «acción fuera del catálogo», **Responder 400**; no llega a preguntar al Centro aunque la respuesta fijada dijera `valido: true` |
 
 Nota: la ejecución del puente queda en «success» aunque el destino falle (el fallo viaja como evento al
 Centro). Es lo buscado: el puente hizo su trabajo.
