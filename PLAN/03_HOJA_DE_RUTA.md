@@ -140,6 +140,25 @@ el Oracle, con las demás apps en marcha. **Criterio:** `medium` en ≤ 2× la d
 viable. Después, Claude Code en ARM64 con `setup-token`: 10 ejecuciones sin colgarse, < 60 s cada una.
 Cada pieza que pase la prueba se mueve con su propia ficha; la que no, se queda en el portátil.
 
+## Al final · Los formularios de Cerveza en el Centro (Nieto, 09/12/2026)
+
+**Lo que quiere Nieto.** Lanzar 9B o 9D sueltos le sirve de poco: solo aplican lo que ya se pidió en
+un formulario. Quiere que el botón que hoy solo está en la web se «pulse» desde el Centro: que le
+salga el formulario, y subir una foto o cambiar un campo del Sheet rápidamente. No es de los usos más
+importantes: **se deja para el final.**
+
+**Propuesta** (sin construir):
+- **«Editar una pieza»** (9A → 9B) y **«Cambiar la foto»** (9C → 9D; `C-CMD-FOTO`), en Cerveza. Se
+  escribe el código y sale su formulario.
+- Al enviarlo, el Centro lanza 9B o 9D, para no esperar a su horario (9B, a las 00:00; 9D, a las 00:00
+  y a las 12:00; M-45). Esa es la utilidad de las entradas de Q-C1.
+- 9B y 9D dejan de ser botones sueltos: quedan como el segundo paso del formulario.
+
+**Ya está:** las entradas de 9B y 9D y su resultado (`n8n/PUENTE_CERVEZA.md`); el reenvío de la foto a
+9C por `POST` (M-27). **Por decidir al hacerlo:** abrir el formulario de n8n con el código puesto
+(`?code_item=`, como hace la web; es lo más corto, pero el Centro no sabe cuándo se envía) o una
+pantalla propia que reenvíe a 9A y 9C.
+
 ## Grafo de dependencias
 
 ```

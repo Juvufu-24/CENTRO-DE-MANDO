@@ -3,6 +3,9 @@
 **Cubre:** C-CMD-FOTO. **Ya no es un comando de Claude:** se resuelve con los flujos 9C + 9D de
 n8n. No usa `C-CMD.md`.
 
+**Prioridad (Nieto, 09/12/2026): para el final.** Va junto con «Editar una pieza»; ver
+`03_HOJA_DE_RUTA.md`, «Al final · Los formularios de Cerveza».
+
 **Qué ve y qué hace Nieto.** Desde la galería del móvil, «Compartir» → «Centro de mando»; se abre
 «Cambiar la foto de una pieza» con la foto puesta; escribe el código (p. ej. ET-00024), toca
 «Enviar» y ve «Solicitud guardada: la foto se aplicará en la próxima pasada (o «Aplicar ahora»)».
