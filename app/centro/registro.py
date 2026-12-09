@@ -15,7 +15,8 @@ from .cron import Cron, CronInvalido
 
 MOTORES = {"n8n", "claude-nube", "claude-portatil", "servidor"}
 INTERRUPTORES = {"normal", "siempre", "ninguno"}
-ESTADOS = {"iniciado", "esperando", "completado", "sin_pendientes", "parcial", "fallido"}
+ESTADOS = {"iniciado", "esperando", "completado", "sin_pendientes", "parcial", "fallido", "rechazado"}
+# «rechazado»: el destino no ejecutó nada (p. ej. el Lanzador MONEYS con un mes cerrado); no es éxito ni fallo
 # Destinos que cuentan como «escribe en datos de Nieto» y gastos que piden huella (§ A20.7).
 ESCRIBE = {"sheet_maestro", "drive", "notion", "web", "splitwise", "sheet_moneys"}
 GASTA = {"anthropic_api", "cuota_claude"}

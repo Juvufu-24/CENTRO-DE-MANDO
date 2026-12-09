@@ -33,6 +33,7 @@ class Situacion:
     sin_senal: dict | None = None       # último `sin_senal`
     publicado: bool | None = None       # None: n8n no leído o motor sin interruptor
     ejecucion_en_curso: dict | None = None
+    revision_abierta: bool = False      # P16: una revisión de Nieto sin cerrar (revisiones.py)
 
 
 def calcular(p: Proceso, s: Situacion, ahora: datetime) -> str:
@@ -42,6 +43,8 @@ def calcular(p: Proceso, s: Situacion, ahora: datetime) -> str:
         return "sin_senal"
     if s.ejecucion_en_curso or (s.ultimo and s.ultimo["estado"] in EN_CURSO):
         return "en_curso"
+    if s.revision_abierta and not (s.ultimo and s.ultimo["estado"] in (p["confirma"].get("fallo") or [])):
+        return "revision"
     if s.ultimo:
         c = p["confirma"]
         est = s.ultimo["estado"]
@@ -129,6 +132,9 @@ def situaciones(c, registro) -> dict[str, Situacion]:
         if p.workflow_id:
             out[p.id].publicado = publicados.get(p.workflow_id)
             out[p.id].ejecucion_en_curso = en_curso.get(p.workflow_id)
+    for f in c.execute("SELECT DISTINCT proceso FROM revisiones WHERE estado IN ('abierta', 'vista')"):
+        if f["proceso"] in out:
+            out[f["proceso"]].revision_abierta = True
     return out
 
 

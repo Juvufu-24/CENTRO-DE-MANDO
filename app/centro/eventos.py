@@ -117,7 +117,8 @@ def validar(cuerpo, registro: Registro, permitidos: set[str]) -> dict:
     if isinstance(url, str) and url.startswith(PREFIJO_URL) and len(url) <= 500:
         ev["execution_url"] = url
     if p.sin_detalle:  # P15 / Q-M5: nada de Splitwise entra en la base
-        ev["resumen"] = None
+        # El motivo de un rechazo (mes cerrado, orden en marcha) lo escribe el Lanzador, no viene de Splitwise
+        ev["resumen"] = ev["resumen"] if ev["estado"] == "rechazado" else None
         ev["procesados"] = None
     return ev
 

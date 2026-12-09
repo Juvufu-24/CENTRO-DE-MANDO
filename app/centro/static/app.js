@@ -932,6 +932,7 @@ async function abreAviso(a) {
   if (a.boton === "rutina") acc.append(h("button", { class: "btn btn--sec", type: "button", text: "Abrir la rutina", onclick: () => { irVista("mandos"); abreRutina(); } }));
   if (a.boton === "salud") acc.append(h("button", { class: "btn btn--sec", type: "button", text: "Ver la salud de los motores", onclick: abreSalud }));
   if (a.tipo === "Acceso") acc.append(h("button", { class: "btn btn--sec", type: "button", text: "Ver las llaves", onclick: () => abrePrefs() }));
+  if (a.boton === "revision") return abreRevision(a);
   acc.append(a.estado === "resuelto"
     ? h("button", { class: "btn btn--ghost", type: "button", text: "Reabrir", onclick: async () => { await api("POST", "/api/avisos/" + a.id, { estado: "nuevo" }); cierraCapa(); await refrescar(); pinta(); } })
     : h("button", { class: "btn btn--ghost", type: "button", text: "Marcar resuelto", onclick: async () => { await api("POST", "/api/avisos/" + a.id, { estado: "resuelto" }); cierraCapa(); await refrescar(); pinta(); toast("Resuelto a mano. Queda en el Registro."); } }));
@@ -940,6 +941,33 @@ async function abreAviso(a) {
       h("span", { text: "Cuándo" }), h("b", { text: fmtDia(a.creado) + " " + fmtH(a.creado) + (a.n > 1 ? " · " + a.n + " veces, la última a las " + fmtH(a.actualizado) : "") }),
       h("span", { text: "Suena" }), h("b", { text: a.suena ? "sí" : "no" }), a.resuelto_como ? [h("span", { text: "Estado" }), h("b", { text: a.resuelto_como })] : null),
     acc);
+}
+
+/* Revisión de Nieto (P16, C-REV): se cierra «buena» o «rechazada», nunca sola */
+async function abreRevision(a) {
+  const r = await api("GET", "/api/revisiones");
+  const rv = r.status === 200 ? r.json.revisiones.find((x) => x.aviso_id === a.id) : null;
+  if (!rv) { toast("No encuentro la revisión de este aviso", true); return; }
+  const abierta = ["abierta", "vista"].includes(rv.estado);
+  const msg = h("p", { class: "motivo ko-txt", role: "alert" });
+  const nota = h("textarea", { maxlength: 500, rows: 3, "aria-label": "Nota", placeholder: "Qué está mal (sin importes ni datos de Splitwise)" });
+  const cierra = async (resultado) => {
+    msg.textContent = "";
+    const x = await api("POST", "/api/revisiones/" + rv.id + "/cerrar", { resultado, nota: nota.value });
+    if (x.status !== 200) { msg.textContent = x.json.error || "No se pudo cerrar"; return; }
+    cierraCapa(); toast(resultado === "buena" ? "Dada por buena. Ya se puede lanzar lo siguiente." : "Rechazada. Queda en el Registro.");
+    await refrescar(); pinta();
+  };
+  capa(cabCapa("Revisión"), h("p", { class: "mt2", text: rv.titulo }),
+    h("div", { class: "kv" }, h("span", { text: "Abierta" }), h("b", { text: fmtDia(rv.abierta_en) + " " + fmtH(rv.abierta_en) }),
+      h("span", { text: "Estado" }), h("b", { text: rv.estado + (rv.nota ? " · " + rv.nota : "") })),
+    rv.mirar.length ? [h("span", { class: "lab", text: "Dónde mirar" }), h("ul", {}, rv.mirar.map((t) => h("li", { text: t })))] : null,
+    rv.execution_url ? h("p", {}, h("a", { href: rv.execution_url, target: "_blank", rel: "noopener", text: "Ver la ejecución en n8n" })) : null,
+    abierta ? [h("p", { class: "motivo", text: "Mientras esté abierta no se puede lanzar otro ACTUALIZAR ni subir el CSV." }),
+      h("label", { class: "lab" }, "Nota (obligatoria para rechazar)", nota),
+      h("div", { class: "botonera" },
+        h("button", { class: "btn btn--lanzar", type: "button", text: "Dar por buena", onclick: () => cierra("buena") }),
+        h("button", { class: "btn btn--sec", type: "button", text: "Rechazar", onclick: () => cierra("rechazada") })), msg] : null);
 }
 
 /* ───────── Vista: Enviar (C-TRA-ENVIO) ───────── */

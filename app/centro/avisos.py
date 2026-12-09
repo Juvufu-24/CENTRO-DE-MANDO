@@ -48,6 +48,7 @@ REGLAS = [
     {"k": "rut", "n": "Fin de una rutina", "def": "suena", "grave": False},
     {"k": "tra", "n": "Transcripción rechazada", "def": "suena", "grave": False},
     {"k": "lan", "n": "Lanzado desde el Centro", "def": "registro", "grave": False},
+    {"k": "rech", "n": "Orden rechazada por su flujo", "def": "suena", "grave": False},
 ]
 VALORES = {"suena", "silencio", "registro"}
 FIJAS = {"acceso"}  # siempre suenan
@@ -126,7 +127,14 @@ def procesar(c: sqlite3.Connection, registro, ahora: datetime) -> int:
             nombre = p["nombre"]
             detalle = None if p.sin_detalle else e["resumen"]
             claude = p.motor.startswith("claude")
-            if e["estado"] in (p["confirma"].get("fallo") or []):
+            from .revisiones import ABREN, abrir_si_toca
+            abrir_si_toca(c, p, e, cuando, crear)
+            if e["estado"] == "rechazado":
+                crear(c, tipo="Rechazado", regla="rech", titulo=f"Rechazado: {nombre}", ahora=cuando,
+                      proyecto=p.proyecto, proceso=p.id, grave=False, detalle=e["resumen"] or "Sin motivo",
+                      clave=f"evento:{e['n']}")
+                hechos += 1
+            elif e["estado"] in (p["confirma"].get("fallo") or []):
                 tipo, regla = ("Error de Claude", "cl") if claude else ("Error de n8n", "err")
                 id_ = crear(c, tipo=tipo, regla=regla, titulo=f"Error: {nombre}", ahora=cuando, proyecto=p.proyecto,
                             proceso=p.id, grave=True, detalle=detalle or "Sin detalle: ver la ejecución",
@@ -141,12 +149,12 @@ def procesar(c: sqlite3.Connection, registro, ahora: datetime) -> int:
                       proyecto=p.proyecto, proceso=p.id, grave=True, detalle=e["resumen"], boton="interruptor",
                       agrupar=True)
                 hechos += 1
-            elif e["estado"] in (p["confirma"].get("parcial") or []):
+            elif e["estado"] in (p["confirma"].get("parcial") or []) and p.id not in ABREN:
                 crear(c, tipo="Revisión", regla="rev", titulo=f"Revisión: {nombre}", ahora=cuando,
                       proyecto=p.proyecto, proceso=p.id, grave=False,
                       detalle=detalle or "Terminó a medias: hay que mirarlo", clave=f"evento:{e['n']}")
                 hechos += 1
-            elif e["estado"] in (p["confirma"].get("ok") or []):
+            elif e["estado"] in (p["confirma"].get("ok") or []) or e["estado"] in (p["confirma"].get("parcial") or []):
                 resolver_solos(c, p.id, cuando)
             elif e["estado"] in ("iniciado", "esperando"):
                 resolver_solos(c, p.id, cuando, tipos=("Sin señal",))
