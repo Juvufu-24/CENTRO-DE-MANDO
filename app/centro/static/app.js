@@ -624,8 +624,8 @@ function vMandos() {
     if (flujos.length || d.candados.length) {
       cols.append(h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Flujos de n8n · " + PROY[k].n }), h("i")),
         h("p", { class: "prosa", text: "Interruptor a la izquierda; «play» a la derecha para lanzarlo ya. Todo cambio de interruptor pide confirmación (la huella en el móvil, la contraseña en el ordenador)." }),
-        flujos.map(flujoFila), d.candados.map(candadoFila),
-        d.sub.length ? h("p", { class: "motivo mt2", text: "Sin interruptor aquí: " + d.sub.map((x) => x.nombre).join(", ") + ". Son sub-flujos; entrarían en «todos» solo si H0-a lo exige." + (k === "moneys" ? " Las fases II y III se lanzan desde la guía." : "") }) : null));
+        flujos.map(flujoFila), d.candados.map(candadoFila), d.sub.filter((x) => x.lanzable && filtraQ(x.nombre)).map(subFila),
+        d.sub.some((x) => !x.lanzable) ? h("p", { class: "motivo mt2", text: "Sin interruptor aquí: " + d.sub.filter((x) => !x.lanzable).map((x) => x.nombre).join(", ") + ". Son sub-flujos; entrarían en «todos» solo si H0-a lo exige." + (k === "moneys" ? " Las fases II y III se lanzan desde la guía." : "") }) : null));
     }
     const cl = d.claude.filter((x) => filtraQ(x.nombre));
     if (cl.length) cols.append(h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Claude · " + PROY[k].n }), h("i")),
@@ -669,6 +669,12 @@ function playBoton(x) {
   if (!x.lanzable) return null;
   if (x.estado === "en_curso") return h("button", { class: "btn btn--sec btn--play", type: "button", disabled: true, "aria-label": "Ya está en curso", text: "…" });
   return h("button", { class: "btn btn--lanzar btn--play", type: "button", "aria-label": "Lanzar " + x.nombre, onclick: () => lanzar(x, false) }, ico("play"));
+}
+function subFila(x) {  // sub-flujo con entrada en el puente: sin interruptor, pero con «play»
+  return h("div", { class: "fl", "data-flujo": x.id }, h("span", { class: "sw-wrap" }),
+    h("span", { class: "fl__b" }, h("span", { class: "fl__n", text: x.nombre }), h("span", { class: "fl__s", text: "sub-flujo · lo lanza el puente" }),
+      h("span", { class: "fl__e" }, x.estado !== "programado" ? tag(x.estado) : null)),
+    h("span", { class: "fl__r" }, playBoton(x)));
 }
 function candadoFila(x) {
   return h("div", { class: "fl" }, h("span", { class: "sw-wrap" }, h("span", { class: "sw", role: "switch", "aria-checked": "true", "aria-disabled": "true", "aria-label": x.nombre + ": siempre encendido" }, h("span", { class: "sw__k" }))),
