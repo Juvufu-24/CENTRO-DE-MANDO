@@ -67,3 +67,11 @@ guarda en la base del Centro (`app/tests/test_lanzar.py`, `test_csv_llega_al_pue
   `despliegue/poner_limite_csv.sh` lo pone en el bloque vivo de nginx (con copia y vuelta atrás).
 - `moneys.fase1` tiene `accion_puente: moneys.csv`; en Mandos sale con ▶ y un formulario para elegir el CSV.
 - «Actualizar el mes» **aún no**: Q-M13 pide su «Revisión actualizar · mes» (P16), que no está hecha.
+
+## Publicado (09/12/2026, con el OK de Nieto)
+
+- Lanzador MONEYS v2: versión activa `445251e2…` (antes `a6358f89…`).
+- CM · PUENTE: versión activa `b67edfb6…` (antes `ece6017b…`).
+- Centro desplegado; límite de nginx medido desde fuera: 1,5 MB a `/api/procesos/x/lanzar` → 401 (llega al
+  Centro, sin sesión); 200 KB a `/api/acceso/contrasena` → 413 (el resto sigue en 64 KB).
+- Pendiente: la prueba real con un CSV solo de meses cerrados.
