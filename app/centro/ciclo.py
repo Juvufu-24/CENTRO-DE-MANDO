@@ -247,7 +247,7 @@ def bloqueos(c, cfg, registro, proceso: str, mes: str | None, ahora) -> list[dic
         out.append({"regla": "mes_cerrado", "motivo": f"{mayuscula(en_texto(mes))} está cerrado",
                     "riesgo": "Un mes cerrado no se toca. Si hace falta, reábrelo en la guía.", "saltable": False})
     if rv := _revision_abierta(c, proceso):
-        out.append({"regla": "revision", "motivo": f"antes hay que cerrar «{rv['titulo']}» (Avisos)",
+        out.append({"regla": "revision", "motivo": f"Antes hay que cerrar «{rv['titulo']}» (Avisos)",
                     "riesgo": cfg["riesgo_revision"], "saltable": True, "revision": rv["id"]})
     if mes is None:
         return out
@@ -313,8 +313,9 @@ def siguiente(cfg, meses: list[dict], ultimo: str) -> dict:
                 return {**base, "tipo": "en_curso", "texto": f"{n}: en marcha «{f['nombre']}»."}
             if d["estado"] == "por_revisar":
                 sig = f["corto"] if d["nota"] else resto[0]
-                return {**base, "tipo": "revisar", "texto": f"{n}: «{f['nombre']}» pendiente de revisión. "
-                                                            f"Próximo paso: {sig} (se desbloquea al cerrar la revisión)."}
+                tras = (f"Próximo paso: {sig} (se desbloquea al cerrar la revisión)." if m["acabado"]
+                        else "Hasta que la cierres, no se puede lanzar nada más.")
+                return {**base, "tipo": "revisar", "texto": f"{n}: «{f['nombre']}» pendiente de revisión. {tras}"}
             if d["estado"] == "rehacer":
                 return {**base, "tipo": "rehacer", "texto": f"{n}: hay que rehacer «{f['nombre']}»."}
             if d["estado"] == "pendiente" and not (f.get("al_acabar_el_mes") and not m["acabado"]):

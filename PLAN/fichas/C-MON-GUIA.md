@@ -1,5 +1,7 @@
 # C-MON-GUIA — Guía del ciclo mensual («Consolidación pendiente de revisión. Próximo paso: fase III de octubre»)
 
+> **Construida el 10/12/2026.** Lo que cambia respecto a esta ficha está en `02` § A26, que manda.
+
 Cubre: **C-MON-GUIA**. Usa § A11 (motor de ciclos), § A3, § A4, § A9, § A12, § A16.
 
 **Qué ve y qué hace Nieto.** En la pestaña Guía, una frase arriba con el siguiente paso del ciclo y,

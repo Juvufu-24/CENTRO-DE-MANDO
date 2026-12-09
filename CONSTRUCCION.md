@@ -211,9 +211,9 @@ tamaños de § A20.8, certificado, copia `/opt/centro.bak-<fecha>` (regla dura 3
 
 1. **Probar la llave en el Android de verdad** cuando haya dominio (C-ARM-ACCESO punto 1: la huella entra
    en menos de 5 s y la sesión sigue tras cerrar y abrir la app).
-2. **Guía de MONEYS** (C-MON-GUIA, § A11): fases, bloqueos, desbloqueo confirmado y revisiones; con ella,
-   lanzar las fases II y III.
+2. ~~Guía de MONEYS~~: hecha el 10/12/2026 (§ A26). Falta que deduzca de Splitwise y del Sheet (`moneys.detectar`).
 3. **Push y app instalable** (C-ARM-PWA, § A13), para que los avisos suenen con la app cerrada.
 4. **SSE** (`/api/vivo`) y las sondas que faltan del pie (C-ARM-PIE).
-5. **Protocolo de Cerveza** y las cifras de cada proyecto, cuando haya acceso de lectura.
+5. ~~Protocolo de Cerveza~~ y sus cifras de cabecera: hechos el 10/12/2026 (§ A26). Faltan las cifras de MONEYS y de
+   Transcripciones.
 6. El agente del portátil (§ A19.9) y el canal de consultas (C-CON-CANAL).

@@ -144,6 +144,11 @@ def test_ejemplo_de_nieto_no_se_importa_dos_veces_el_mismo_mes(mono, cliente, pu
     n = c.execute("SELECT COUNT(*) FROM acciones WHERE accion = 'desbloqueo' AND resultado LIKE '%duplica%'").fetchone()[0]
     c.close()
     assert n == 1
+    act = [x for x in cliente.get("/api/actividad").get_json()["datos"] if x["tipo"] == "accion"]
+    textos = {x["titulo"]: x["texto"] for x in act}
+    assert textos["Saltaste un bloqueo"].startswith("Fase I · CSV de Trade Republic · diciembre 2026 · Ya se importó")
+    assert textos["Cerraste una revisión"] == "Revisión fase I · diciembre 2026 · dada por buena"
+    assert {x["proyecto"] for x in act if x["titulo"] == "Saltaste un bloqueo"} == {"moneys"}
 
 
 def test_el_desbloqueo_caduca_y_vale_para_una_sola_regla(mono, reloj):

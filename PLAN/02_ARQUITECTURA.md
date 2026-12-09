@@ -1230,3 +1230,28 @@ interruptores sin esperar al puente.
    - **Las entradas invocables**: la del Lanzador v2 (MONEYS, punto 2) y Q-C1 de Cerveza (RAMA LOTE,
      9D, 9B: la playa).
    - **Comprobar** que `6. SQL` tiene un `executeWorkflowTrigger`, como suponía el catálogo de § A6.1.
+
+## A26. La guía de MONEYS y Protocolo, tal como se han construido (10/12/2026)
+
+Manda sobre § A11 y sobre las fichas C-MON-GUIA, C-MON-BLOQ-DESBLOQ y C-CER-PROT donde difieran.
+
+1. **El ciclo tiene dos fases, no cuatro** (`config/ciclos/moneys-mensual.yaml`): el **CSV** (fase I) y
+   **ACTUALIZAR** (II y después III), porque así se lanza (§ A25, Q-M13 a). Las fases II y III sueltas no se
+   lanzan desde el Centro.
+2. **El CSV lleva su mes.** El fichero no dice de qué mes es: lo elige Nieto entre los meses abiertos, y solo
+   lo sabe el Centro (`ciclo_lanzamientos`; no viaja al puente). Sin mes, el Centro no lo sube.
+3. **La fase I también abre revisión** («Revisión fase I · mes»), como pide P16. Q-M13 solo hablaba de
+   ACTUALIZAR. Mientras haya una abierta, ni CSV ni ACTUALIZAR.
+4. **Los bloqueos:** revisión abierta, mes ya importado y mes anterior sin terminar. Se evalúan en
+   `crear_lanzamiento`, da igual la pantalla. Todos se saltan con su riesgo, la huella, un solo uso y 10
+   minutos (P14). Si el puente no acepta la orden, el permiso no se gasta.
+5. **No bloquea** ACTUALIZAR sin CSV: con el mes en marcha se usa así por Telegram. Al acabar el mes, o si
+   entra un CSV después, la guía pide repetirlo.
+6. **Cerrar un mes** se apunta en la guía, en orden, y solo con todo revisado. Las dos marcas de MONEYS
+   (PRESUPUESTO y `ULTIMO_CERRADO`) las sigue poniendo Nieto. Los meses cerrados antes de la guía los rechaza
+   el Lanzador, para que siga valiendo el caso de control de § A25.6; los cerrados en la guía, el Centro.
+7. **Lo que no hace:** deducir de Splitwise ni del Sheet (necesita `moneys.detectar`, Q-M12). Lo lanzado por
+   Telegram se enseña sin mes, y Nieto dice «Está hecha». La pantalla lo avisa.
+8. **Protocolo** lee seis columnas del Sheet de Cerveza cada 10 minutos, con la cuenta de servicio que ya
+   existía (Q-M7 b). La clave solo la recibe `centro-tareas` (systemd `LoadCredential`), y el permiso que se
+   pide a Google es de solo lectura.

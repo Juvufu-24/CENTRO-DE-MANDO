@@ -111,3 +111,15 @@ una ejecución (búsqueda de ejecuciones del puente: 0).
 
 Nota: la ejecución del puente queda en «success» aunque el destino falle (el fallo viaja como evento al
 Centro). Es lo buscado: el puente hizo su trabajo.
+
+## Protocolo y la guía de MONEYS (10/12/2026): sin desplegar todavía
+
+1. Desplegar el Centro entero con `desplegar.sh`. Trae una dependencia nueva, `google-auth`.
+   La guía funciona desde ese momento. Protocolo dirá «El Centro todavía no lee el Sheet».
+2. `bash despliegue/poner_sheets.sh`: abre una ventana para elegir la clave de la cuenta de servicio de
+   Cerveza, la deja en `/etc/centro/sheets-cerveza.json` (root, 600) y se la da solo a `centro-tareas`, con
+   un añadido (`centro-tareas.service.d/sheets.conf`). Si el servicio no arranca, lo quita y lo deja como estaba.
+
+**Casos de control:** Protocolo debe decir **22 códigos** y **1.857 piezas** si nadie ha tocado el Sheet (M-46).
+La guía, hoy: «Diciembre 2026 está en marcha». **Sin medir:** que `centro-web` no vea la clave de
+`centro-tareas` (corren con el mismo usuario; el script lo comprueba y lo dice).

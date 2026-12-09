@@ -111,7 +111,12 @@ def actividad():
             texto = p["nombre"] if p else ", ".join(f"{k}: {v}" for k, v in par.items())
             if par.get("ciclo_mes"):
                 texto += f" · {ciclo.en_texto(par['ciclo_mes'])}"
-            del_ciclo = a["accion"] == "desbloqueo" or a["accion"].startswith("ciclo.")
+            if par.get("mes") and par.get("anio"):
+                texto += f" · {ciclo.en_texto(ciclo.mes_de_parametros(par))}"
+            if a["accion"] == "revision":
+                res = json.loads(a["resultado"] or "{}")
+                texto = " · ".join(t for t in (par.get("titulo"), {"buena": "dada por buena"}.get(res.get("resultado"), res.get("resultado")), res.get("nota")) if t)
+            del_ciclo = a["accion"] == "desbloqueo" or a["accion"].startswith("ciclo.") or par.get("accion") == "saltar_bloqueo"
             if del_ciclo:
                 texto = ciclo.texto_registro(app.config["CICLO"], par, json.loads(a["resultado"] or "{}"))
             filas.append({"en": a["en"], "tipo": "accion",

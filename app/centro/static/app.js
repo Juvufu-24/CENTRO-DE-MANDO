@@ -442,7 +442,7 @@ function pintaVistas() {
   const n = avisosNuevos(S.proy);
   vacia($("vistas"), VISTAS.map((v) => h("button", { class: "vista", type: "button", "aria-pressed": String(S.vista === v.k), disabled: !vistaDisponible(v.k),
     title: vistaDisponible(v.k) ? null : "Este proyecto no tiene esta vista", onclick: () => irVista(v.k) },
-  v.t, v.k === "protocolo" && S.protocolo && S.protocolo.nuevos ? h("span", { class: "badge badge--suave", "aria-label": S.protocolo.nuevos + " códigos nuevos", text: S.protocolo.nuevos }) : null,
+  v.t, v.k === "protocolo" && vistaDisponible(v.k) && S.protocolo && S.protocolo.nuevos ? h("span", { class: "badge badge--suave", "aria-label": S.protocolo.nuevos + " códigos nuevos", text: S.protocolo.nuevos }) : null,
   v.k === "avisos" && n ? h("span", { class: "badge", "aria-label": n + " avisos nuevos", text: n }) : null)));
   const enMas = ["protocolo", "guia", "registro"].includes(S.vista);
   const it = (k, t, i, extra) => h("button", { type: "button", "aria-current": (S.vista === k || (k === "mas" && enMas)) ? "page" : null,

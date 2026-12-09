@@ -1,5 +1,7 @@
 # C-CER-PROT — Códigos en protocolo de errores (Cerveza)
 
+> **Construida el 10/12/2026.** Lo que cambia respecto a esta ficha está en `02` § A26, que manda.
+
 **Cubre:** C-CER-PROT.
 
 **Qué ve y qué hace Nieto.** Una lista siempre al día de las piezas de la colección que están

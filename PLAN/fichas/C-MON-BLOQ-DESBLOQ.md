@@ -1,5 +1,7 @@
 # C-MON-BLOQ · C-MON-DESBLOQ — Botón bloqueado con su motivo («Noviembre no está consolidado») y «Saltar el bloqueo»
 
+> **Construida el 10/12/2026.** Lo que cambia respecto a esta ficha está en `02` § A26, que manda.
+
 Cubre: **C-MON-BLOQ**, **C-MON-DESBLOQ**. Usa § A11.1, § A11.3, § A11.4, § A2 (reconfirmación),
 § A4, § A6.1.
 

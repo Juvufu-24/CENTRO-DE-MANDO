@@ -491,3 +491,5 @@ button.cifra:hover{background:var(--sunken)}
 .guia__f .bloq .btn{align-self:flex-start}
 .guia__pie{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;justify-content:space-between;margin-top:var(--s4)}
 .guia__pie p{margin:0;max-width:70ch}
+.capa form.col label.lab{display:flex;flex-direction:column;gap:var(--s1,4px);align-items:stretch}
+.capa form.col select{min-height:var(--tap);font:inherit;color:inherit;background:var(--row);border:1px solid var(--line);border-radius:var(--r-sm);padding:0 var(--s3)}

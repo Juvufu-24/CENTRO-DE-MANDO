@@ -69,7 +69,10 @@ cinco hijos siguen vivos y hay que pararlos a mano.
 - **Enviar:** un link de YouTube o X va a la cola (simulada) con los dos campos del formulario.
 - **Registro:** lo que ha pasado y lo que has hecho.
 - **Preferencias:** vista, tema, qué suena, llaves (revocar; registrar, solo en el móvil) y cerrar la sesión.
-- **Guía de MONEYS** y **Protocolo de Cerveza:** «próximamente».
+- **Guía** (pestaña MONEYS): el siguiente paso del ciclo, las fases de cada mes abierto, por qué está
+  bloqueada una y cómo saltarlo, y el cierre del mes.
+- **Protocolo** (pestaña Cerveza): los códigos pendientes de identificar o revisar, con su historia. En
+  local lee `simulados/hoja_cerveza.json`.
 
 ## Pruebas
 
@@ -105,6 +108,9 @@ Las variables, sin valores, están en `.env.example` (raíz del repositorio). `C
 | `centro/rutinas.py` | La rutina de «la playa» | C-RUT, C-RUT-PLAYA |
 | `centro/avisos.py` | Avisos y qué suena | C-AV-PEST, C-AV-N8N, A9 |
 | `centro/enviar.py` | Enviar a la cola de Transcripciones | C-TRA-ENVIO |
+| `centro/ciclo.py`, `../config/ciclos/moneys-mensual.yaml` | La guía del ciclo: estado, bloqueos, desbloqueo y cierre | C-MON-GUIA, C-MON-BLOQ, C-MON-DESBLOQ, A26 |
+| `centro/revisiones.py` | Revisiones de Nieto | C-REV, A11.5 |
+| `centro/protocolo.py`, `centro/sheets.py`, `../config/protocolo.yaml` | Protocolo de Cerveza y la lectura del Sheet | C-CER-PROT, C-CAB-CER, A26 |
 | `centro/mandos.py` | Lo que pintan Mandos y Registro | interfaz v2 |
 | `centro/salud.py`, `../config/salud.yaml` | Sondas y pie de salud | C-ARM-PIE, A12 |
 | `centro/mantenimiento.py` | Retención y copias | A4, A20.12 |
