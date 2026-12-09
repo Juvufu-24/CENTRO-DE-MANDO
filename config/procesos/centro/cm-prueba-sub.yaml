@@ -1,0 +1,35 @@
+id: centro.cm-prueba-sub
+proyecto: centro
+nombre: CM · PRUEBA-SUB
+motor: n8n
+n8n:
+  workflow_id: bIeL6elxKakGX6ah
+  accion_puente: centro.prueba
+  interruptor: ninguno
+  en_todos: false
+  orden: 101
+lanzar:
+  parametros:
+  - nombre: falla
+    tipo: lista
+    valores: ["no", "si"]
+  reconfirmar: false
+  riesgo: null
+escribe: []
+gasta: []
+confirma:
+  ok:
+  - completado
+  - sin_pendientes
+  parcial:
+  - parcial
+  fallo:
+  - fallido
+  tiempo_max_min: 10
+horario: []
+margen_min: 20
+avisos_proximos: []
+ciclo: null
+nota: 'Destino de prueba del puente CM · PUENTE (regla 6). Caso de control del hito 3b:
+  lanzarlo desde el Centro con falla «no» (completado) y con falla «si» (fallido).
+  No escribe en ningún sitio. Se ejecuta a través del puente: no tiene interruptor.'

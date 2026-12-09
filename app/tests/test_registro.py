@@ -15,9 +15,9 @@ MAD = ZoneInfo("Europe/Madrid")
 
 def test_el_registro_real_es_valido():
     r = reg.cargar(PROCESOS)
-    assert len(r) == 31  # + ACTUALIZAR de MONEYS (§ A24) y CM · PRUEBA (caso de control del hito 1)
+    assert len(r) == 32  # + ACTUALIZAR de MONEYS (§ A24), CM · PRUEBA (hito 1) y CM · PRUEBA-SUB (destino del puente, hito 3b)
     # Todos los flujos de n8n del inventario, una sola entrada por id (§ A6.3)
-    assert len(r.de_n8n()) == 26
+    assert len(r.de_n8n()) == 27
 
 
 def test_todos_son_13_flujos():

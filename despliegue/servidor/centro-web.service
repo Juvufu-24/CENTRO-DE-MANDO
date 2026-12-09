@@ -12,6 +12,7 @@ User=centro
 Group=centro
 WorkingDirectory=/opt/centro/codigo/app
 EnvironmentFile=/etc/centro/comun.env
+EnvironmentFile=-/etc/centro/puente.env
 EnvironmentFile=/etc/centro/web.env
 ExecStart=/opt/centro/.venv/bin/gunicorn --workers 1 --threads 16 --bind 127.0.0.1:8030 \
     --timeout 30 --no-control-socket --access-logfile - --error-logfile - 'centro.web:crear_app()'

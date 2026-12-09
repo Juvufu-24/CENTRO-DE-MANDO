@@ -75,3 +75,22 @@ recarga), y comprueba las otras apps. No toca código, base ni secretos. Restaur
    `CONSTRUCCION.md`).
 7. El inventario del servidor (`SERVIDOR ORACLE/LEEME.md`) aún dice cuatro apps: es documentación de ese
    proyecto, y se actualiza allí.
+
+## Hito 3b — el puente `CM · PUENTE` (09/12/2026, en marcha)
+
+| Pieza | Estado |
+|---|---|
+| Flujo `CM · PUENTE` en n8n (`WjcdejeAAMb1pGrT`, webhook `POST /webhook/centro-mando`) | Creado por el MCP, **sin publicar**. Su código: `n8n/cm-puente.sdk.js` |
+| Catálogo cerrado | Una acción: `centro.prueba` → `CM · PRUEBA-SUB` (`bIeL6elxKakGX6ah`), parámetro `falla` ∈ {no, si} |
+| Registro | `config/procesos/centro/cm-prueba-sub.yaml` (`accion_puente: centro.prueba`, sin interruptor) |
+| Emisor de eventos | `puente` en `config/emisores.yaml` (motores n8n) |
+| Secreto | `bash despliegue/poner_puente.sh` → `/etc/centro/puente.env` (root, 600), que leen `centro-web` y `centro-tareas` (no `centro-n8n`); «Bearer T» queda en el portapapeles para la credencial |
+| Credencial `CM · PUENTE` en n8n (Header Auth, `Authorization`) | **Falta**: la crea Nieto. Al crear el flujo, n8n asignó sola al webhook la credencial de Cerveza «X-Sync-Token — Coleccion Web»: se sustituye por `CM · PUENTE` en los cinco nodos antes de publicar |
+
+Orden para ponerlo en marcha: desplegar la rama (las unidades leen `puente.env`) → `poner_puente.sh` →
+crear la credencial → Claude la pone en los nodos → publicar el puente → modo `completo` → casos de control:
+
+1. Lanzar `CM · PRUEBA-SUB` con falla «no» desde el Centro → 202, evento `iniciado` y `completado`, el lanzamiento termina.
+2. Con falla «si» → evento `fallido`.
+3. Una orden con `lanzamiento_id` inventado → el Centro responde 403 al verificar y el puente no ejecuta nada.
+4. Una acción fuera del catálogo → el puente responde 400.

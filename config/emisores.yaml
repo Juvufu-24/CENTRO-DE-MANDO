@@ -2,7 +2,9 @@
 # El token de cada emisor NO está aquí: su hash SHA-256 va en la variable
 # CENTRO_TOKEN_<EMISOR>_SHA256 del .env del servidor (guiones del nombre como «_»).
 emisores:
-  n8n:                  # 10. CONTROL…, ERRORES MONEYS, el puente: solo flujos de n8n
+  n8n:                  # 10. CONTROL…, ERRORES MONEYS: solo flujos de n8n
+    motores: [n8n]
+  puente:               # CM · PUENTE (§ A6.1): su token es el mismo con el que el Centro lo llama
     motores: [n8n]
   portatil:             # el agente del portátil: solo su cola
     motores: [claude-portatil]
