@@ -612,9 +612,10 @@ function vMandos() {
   if (proys.includes("cerveza") && S.rutinas && filtraQ("publicar las fotos de una colección rutina")) out.push(rutinaBloque());
   const bloqueTodos = h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Interruptor de todos los flujos" }), h("i")),
     h("p", { class: "prosa", text: "Se queda como lo dejes: ninguna rutina ni ningún botón lo cambia por su cuenta. El estado es el que dice n8n en cada lectura." }));
-  if (S.proy === "todos") bloqueTodos.append(todosBoton("global"));
-  proys.forEach((k) => bloqueTodos.append(todosBoton(k)));
-  out.push(bloqueTodos);
+  // Solo los ámbitos que tienen «todos» en el servidor: Pruebas no lo tiene (sus flujos van fuera de «todos»)
+  const ambitos = (S.proy === "todos" ? ["global"] : []).concat(proys).filter((k) => S.mandos.todos[k]);
+  ambitos.forEach((k) => bloqueTodos.append(todosBoton(k)));
+  if (ambitos.length) out.push(bloqueTodos);
   const cols = h("div", { class: "cols" });
   for (const k of proys) {
     const d = S.mandos.proyectos[k];
