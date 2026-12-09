@@ -20,3 +20,6 @@ CLAVE*
 *clave*.txt
 TOKEN*
 *token*.txt
+
+# Copias de flujos de producción antes de cambiarlos (CLAUDE.md): llevan ids de credenciales. No se versionan.
+n8n/copias/
