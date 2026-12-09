@@ -4,12 +4,16 @@ nombre: 1. FASE I Imputs
 motor: n8n
 n8n:
   workflow_id: Nr7Chj5RIUqzwBvV
-  accion_puente: null
+  accion_puente: moneys.csv
   interruptor: ninguno
   en_todos: false
   orden: 100
 lanzar:
-  parametros: []
+  parametros:
+  - nombre: archivo
+    tipo: archivo
+    extension: .csv
+    max_bytes: 2097152
   reconfirmar: true
   riesgo: null
 escribe:
@@ -29,5 +33,6 @@ horario: []
 margen_min: 120
 avisos_proximos: []
 ciclo: null
-nota: 'Desde el 01/12/2026 (§ A24) es un sub-flujo: la lanza el Lanzador v2 con el
-  CSV y el periodo. Ya no tiene disparador propio ni horario.'
+nota: 'Subir el CSV de Trade Republic (§ A25.4): el Centro lo manda al puente, el puente al
+  Lanzador v2 (su entrada «Orden del Centro») y el Lanzador lo guarda en Drive y lanza la fase I, igual
+  que por Telegram. El Centro no guarda el archivo; n8n sí, como con Telegram (decisión de Nieto, 09/12).'

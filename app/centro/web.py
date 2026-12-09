@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 from datetime import timedelta
 
 from flask import Flask, jsonify, render_template
@@ -13,6 +14,7 @@ from .config import Config, cargar_tokens_emisores
 # Lo que cambia algo fuera del Centro: interruptores, lanzar, rutinas y enviar a la cola.
 RUTAS_QUE_ACTUAN = ("/api/flujos/", "/api/todos/", "/api/procesos/", "/api/rutinas/", "/api/enviar")
 RUTAS_INTERRUPTORES = ("/api/flujos/", "/api/todos/")
+RUTA_LANZAR = re.compile(r"^/api/procesos/[^/]+/lanzar$")
 TEXTO_SOLO_LECTURA = ("El Centro está en solo lectura (hito 1): mira n8n, pero no enciende, apaga ni lanza nada. "
                       "Eso llega con el hito 3.")
 TEXTO_INTERRUPTORES = ("De momento el Centro enciende y apaga flujos, pero todavía no lanza procesos ni envía a la "
@@ -39,7 +41,7 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
               clave_hash: str | None = None) -> Flask:
     config = config or Config()
     app = Flask(__name__)
-    app.config["MAX_CONTENT_LENGTH"] = 16 * 1024  # § A20.5: 16 KB por petición (la ruta del CSV tendrá el suyo)
+    app.config["MAX_CONTENT_LENGTH"] = 16 * 1024  # § A20.5: 16 KB por petición; la de lanzar, 4 MB (el CSV)
     app.config["CENTRO"] = config
     app.config["RELOJ"] = reloj
     app.config["REGISTRO"] = reg.cargar(config.procesos)  # si el registro está mal, no arranca
@@ -72,6 +74,8 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     @app.before_request
     def solo_lectura():
         from flask import request
+        if request.method == "POST" and RUTA_LANZAR.match(request.path):
+            request.max_content_length = 4 * 1024 * 1024  # § A25.4: el CSV (2 MB en base64), solo aquí
         texto = bloqueo_por_modo(app.config["MODO"], request.method, request.path)
         if texto:
             return jsonify(error="solo_lectura" if app.config["MODO"] == "lectura" else "aun_no",

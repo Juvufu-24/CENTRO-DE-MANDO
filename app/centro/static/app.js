@@ -583,7 +583,7 @@ async function lanzar(m, re, params) {
   if (!S.confirmaCon) await cargaAcceso();
   const lista = m.parametros || [];
   if (lista.length && !params) return eligeParametros(m, re);
-  const que = (re ? "Reintentar: " : m.motor === "claude-portatil" ? "Poner en cola: " : "Lanzar ahora: ") + m.nombre + (params ? " · " + Object.values(params).join(", ") : "");
+  const que = (re ? "Reintentar: " : m.motor === "claude-portatil" ? "Poner en cola: " : "Lanzar ahora: ") + m.nombre + (params ? " · " + Object.values(params).map((v) => v && v.nombre ? v.nombre : v).join(", ") : "");
   const notas = [];
   if (m.motor === "n8n") notas.push("Lo lanza el puente con la misma entrada que Telegram.");
   if (m.motor === "claude-nube") notas.push("Rutina de Claude en la nube: gasta cuota de la suscripción.");
@@ -597,10 +597,50 @@ async function lanzar(m, re, params) {
   await refrescar(); pinta();
 }
 function eligeParametros(m, re) {
-  const elegidos = {};
-  const p = m.parametros[0];
-  capa(cabCapa(m.nombre), h("p", { class: "prosa", text: p.nombre === "coleccion" ? "Elige la colección. El importador mueve 17 por vez en EDU y 20 en las demás." : "Elige " + p.nombre + "." }),
-    h("div", { class: "opciones" }, (p.valores || []).map((v) => h("button", { class: "op", type: "button", text: v, onclick: () => { elegidos[p.nombre] = v; cierraCapa(); lanzar(m, re, elegidos); } }))));
+  const ps = m.parametros;
+  if (ps.length === 1 && ps[0].tipo === "lista") {  // una sola lista: un botón por opción
+    const p = ps[0], elegidos = {};
+    capa(cabCapa(m.nombre), h("p", { class: "prosa", text: p.nombre === "coleccion" ? "Elige la colección. El importador mueve 17 por vez en EDU y 20 en las demás." : "Elige " + p.nombre + "." }),
+      h("div", { class: "opciones" }, (p.valores || []).map((v) => h("button", { class: "op", type: "button", text: v, onclick: () => { elegidos[p.nombre] = v; cierraCapa(); lanzar(m, re, elegidos); } }))));
+    return;
+  }
+  // Varios parámetros, o un archivo: un formulario. El servidor vuelve a comprobarlo todo.
+  const msg = h("p", { class: "motivo ko-txt", role: "alert" });
+  const campos = ps.map((p) => {
+    let el;
+    if (p.tipo === "lista") el = h("select", { "aria-label": p.nombre }, p.valores.map((v) => h("option", { value: v, text: v })));
+    else if (p.tipo === "entero") el = h("input", { type: "number", inputmode: "numeric", min: p.min, max: p.max, step: 1, "aria-label": p.nombre, required: true });
+    else el = h("input", { type: "file", accept: p.extension, "aria-label": p.nombre, required: true });
+    return { p, el };
+  });
+  const boton = h("button", { class: "btn btn--lanzar btn--grande", type: "submit", text: "Seguir" });
+  const leer = (f) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => ko(r.error); r.readAsDataURL(f); });
+  capa(cabCapa(m.nombre),
+    h("form", { class: "col", onsubmit: async (ev) => {
+      ev.preventDefault();
+      msg.textContent = "";
+      const elegidos = {};
+      for (const { p, el } of campos) {
+        if (p.tipo === "lista") elegidos[p.nombre] = el.value;
+        else if (p.tipo === "entero") {
+          const v = Number(el.value);
+          if (!Number.isInteger(v) || v < p.min || v > p.max) { msg.textContent = p.nombre + ": entre " + p.min + " y " + p.max; el.focus(); return; }
+          elegidos[p.nombre] = v;
+        } else {
+          const f = el.files && el.files[0];
+          if (!f) { msg.textContent = "Elige el archivo " + p.extension; return; }
+          if (!f.name.toLowerCase().endsWith(p.extension.toLowerCase())) { msg.textContent = "Tiene que ser un archivo " + p.extension; return; }
+          if (f.size > p.max_bytes) { msg.textContent = "El archivo pasa de " + Math.floor(p.max_bytes / 1024) + " KB"; return; }
+          boton.disabled = true;
+          try { elegidos[p.nombre] = { nombre: f.name, contenido: await leer(f) }; } catch (e) { boton.disabled = false; msg.textContent = "No se pudo leer el archivo"; return; }
+        }
+      }
+      cierraCapa();
+      lanzar(m, re, elegidos);
+    } },
+      campos.map(({ p, el }) => h("label", { class: "lab" }, p.tipo === "archivo" ? "Archivo " + p.extension + " (hasta " + Math.floor(p.max_bytes / 1024) + " KB)" : p.nombre, el)),
+      m.id === "moneys.fase1" ? h("p", { class: "motivo", text: "El CSV de Trade Republic. El Centro no lo guarda: lo pasa al Lanzador, que lo deja en Drive y lanza la fase I, como por Telegram." }) : null,
+      boton, msg));
 }
 
 /* ───────── Vista: Mandos ───────── */

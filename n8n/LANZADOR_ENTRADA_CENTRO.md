@@ -35,3 +35,35 @@ Los dos cambios que no son añadidos:
 disco del servidor, igual que hace hoy el camino de Telegram con `Bajar CSV`. La regla de C-LAN-MON
 («el CSV no toca el disco») se puede cumplir en la app del Centro, pero no dentro de n8n mientras su
 almacén binario sea `filesystem`. Lo decide Nieto (pregunta abierta).
+
+## El puente: acción `moneys.csv` (09/12/2026)
+
+`CM · PUENTE` (`WjcdejeAAMb1pGrT`); la versión anterior, `ece6017b…`, sigue en su historial de n8n.
+
+| Nodo | Qué hace |
+|---|---|
+| `Huella del archivo` (Crypto, SHA256) | Entre el webhook y `Validar orden`: sha256 del `archivo` (base64) que trae la orden |
+| `Validar orden` | Catálogo con `moneys.csv` → `moneys.fase1`. Exige `parametros = {archivo: {nombre .csv, sha256, tamano ≤ 2 MB}}` y que el sha256 del contenido sea el que firmó el Centro. Una acción sin archivo que traiga uno se rechaza |
+| `Según la acción` | Segunda salida, `moneys.csv` |
+| `Entradas · CSV` → `Ejecutar Lanzador MONEYS v2` | `{orden: "csv", nombre, archivo}` a la entrada «Orden del Centro»; error → `Evento de fallo` |
+| `Evento final` | `rechazado` del Lanzador → `fallido` con «Rechazado: <motivo>» |
+
+El Centro verifica por la URL solo `{nombre, sha256, tamano}`: el contenido no viaja por la URL ni se
+guarda en la base del Centro (`app/tests/test_lanzar.py`, `test_csv_llega_al_puente_fuera_de_parametros_y_no_se_guarda`).
+
+| Ejecución | Caso | Resultado |
+|---|---|---|
+| 3630 | CSV correcto, Lanzador fijado a «rechazado» | Pasa la verificación; evento `fallido` «Rechazado: …» |
+| 3631 | Contenido cambiado (sha256 distinto) | 400 «el archivo no es el que firmó el Centro»; nada se ejecuta |
+| 3632 | `centro.prueba` | Igual que antes (`completado`, sub-ejecución 3633 de CM · PRUEBA-SUB) |
+
+**Estado:** borrador, **sin publicar**, igual que el Lanzador.
+
+## El Centro
+
+- Parámetro de tipo `archivo` (`registro.py`, `lanzar.py`): `.csv`, hasta 2 MB; solo sus datos van a
+  `parametros`, a la huella y al registro; el contenido, solo en memoria durante la petición, al puente.
+- La ruta de lanzar admite 4 MB (Flask y nginx); el resto sigue en 16 KB / 64 KB.
+  `despliegue/poner_limite_csv.sh` lo pone en el bloque vivo de nginx (con copia y vuelta atrás).
+- `moneys.fase1` tiene `accion_puente: moneys.csv`; en Mandos sale con ▶ y un formulario para elegir el CSV.
+- «Actualizar el mes» **aún no**: Q-M13 pide su «Revisión actualizar · mes» (P16), que no está hecha.

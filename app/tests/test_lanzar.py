@@ -154,3 +154,55 @@ def test_sin_acuse_del_puente_en_60_s_es_error(cliente, anonimo, puente, huella,
     filas = {f["id"]: f for f in cliente.get("/api/procesos").get_json()["datos"]["procesos"]}
     assert filas["cerveza.sql"]["estado"] == "error"
     assert filas["cerveza.marcas"]["estado"] != "error"
+
+
+# ───────── El CSV de Trade Republic (§ A25.4) ─────────
+import base64
+import hashlib
+
+CSV = "Fecha;Concepto;Importe\n2026-12-01;PRUEBA;-1,00\n".encode()
+B64 = base64.b64encode(CSV).decode()
+
+
+def _csv(nombre="TR Diciembre 2026.csv", contenido=B64):
+    return {"archivo": {"nombre": nombre, "contenido": contenido}}
+
+
+def test_csv_llega_al_puente_fuera_de_parametros_y_no_se_guarda(cliente, anonimo, puente, huella, config):
+    datos = {"nombre": "TR Diciembre 2026.csv", "sha256": hashlib.sha256(B64.encode()).hexdigest(), "tamano": len(CSV)}
+    r = _lanzar(cliente, "moneys.fase1", _csv())
+    assert r.status_code == 403 and r.get_json()["parametros"] == {"id": "moneys.fase1", "archivo": datos}
+    r = _lanzar(cliente, "moneys.fase1", _csv(), permiso=huella({"id": "moneys.fase1", "archivo": datos}))
+    assert r.status_code == 202
+    lid = r.get_json()["lanzamiento_id"]
+    assert puente.recibido == [{"accion": "moneys.csv", "parametros": {"archivo": datos}, "lanzamiento_id": lid,
+                                "archivo": B64}]
+    # El puente verifica con los datos del archivo (no con su contenido)
+    assert _verificar(anonimo, lid, "moneys.csv", {"archivo": datos}).get_json() == {"valido": True}
+    # Ni el contenido ni un trozo suyo están en la base
+    crudo = open(config.db, "rb").read()
+    assert B64.encode() not in crudo and b"PRUEBA;-1,00" not in crudo
+
+
+@pytest.mark.parametrize("archivo, motivo", [
+    ({"nombre": "TR.xlsx", "contenido": B64}, "tiene que ser un archivo .csv"),
+    ({"nombre": "../TR.csv", "contenido": B64}, "tiene que ser un archivo .csv"),
+    ({"nombre": "TR.csv", "contenido": "esto no es base64!"}, "no llega bien codificado"),
+    ({"nombre": "TR.csv", "contenido": ""}, "está vacío"),
+    ({"nombre": "TR.csv"}, "debe traer nombre y contenido"),
+])
+def test_csv_mal_se_rechaza_antes_de_nada(cliente, puente, archivo, motivo):
+    r = _lanzar(cliente, "moneys.fase1", {"archivo": archivo})
+    assert r.status_code == 400 and motivo in r.get_json()["error"] and puente.recibido == []
+
+
+def test_csv_de_mas_de_2_mb_se_rechaza(cliente, puente):
+    grande = base64.b64encode(b"x" * (2 * 1024 * 1024 + 1)).decode()
+    r = _lanzar(cliente, "moneys.fase1", _csv(contenido=grande))
+    assert r.status_code == 400 and "pasa de" in r.get_json()["error"] and puente.recibido == []
+
+
+def test_el_limite_de_4_mb_es_solo_para_lanzar(cliente):
+    relleno = "x" * (64 * 1024)
+    assert cliente.post("/api/procesos/moneys.fase1/lanzar", json={"parametros": {"relleno": relleno}}).status_code == 400
+    assert cliente.post("/api/acceso/contrasena", json={"contrasena": relleno}).status_code == 413

@@ -1,3 +1,7 @@
+// AVISO (09/12/2026): este archivo es la versión de la acción `centro.prueba`. La acción `moneys.csv`
+// (nodos «Huella del archivo», «Entradas · CSV», «Ejecutar Lanzador MONEYS v2» y los cambios en «Validar orden»
+// y «Evento final») se hizo con update_workflow y está descrita en n8n/LANZADOR_ENTRADA_CENTRO.md. Para
+// reconstruir el puente, parte del flujo de n8n, no de aquí.
 import { workflow, node, trigger, sticky, newCredential, ifElse, switchCase, expr } from '@n8n/workflow-sdk';
 
 const entrada = trigger({

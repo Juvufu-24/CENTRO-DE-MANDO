@@ -19,7 +19,7 @@ ESTADOS = {"iniciado", "esperando", "completado", "sin_pendientes", "parcial", "
 # Destinos que cuentan como «escribe en datos de Nieto» y gastos que piden huella (§ A20.7).
 ESCRIBE = {"sheet_maestro", "drive", "notion", "web", "splitwise", "sheet_moneys"}
 GASTA = {"anthropic_api", "cuota_claude"}
-TIPOS_PARAM = {"lista", "entero"}
+TIPOS_PARAM = {"lista", "entero", "archivo"}
 
 OBLIGATORIOS = ["id", "proyecto", "nombre", "motor", "lanzar", "escribe", "gasta",
                 "confirma", "horario", "margen_min"]
@@ -131,6 +131,9 @@ def _validar_uno(d: Any, ruta: Path, raiz: Path) -> list[str]:
                 e.append(f"{rel}: parámetro mal declarado {p!r} (tipos: {sorted(TIPOS_PARAM)}; sin texto libre, § A20.10)")
             elif p["tipo"] == "lista" and not p.get("valores"):
                 e.append(f"{rel}: el parámetro «{p['nombre']}» de tipo lista necesita valores")
+            elif p["tipo"] == "archivo" and (not str(p.get("extension", "")).startswith(".")
+                                             or not isinstance(p.get("max_bytes"), int) or p["max_bytes"] <= 0):
+                e.append(f"{rel}: el parámetro «{p['nombre']}» de tipo archivo necesita extension (.csv) y max_bytes")
 
     c = d["confirma"]
     if not isinstance(c, dict) or not isinstance(c.get("tiempo_max_min"), int):
