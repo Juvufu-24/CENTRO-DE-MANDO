@@ -1209,7 +1209,7 @@ interruptores sin esperar al puente.
        `client_body_buffer_size` de 2 MB en el bloque del Centro.
    - **Al terminar** se enseñan los posibles duplicados que da el resumen (§ A24.3), sin guardarlos.
 5. **Revisiones (P16).** ACTUALIZAR encadena II y III en una sola orden, y P16 pide cerrar la revisión
-   de una fase antes de la siguiente. **Q-M13**; mientras Nieto no conteste, vale la recomendación:
+   de una fase antes de la siguiente. **Q-M13, contestada el 09/12/2026 con la recomendación (a):**
    una sola «Revisión actualizar · mes», que hay que cerrar antes del siguiente ACTUALIZAR o de la fase
    I del mes siguiente.
 6. **Caso de control** (sin tocar datos): pedir ACTUALIZAR de **noviembre de 2026**, que ya está

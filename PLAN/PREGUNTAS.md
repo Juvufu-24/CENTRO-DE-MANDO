@@ -385,3 +385,4 @@ semana»).
   - (b) Dos revisiones, la de la II y la de la III, abiertas a la vez al terminar.
   - (c) Desde el Centro no se usa ACTUALIZAR: II y III por separado, con su revisión entre medias.
 - **Recomiendo (a):** es como lo usas ya por Telegram, y deja una sola cosa que mirar.
+- **Respuesta de Nieto (09/12/2026): (a)**, una sola «Revisión actualizar · mes».
