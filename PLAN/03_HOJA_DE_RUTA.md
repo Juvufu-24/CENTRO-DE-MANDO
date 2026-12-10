@@ -14,7 +14,7 @@ cuando» y casos de control). El proyecto va en cuatro tramos.
 Sin pantallas nuevas: en la interfaz actual solo se arreglan fallos, porque se va a sustituir.
 
 1. **Desplegar la rama**: hecho el 10/12/2026. **Noviembre de MONEYS, cerrado**
-   en el Sheet y en el Lanzador (§ A26.9); falta «Cerrar el mes» en la guía, que lo pulsa Nieto.
+   en el Sheet, en el Lanzador (§ A26.9) y en la guía (10/12/2026).
 2. **Probar de verdad «la playa»**, la rutina «Publicar las fotos de una colección» (hito 7): **hecho el
    10/12/2026** con 3 fotos de NACHO TALONA, de la carpeta a la web en 8 min 32 s (duraciones en M-58). Antes,
    los pasos 2 a 5 con «RAMA LOTE completa» (M-56).
@@ -22,12 +22,15 @@ Sin pantallas nuevas: en la interfaz actual solo se arreglan fallos, porque se v
 
 ### Tramo 2 · Nueva interfaz en producción
 
-Nieto ha preparado en otro chat una actualización profunda de la interfaz. Empieza cuando entregue ese
-diseño; hasta entonces no se sabe su tamaño.
+Nieto ha preparado en otro chat una actualización profunda de la interfaz. Su tamaño no se sabe hasta que
+entregue el documento.
 
-1. Cruzar el diseño con lo que ya hace el Centro: qué cambia, qué falta en la API y qué sobra.
-2. Construirla en local, contra simulados, sin tocar las reglas del servidor (permisos, bloqueos, P15).
-3. Desplegarla, con copia y vuelta atrás.
+1. `TRASPASO_INTERFAZ.md`: lo que hay hoy y lo que no se puede romper. **Hecho el 10/12/2026.**
+2. El chat de la interfaz lo lee, analiza la web y deja `INTERFAZ_V3.md`. Solo analiza: no toca código.
+3. **Un chat nuevo** lee los dos, los cruza y lleva las diferencias a Nieto. Desde ahí todo se dirige en ese
+   chat; el de la interfaz y el de la construcción se cierran.
+4. Construirla en local, contra simulados, sin tocar las reglas del servidor (permisos, bloqueos, P15).
+5. Desplegarla, con copia y vuelta atrás.
 
 **Hecho cuando** Nieto hace con ella, en producción, desde el ordenador y desde el Android, lo mismo que
 con la actual: entrar, ver, encender, lanzar, revisar y seguir la guía.
