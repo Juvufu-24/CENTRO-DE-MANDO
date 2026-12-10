@@ -12,7 +12,8 @@ from .config import Config, cargar_tokens_emisores
 
 
 # Lo que cambia algo fuera del Centro: interruptores, lanzar, rutinas y enviar a la cola.
-RUTAS_QUE_ACTUAN = ("/api/flujos/", "/api/todos/", "/api/procesos/", "/api/rutinas/", "/api/enviar")
+RUTAS_QUE_ACTUAN = ("/api/flujos/", "/api/todos/", "/api/procesos/", "/api/rutinas/", "/api/enviar",
+                    "/api/horarios/")
 RUTAS_INTERRUPTORES = ("/api/flujos/", "/api/todos/")
 RUTA_LANZAR = re.compile(r"^/api/procesos/[^/]+/lanzar$")
 TEXTO_SOLO_LECTURA = ("El Centro está en solo lectura (hito 1): mira n8n, pero no enciende, apaga ni lanza nada. "
@@ -57,7 +58,8 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     app.config["SOLO_LECTURA"] = app.config["MODO"] == "lectura"
     db.iniciar(config.db)
 
-    from . import (acceso, avisos, ciclo, enviar, estados, eventos, interruptores, lanzar, llaves, mandos, protocolo, revisiones, rutinas,
+    from . import (acceso, avisos, ciclo, enviar, estados, eventos, interruptores, lanzar, llaves, mandos, programador, protocolo, revisiones,
+                   rutinas,
                    salud as salud_motores)
     from .n8n_cliente import ClienteN8n
     app.config["EMISORES"] = eventos.cargar_emisores(config.emisores, app.config["REGISTRO"])
@@ -71,7 +73,7 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     app.config["CICLO"] = ciclo.cargar(config.ciclo, app.config["REGISTRO"])
     app.config["RUTINAS"] = rutinas.cargar(config.rutinas, app.config["REGISTRO"])
     for m in (acceso, llaves, eventos, estados, interruptores, lanzar, salud_motores, avisos, rutinas, enviar, mandos, revisiones,
-              protocolo, ciclo):
+              protocolo, ciclo, programador):
         app.register_blueprint(m.bp)
 
     @app.before_request

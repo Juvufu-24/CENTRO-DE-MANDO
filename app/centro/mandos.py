@@ -16,7 +16,8 @@ bp = Blueprint("mandos", __name__)
 
 ACCIONES = {
     "flujo.encender": "Encendiste", "flujo.apagar": "Apagaste", "todos.encender": "Encendiste todos",
-    "todos.apagar": "Apagaste todos", "lanzamiento": "Lanzaste", "rutina.empezada": "Empezaste la rutina",
+    "todos.apagar": "Apagaste todos", "horario.encender": "Encendiste el horario de",
+    "horario.apagar": "Apagaste el horario de", "lanzamiento": "Lanzaste", "rutina.empezada": "Empezaste la rutina",
     "rutina.cancelada": "Cancelaste la rutina", "enviar": "Enviaste a la cola", "llave.registrada": "Registraste una llave",
     "llave.revocada": "Revocaste una llave", "aviso.resuelto_a_mano": "Resolviste un aviso a mano",
     "aviso.reabierto": "Reabriste un aviso", "ajuste": "Cambiaste qué suena",
@@ -38,13 +39,14 @@ def item(p, sit, leidos, ahora) -> dict:
     est = calcular(p, sit, ahora)
     accion, motivo = entrada(p)
     guia = bloqueo_guia(p)
-    sig = proxima(p, ahora)
+    sig = proxima(p, ahora, sit)
     f = leidos.get(p.workflow_id) if p.workflow_id else None
     return {
         "id": p.id, "proyecto": p.proyecto, "nombre": p["nombre"], "motor": p.motor,
         "interruptor": p.interruptor, "en_todos": bool((p.get("n8n") or {}).get("en_todos")),
         "publicado": None if f is None else bool(f["publicado"]),
         "borrador_distinto": None if f is None or f["borrador_distinto"] is None else bool(f["borrador_distinto"]),
+        "programado": sit.programado,
         "horario": _horario(p), "proxima": db.iso(sig) if sig else None,
         "estado": est, "estado_nombre": NOMBRES[est], "cuando": cuando(p, est, sit, ahora),
         "lanzable": accion is not None and guia is None, "motivo_no": motivo or guia,

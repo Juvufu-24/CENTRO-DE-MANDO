@@ -8,7 +8,7 @@ const LOCAL = document.body.dataset.local === "1";
 const PRUEBA = document.body.dataset.prueba === "1";
 const SOLO = document.body.dataset.solo === "1";  // hito 1: solo lectura (el servidor lo hace cumplir)
 const TXT_SOLO = "Solo lectura (hito 1): el Centro mira n8n, pero no enciende, apaga ni lanza nada.";
-const RUTAS_QUE_ACTUAN = ["/api/flujos/", "/api/todos/", "/api/procesos/", "/api/rutinas/", "/api/enviar"];
+const RUTAS_QUE_ACTUAN = ["/api/flujos/", "/api/todos/", "/api/procesos/", "/api/rutinas/", "/api/enviar", "/api/horarios/"];
 // Hito 3a (§ A25.7): enciende y apaga, pero todavía no lanza ni envía (el servidor lo hace cumplir).
 const SOLO_INTERRUPTORES = document.body.dataset.modo === "interruptores";
 const TXT_INTERRUPTORES = "De momento el Centro enciende y apaga flujos, pero todavía no lanza procesos ni envía a la cola: eso llega con el puente.";
@@ -565,7 +565,7 @@ function detalle(p) {
     if (u.resumen) out.push(h("p", { class: "prosa", text: u.resumen }));
   } else out.push(h("p", { class: "prosa", text: "Sin eventos todavía." }));
   if (p.estado === "en_curso") out.push(h("p", { class: "motivo", text: "Sin porcentaje: el flujo no emite avance." }));
-  if (m.horario) out.push(h("p", { class: "motivo", text: "Horario: " + m.horario + (m.proxima && m.publicado !== false ? " · próxima: " + fmtH(m.proxima) : "") + (m.publicado === false ? " · apagado: no correrá" : "") }));
+  if (m.horario) out.push(h("p", { class: "motivo", text: "Horario: " + m.horario + (m.proxima && m.publicado !== false ? " · próxima: " + fmtH(m.proxima) : "") + (m.publicado === false ? " · apagado: no correrá" : "") + (m.programado === false ? " · horario apagado: solo a mano" : "") }));
   if (m.nota) out.push(h("p", { class: "motivo", text: m.nota }));
   if (p.proyecto === "moneys") out.push(h("p", { class: "motivo", text: "De MONEYS no se guarda detalle: ni importes ni textos de Splitwise (P15)." }));
   const acc = h("div", { class: "f__a" });
@@ -587,8 +587,8 @@ function irAlInterruptor(id) {
   requestAnimationFrame(() => { const f = document.querySelector('[data-flujo="' + CSS.escape(id) + '"]'); if (f) { f.scrollIntoView({ block: "center" }); const b = f.querySelector(".sw"); if (b) b.focus(); } });
 }
 function lateral() {
-  const prox = Object.values(S.mandos ? S.mandos.proyectos : {}).flatMap((d) => d.flujos.concat(d.candados))
-    .filter((x) => proyOk(x.proyecto) && x.proxima && x.publicado !== false).sort((a, b) => a.proxima < b.proxima ? -1 : 1).slice(0, 8);
+  const prox = Object.values(S.mandos ? S.mandos.proyectos : {}).flatMap((d) => d.flujos.concat(d.candados, d.claude))
+    .filter((x) => proyOk(x.proyecto) && x.proxima && x.publicado !== false && (x.motor === "n8n" || x.programado)).sort((a, b) => a.proxima < b.proxima ? -1 : 1).slice(0, 8);
   return h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Próximas ejecuciones" }), h("i")),
     prox.length ? h("div", { class: "log" }, prox.map((x) => h("div", { class: "lg lg--fijo lg--2" }, h("time", { text: fmtH(x.proxima) }), h("span", {}, h("b", { text: x.nombre })))))
       : h("p", { class: "prosa", text: "Nada encendido con hora en este proyecto." }),
@@ -672,7 +672,7 @@ function vMandos() {
   if (!S.mandos) return cargando();
   const out = [cabProyecto()];
   const proys = S.proy === "todos" ? Object.keys(PROY) : [S.proy];
-  if (proys.includes("cerveza") && S.rutinas && filtraQ("publicar las fotos de una colección rutina")) out.push(rutinaBloque());
+  if (proys.includes("cerveza") && S.rutinas) S.rutinas.filter((r) => filtraQ(r.nombre + " rutina")).forEach((r) => out.push(rutinaBloque(r)));
   const bloqueTodos = h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Interruptor de todos los flujos" }), h("i")),
     h("p", { class: "prosa", text: "Se queda como lo dejes: ninguna rutina ni ningún botón lo cambia por su cuenta. El estado es el que dice n8n en cada lectura." }));
   // Solo los ámbitos que tienen «todos» en el servidor: Pruebas no lo tiene (sus flujos van fuera de «todos»)
@@ -750,8 +750,22 @@ function cmdFila(x) {
   const acc = h("div", { class: "cmd__a" });
   if (x.estado === "en_curso") acc.append(h("button", { class: "btn btn--lanzar", type: "button", disabled: true, text: "Ya está en curso" }));
   else if (x.lanzable) acc.append(h("button", { class: "btn btn--lanzar", type: "button", onclick: () => lanzar(x, x.estado === "error") }, ico("play"), x.motor === "claude-portatil" ? "Poner en cola" : x.estado === "error" ? "Reintentar" : "Lanzar"));
+  const on = x.programado === true;
+  const horario = x.programado === null ? null : h("div", { class: "fl", "data-flujo": x.id },
+    h("span", { class: "sw-wrap" }, h("button", { class: "sw", type: "button", role: "switch", "aria-checked": String(on), "aria-label": "Horario de " + x.nombre, onclick: () => cambiaHorario(x) }, h("span", { class: "sw__k" }))),
+    h("span", { class: "fl__b" }, h("span", { class: "fl__n", text: "Horario" }), h("span", { class: "fl__s", text: x.horario + (on && x.proxima ? " · próxima: " + fmtH(x.proxima) : "") }),
+      h("span", { class: "fl__e" }, on ? h("span", { class: "lab lab--acento", text: "encendido" }) : tag("apagado", "Apagado: solo a mano"))));
   return h("div", { class: "cmd" }, h("div", { class: "cmd__h" }, h("span", { class: "cmd__n", text: x.nombre }), tipo, " ", tag(x.estado)),
-    h("p", { class: "cmd__e", text: x.cuando + (x.nota ? " · " + x.nota : "") }), acc);
+    h("p", { class: "cmd__e", text: x.cuando + (x.nota ? " · " + x.nota : "") }), horario, acc);
+}
+async function cambiaHorario(x) {
+  const on = !x.programado;
+  const r = await conHuella((permiso) => api("POST", "/api/horarios/" + encodeURIComponent(x.id) + "/interruptor", { encender: on }, permiso ? { "X-Permiso": permiso } : {}),
+    (on ? "Encender" : "Apagar") + " el horario de " + x.nombre, { lista: on ? ["La lanzará el Centro " + x.horario + ".", "Cada vez gasta cuota de la suscripción de Claude, poca si no hay fotos."] : ["Dejará de lanzarse sola. A mano y dentro de las rutinas sigue funcionando."] });
+  if (!r) return;
+  if (r.status === 200) toast("Horario " + (r.json.programado ? "encendido" : "apagado") + ": " + x.nombre + ".");
+  else toast(r.json.error || "No se pudo cambiar el horario", true);
+  await refrescar(); pinta();
 }
 
 /* Interruptor de un flujo (C-SW-FLUJO) */
@@ -818,8 +832,8 @@ async function cambiaTodos(ambito) {
   await refrescar(); pinta();
 }
 
-/* ───────── Rutina «Publicar las fotos de una colección» (C-RUT) ───────── */
-function rutina() { return S.rutinas && S.rutinas.find((r) => r.id === "cerveza.publicar-coleccion"); }
+/* ───────── Rutinas: publicar una colección y RAMA LOTE completa (C-RUT) ───────── */
+function rutina() { return S.rutinas && rutC && S.rutinas.find((r) => r.id === rutC.id); }
 function pasosBarra(r) {
   const e = r.ejecucion;
   return h("div", { class: "pasos", role: "img", "aria-label": e ? "Paso " + (e.paso + 1) + " de " + r.pasos.length : "Pasos de la rutina" },
@@ -832,9 +846,8 @@ function pasosBarra(r) {
       return h("i", { class: c });
     }));
 }
-function rutinaBloque() {
-  const r = rutina();
-  if (!r) return null;
+function rutinaBloque(r) {
+  const conCol = r.parametros.length > 0;
   const e = r.ejecucion;
   let est;
   if (e && e.estado === "curso") est = tag("en_curso", "Paso " + (e.paso + 1) + " de " + r.pasos.length);
@@ -844,18 +857,30 @@ function rutinaBloque() {
   return h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Rutina" }), h("i")), h("div", { class: "rut" },
     h("div", {}, h("span", { class: "rut__n", text: r.nombre }), h("p", { class: "rut__p", text: r.descripcion })),
     pasosBarra(r), h("div", {}, est, e && e.parametros.coleccion ? h("span", { class: "motivo", text: " · " + e.parametros.coleccion }) : null),
-    h("button", { class: "btn btn--lanzar btn--grande", type: "button", onclick: abreRutina, text: e && e.estado === "curso" ? "Ver cómo va" : e && e.estado === "fin" ? "Ver el resultado" : (!e || e.estado === "cancelada") ? "Publicar fotos de una colección" : "Abrir la rutina" }),
-    h("p", { class: "motivo", text: "Un toque y una confirmación. No toca ningún interruptor. Tarda de 40 a 90 min: estimación sin medir (H0 y H2)." })));
+    h("button", { class: "btn btn--lanzar btn--grande", type: "button", onclick: () => abreRutina(r.id), text: e && e.estado === "curso" ? "Ver cómo va" : e && e.estado === "fin" ? "Ver el resultado" : (!e || e.estado === "cancelada") ? conCol ? "Publicar fotos de una colección" : "Lanzar RAMA LOTE completa" : "Abrir la rutina" }),
+    h("p", { class: "motivo", text: "Un toque y una confirmación. No toca ningún interruptor." + (conCol ? " Tarda de 40 a 90 min: estimación sin medir (H0 y H2)." : "") })));
 }
 let rutC = null;
-function abreRutina() {
-  rutC = { col: null, chk: null, nueva: false };
+function abreRutina(id) {
+  rutC = { id, col: null, chk: null, nueva: false };
   const r = rutina();
+  if (!r) { rutC = null; return; }
   if (!r.ejecucion || r.ejecucion.estado === "cancelada") rutC.nueva = true;
   const panel = capa(h("div", { id: "rutc" }));
   capaEl._alCerrar = () => { rutC = null; };
   pintaRutina(panel);
+  if (rutC.nueva && !r.parametros.length) compruebaRutina();
 }
+function paramsRutina(r) { return r.parametros.length ? { coleccion: rutC.col } : {}; }
+async function compruebaRutina() {
+  const r = rutina();
+  rutC.chk = null; pintaRutina();
+  const c = await api("POST", "/api/rutinas/" + r.id + "/comprobar", { parametros: paramsRutina(r) });
+  if (!rutC || rutC.id !== r.id) return;
+  rutC.chk = c.status === 200 ? c.json.datos : { comprobaciones: [{ nivel: "ko", titulo: "No se pudo comprobar", texto: c.json.error || "", bloquea: true }], puede_empezar: false };
+  pintaRutina();
+}
+function rutinaOtraVez() { rutC.nueva = true; rutC.col = null; rutC.chk = null; if (rutina().parametros.length) pintaRutina(); else compruebaRutina(); }
 async function pintaRutina() {
   const caja = $("rutc");
   if (!caja || !rutC) return;
@@ -865,14 +890,11 @@ async function pintaRutina() {
   const cuerpo = [h("div", { class: "capa__h" }, h("h2", { text: r.nombre }), h("button", { class: "btn btn--ghost", type: "button", onclick: cierraCapa, text: e && e.estado === "curso" && !nueva ? "Seguir en segundo plano" : "Cerrar" }))];
   if (nueva) {
     const p = r.parametros[0];
-    cuerpo.push(h("span", { class: "lab", text: "1 · ¿De qué colección?" }),
-      h("div", { class: "opciones" }, p.valores.map((v) => h("button", { class: "op", type: "button", "aria-pressed": String(rutC.col === v), text: v, onclick: async () => {
-        rutC.col = v; rutC.chk = null; pintaRutina();
-        const c = await api("POST", "/api/rutinas/" + r.id + "/comprobar", { parametros: { coleccion: v } });
-        if (rutC) { rutC.chk = c.status === 200 ? c.json.datos : { comprobaciones: [{ nivel: "ko", titulo: "No se pudo comprobar", texto: c.json.error || "", bloquea: true }], puede_empezar: false }; pintaRutina(); }
-      } }))));
-    if (rutC.col) {
-      cuerpo.push(h("span", { class: "lab mt2", text: "2 · Comprobación previa" }));
+    if (p) cuerpo.push(h("span", { class: "lab", text: "1 · ¿De qué colección?" }),
+      h("div", { class: "opciones" }, p.valores.map((v) => h("button", { class: "op", type: "button", "aria-pressed": String(rutC.col === v), text: v, onclick: () => { rutC.col = v; compruebaRutina(); } }))));
+    else cuerpo.push(h("p", { class: "prosa", text: r.descripcion }));
+    if (rutC.col || !p) {
+      cuerpo.push(h("span", { class: "lab mt2", text: (p ? "2 · " : "") + "Comprobación previa" }));
       if (!rutC.chk) cuerpo.push(h("p", { class: "motivo", text: "Comprobando…" }));
       else {
         cuerpo.push(h("div", {}, rutC.chk.comprobaciones.map((c) => h("div", { class: "chk" }, h("span", { class: c.nivel === "ok" ? "ok" : c.nivel === "ko" ? "ko" : "av2", text: c.nivel === "ok" ? "✓" : c.nivel === "ko" ? "✗" : "!" }),
@@ -883,7 +905,7 @@ async function pintaRutina() {
     }
   } else {
     const titulo = { curso: "En curso · paso " + (e.paso + 1) + " de " + r.pasos.length, parada: "Parada en el paso " + (e.paso + 1), fin: "Listo", cancelada: "Cancelada" }[e.estado];
-    cuerpo.push(h("div", { class: "fl" }, h("b", { text: titulo + " · " + (e.parametros.coleccion || "") }), h("span", { class: "motivo", text: "desde " + fmtH(e.desde) })), pasosBarra(r));
+    cuerpo.push(h("div", { class: "fl" }, h("b", { text: titulo + (e.parametros.coleccion ? " · " + e.parametros.coleccion : "") }), h("span", { class: "motivo", text: "desde " + fmtH(e.desde) })), pasosBarra(r));
     cuerpo.push(h("div", {}, r.pasos.map((p, i) => {
       let cls = "", icono = String(i + 1), d = p.detalle || p.proceso;
       if (i < e.paso || e.estado === "fin") { cls = e.parciales[i] ? "paso--w" : "paso--h"; icono = e.parciales[i] ? "!" : "✓"; d = e.textos[i] || "Hecho"; }
@@ -898,7 +920,7 @@ async function pintaRutina() {
       h("button", { class: "btn btn--lanzar btn--grande", type: "button", text: "Reintentar desde este paso", onclick: async () => {
         const x = await conHuella((permiso) => api("POST", "/api/rutinas/ejecuciones/" + e.id + "/reintentar", {}, permiso ? { "X-Permiso": permiso } : {}), "Reintentar la rutina desde el paso " + (e.paso + 1));
         if (x && x.status !== 202) toast(x.json.error || "No se pudo reintentar", true);
-        await refrescar(); pinta(); abreRutina();
+        await refrescar(); pinta(); abreRutina(r.id);
       } }),
       h("button", { class: "btn btn--ghost", type: "button", text: "Dejarlo para luego", onclick: cierraCapa }));
     if (e.estado === "fin") {
@@ -906,22 +928,22 @@ async function pintaRutina() {
       cuerpo.push(h("div", { class: "res " + (e.parciales.some(Boolean) ? "res--av" : "res--ok") }, h("b", { text: "Listo: " + (s[s.length - 1] || 0) + " piezas en la web" }),
         h("span", { text: r.pasos.map((p, i) => s[i] ? p.nombre + ": " + s[i] : null).filter(Boolean).join(" · ") + (e.parciales.some(Boolean) ? ". Lo que quedó a medias está en Avisos y en Protocolo." : ".") })),
       h("a", { class: "btn btn--lanzar btn--grande", href: PROY.cerveza.link[1], target: "_blank", rel: "noopener noreferrer", text: "Abrir la web" }),
-      h("button", { class: "btn btn--ghost", type: "button", text: "Volver a empezar", onclick: () => { rutC.nueva = true; rutC.col = null; pintaRutina(); } }));
+      h("button", { class: "btn btn--ghost", type: "button", text: "Volver a empezar", onclick: rutinaOtraVez }));
     }
     if (e.estado === "cancelada") cuerpo.push(h("p", { class: "prosa", text: "No se lanzó el paso siguiente. Lo hecho se queda." }),
-      h("button", { class: "btn btn--ghost", type: "button", text: "Volver a empezar", onclick: () => { rutC.nueva = true; rutC.col = null; pintaRutina(); } }));
+      h("button", { class: "btn btn--ghost", type: "button", text: "Volver a empezar", onclick: rutinaOtraVez }));
   }
   vacia(caja, cuerpo);
 }
 async function empezarRutina() {
   const r = rutina();
-  const col = rutC.col;
-  const x = await conHuella((permiso) => api("POST", "/api/rutinas/" + r.id + "/empezar", { parametros: { coleccion: col } }, permiso ? { "X-Permiso": permiso } : {}),
-    "Publicar las fotos de " + col, { lista: ["Importar → identificar → dar de alta → enriquecer → subir y sincronizar.", "Una sola confirmación para toda la rutina. No toca ningún interruptor."] });
-  if (!x) { abreRutina(); return; }
+  const params = paramsRutina(r);
+  const x = await conHuella((permiso) => api("POST", "/api/rutinas/" + r.id + "/empezar", { parametros: params }, permiso ? { "X-Permiso": permiso } : {}),
+    params.coleccion ? "Publicar las fotos de " + params.coleccion : r.nombre, { lista: [r.pasos.map((p) => p.nombre).join(" → ") + ".", "Una sola confirmación para toda la rutina. No toca ningún interruptor."] });
+  if (!x) { abreRutina(r.id); return; }
   if (x.status !== 202) { toast(x.json.error || "No se pudo empezar", true); return; }
   await refrescar(); pinta();
-  abreRutina();
+  abreRutina(r.id);
 }
 
 /* ───────── Vista: Avisos (C-AV-PEST) ───────── */
@@ -951,7 +973,7 @@ async function abreAviso(a) {
   const acc = h("div", { class: "botonera" });
   if (m && m.lanzable && a.estado !== "resuelto" && ["Error de n8n", "Error de Claude", "Sin señal"].includes(a.tipo)) acc.append(h("button", { class: "btn btn--lanzar", type: "button", onclick: () => { cierraCapa(); lanzar(m, true); } }, ico("play"), "Reintentar"));
   if (m && m.interruptor === "normal") acc.append(h("button", { class: "btn btn--sec", type: "button", text: "Ir al interruptor", onclick: () => irAlInterruptor(m.id) }));
-  if (a.boton === "rutina") acc.append(h("button", { class: "btn btn--sec", type: "button", text: "Abrir la rutina", onclick: () => { irVista("mandos"); abreRutina(); } }));
+  if (a.boton === "rutina") acc.append(h("button", { class: "btn btn--sec", type: "button", text: "Abrir la rutina", onclick: () => { irVista("mandos"); abreRutina((a.proceso || "").replace(/^rutina\./, "")); } }));
   if (a.boton === "protocolo") acc.append(h("button", { class: "btn btn--lanzar", type: "button", text: "Ver Protocolo", onclick: () => irVista("protocolo") }));
   if (a.boton === "salud") acc.append(h("button", { class: "btn btn--sec", type: "button", text: "Ver la salud de los motores", onclick: abreSalud }));
   if (a.tipo === "Acceso") acc.append(h("button", { class: "btn btn--sec", type: "button", text: "Ver las llaves", onclick: () => abrePrefs() }));

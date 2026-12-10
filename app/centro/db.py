@@ -39,6 +39,15 @@ CREATE TABLE IF NOT EXISTS flujos (
     leido_en    TEXT NOT NULL
 );
 
+-- Desde cuándo está encendido (la última vez que pasó de apagado a encendido). Por disparador, porque el
+-- estado lo escriben dos: la lectura de cada minuto y el cambio de interruptor.
+CREATE TABLE IF NOT EXISTS flujos_encendidos (workflow_id TEXT PRIMARY KEY, desde TEXT NOT NULL);
+CREATE TRIGGER IF NOT EXISTS flujo_se_enciende AFTER UPDATE OF publicado ON flujos
+WHEN OLD.publicado = 0 AND NEW.publicado = 1
+BEGIN
+    INSERT OR REPLACE INTO flujos_encendidos (workflow_id, desde) VALUES (NEW.workflow_id, NEW.leido_en);
+END;
+
 -- Ejecuciones leídas de la API de n8n, sin datos de nodos (§ A6.4, P15).
 CREATE TABLE IF NOT EXISTS ejecuciones (
     id          TEXT PRIMARY KEY,
@@ -85,11 +94,12 @@ def conectar(ruta: str) -> sqlite3.Connection:
 
 def iniciar(ruta: str) -> None:
     """Crea todas las tablas (las de cada módulo también): ningún proceso depende de que otro arranque antes."""
-    from . import acceso, avisos, ciclo, enviar, interruptores, lanzar, llaves, protocolo, revisiones, rutinas, salud
+    from . import acceso, avisos, ciclo, enviar, interruptores, lanzar, llaves, programador, protocolo, revisiones, rutinas, salud
     c = conectar(ruta)
     try:
         c.executescript(ESQUEMA)
-        for m in (acceso, avisos, ciclo, enviar, interruptores, lanzar, llaves, protocolo, revisiones, rutinas, salud):
+        for m in (acceso, avisos, ciclo, enviar, interruptores, lanzar, llaves, programador, protocolo, revisiones,
+                  rutinas, salud):
             c.executescript(m.ESQUEMA)
         # Columnas añadidas después de la primera versión (bases ya creadas)
         _anadir(c, "lanzamientos", {"motor": "TEXT", "rutina": "TEXT", "sesion_url": "TEXT"})

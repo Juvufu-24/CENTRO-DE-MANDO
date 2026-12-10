@@ -4,6 +4,7 @@ nombre: Identificación de PDT LISTAR
 motor: claude-nube
 claude:
   tarea: identificar-lote-cerveza
+  horario_centro: true   # la lanza centro-tareas a su hora, con interruptor en Mandos (programador.py)
 lanzar:
   parametros: []
   reconfirmar: true
@@ -21,8 +22,11 @@ confirma:
   fallo:
   - fallido
   tiempo_max_min: 90
-horario: []
+horario:
+- cron: 30 6 * * *
+  zona: Europe/Madrid
 margen_min: 60
 avisos_proximos: []
 ciclo: null
-nota: 'Ad hoc: la lanza Nieto. Escribe _listado.txt en PDT LISTAR.'
+nota: 'A las 06:30 la lanza el Centro, tras el importador (06:00) y antes de RAMA LOTE (08:00), si su horario
+  está encendido. También a mano y dentro de las rutinas. Escribe _listado.txt en PDT LISTAR.'

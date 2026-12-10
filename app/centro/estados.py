@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from flask import Blueprint, current_app, jsonify
 
-from . import db
+from . import db, programador
 from .acceso import requiere_sesion
 from .registro import Proceso
 
@@ -33,6 +33,7 @@ class Situacion:
     sin_senal: dict | None = None       # último `sin_senal`
     publicado: bool | None = None       # None: n8n no leído o motor sin interruptor
     ejecucion_en_curso: dict | None = None
+    programado: bool | None = None      # horario que lleva el Centro (programador.py); None: no tiene
     revision_abierta: int | None = None  # P16: el id de una revisión de Nieto sin cerrar (revisiones.py)
 
 
@@ -77,7 +78,9 @@ def _min(td: timedelta) -> str:
     return f"{m} min" if m < 60 else f"{m // 60} h {m % 60:02d} min"
 
 
-def proxima(p: Proceso, ahora: datetime) -> datetime | None:
+def proxima(p: Proceso, ahora: datetime, s: Situacion | None = None) -> datetime | None:
+    if s is not None and s.programado is False:
+        return None  # su horario está apagado
     fechas = [x for x in (c.siguiente(ahora) for c in p.crons) if x]
     return min(fechas) if fechas else None
 
@@ -105,7 +108,9 @@ def cuando(p: Proceso, estado: str, s: Situacion, ahora: datetime) -> str:
         return "sin terminar"
     if estado == "apagado":
         return "no correrá"
-    sig = proxima(p, ahora)
+    sig = proxima(p, ahora, s)
+    if s.programado is False:
+        return "horario apagado: solo a mano"
     if sig is None:
         return "sin hora (espera su disparo)"
     falta = sig - ahora
@@ -128,7 +133,10 @@ def situaciones(c, registro) -> dict[str, Situacion]:
     publicados = {f["workflow_id"]: bool(f["publicado"]) for f in c.execute("SELECT * FROM flujos")}
     en_curso = {f["workflow_id"]: dict(f) for f in c.execute(
         "SELECT * FROM ejecuciones WHERE estado IN ('running','new','waiting') AND empezo_en IS NOT NULL")}
+    prog = programador.encendidos(c)
     for p in registro:
+        if programador.programable(p):
+            out[p.id].programado = prog.get(p.id, False)
         if p.workflow_id:
             out[p.id].publicado = publicados.get(p.workflow_id)
             out[p.id].ejecucion_en_curso = en_curso.get(p.workflow_id)
@@ -147,7 +155,7 @@ def fila(p: Proceso, s: Situacion, ahora: datetime) -> dict:
         if not p.sin_detalle:  # P15: de MONEYS, ni resumen ni procesados, ni siquiera vacíos
             detalle["resumen"] = s.ultimo["resumen"]
             detalle["procesados"] = s.ultimo["procesados"]
-    sig = proxima(p, ahora)
+    sig = proxima(p, ahora, s)
     return {"id": p.id, "proyecto": p.proyecto, "nombre": p["nombre"], "motor": p.motor,
             "estado": est, "estado_nombre": NOMBRES[est], "cuando": cuando(p, est, s, ahora),
             "motivo": s.sin_senal.get("resumen") if est == "sin_senal" and s.sin_senal else None,

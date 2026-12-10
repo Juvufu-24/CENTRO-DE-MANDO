@@ -77,25 +77,44 @@ def sin_acuse(c: sqlite3.Connection, registro: Registro, ahora: datetime) -> lis
     return fallidos
 
 
+def nube_callada(c: sqlite3.Connection, registro: Registro, ahora: datetime) -> list[str]:
+    """Una rutina de Claude lanzada que no ha avisado en su tiempo máximo: «Sin señal». Dentro de una rutina
+    del Centro no: ahí ya se para el paso y suena su aviso."""
+    nuevos = []
+    for f in c.execute("SELECT id, proceso, creado FROM lanzamientos WHERE motor = 'claude-nube' AND rutina IS NULL "
+                       "AND estado IN ('aceptado', 'en_curso')").fetchall():
+        p = registro.get(f["proceso"])
+        creado = db.leer_iso(f["creado"])
+        if p is None or ahora - creado <= timedelta(minutes=p["confirma"]["tiempo_max_min"]):
+            continue
+        c.execute("UPDATE lanzamientos SET estado = 'sin_aviso' WHERE id = ?", (f["id"],))
+        if _sin_senal(c, p, f"lanzamiento:{f['id']}", ahora,
+                      f"Se lanzó a las {_hhmm(creado)} y no ha avisado de que terminara"):
+            nuevos.append(p.id)
+    return nuevos
+
+
 def revisar(c: sqlite3.Connection, registro: Registro, ahora: datetime) -> list[str]:
     """Una pasada. Devuelve los ids de proceso que acaban de quedar «Sin señal»."""
     sin_acuse(c, registro, ahora)
     from .lanzar import caducar_cola
     caducar_cola(c, registro, ahora)
-    nuevos: list[str] = []
+    nuevos: list[str] = nube_callada(c, registro, ahora)
     for p in registro:
-        # v1: solo n8n. Los procesos de Claude se vigilan cuando exista su adaptador (§ A7):
-        # hoy sus tareas están enabled:false y saldrían todas «Sin señal».
+        # Solo n8n. Los de Claude, por su lanzamiento (nube_callada): su horario lo lleva el Centro.
         if p.motor != "n8n":
             continue
         pub = publicado(c, p)
         if pub is False:
             continue  # § A5.4: «Apagado: no correrá». Gris, no suena.
 
-        # 1-2. Debió empezar y no hay señal
+        # 1-2. Debió empezar y no hay señal. Una hora anterior a encenderlo no cuenta: entonces estaba apagado
+        enc = c.execute("SELECT desde FROM flujos_encendidos WHERE workflow_id = ?", (p.workflow_id,)).fetchone()
         for cron in p.crons:
             t = cron.anterior(ahora)
             if t is None or ahora <= t + timedelta(minutes=p["margen_min"]):
+                continue
+            if enc and t < db.leer_iso(enc["desde"]):
                 continue
             if not _hay_senal(c, p, t):
                 if _sin_senal(c, p, db.iso(t), ahora, f"Debía empezar a las {_hhmm(t)} y no hay ni evento ni ejecución"):

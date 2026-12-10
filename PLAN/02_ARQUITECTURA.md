@@ -1277,7 +1277,13 @@ Manda sobre § A11 y sobre las fichas C-MON-GUIA, C-MON-BLOQ-DESBLOQ y C-CER-PRO
 
 5. **RAMA LOTE ya no sondea Drive**: corre cada día a las **08:00**, entre el importador (06:00) y el
    enriquecimiento (13:00), y cuando lo lanza el Centro. Sin fotos ni `_listado.txt` termina sin hacer nada;
-   con fotos y sin listado, falla y avisa. La hora deja sitio a la identificación (hasta 90 min), que
-   **todavía no tiene horario**: sin ella, el alta de las 08:00 no encuentra nada nuevo.
+   con fotos y sin listado, falla y avisa. La hora deja sitio a la identificación (hasta 90 min).
+6. **La identificación corre a las 06:30** y la lanza el Centro (`app/centro/programador.py`), no claude.ai:
+   así lleva su `lanzamiento_id`, se vigila y se enciende o apaga desde Mandos. El interruptor nace apagado y
+   solo lo cambia Nieto (P10); apagado, se puede lanzar a mano. Solo vale para la rutina que lo declara
+   (`claude.horario_centro`): Transcripciones no. Si la rutina no avisa en 90 min, «Sin señal».
+7. **RAMA LOTE completa** (`config/rutinas/cerveza.rama-lote-completa.yaml`): identificar → alta → enriquecer
+   → web, con las fotos que ya están en PDT LISTAR. No corre a la vez que publicar una colección: comparten
+   pasos y cada una daría por suyos los de la otra.
 
 El orden completo, en `03_HOJA_DE_RUTA.md`, «Orden vigente».

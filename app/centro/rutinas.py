@@ -252,12 +252,24 @@ def _siguiente(c, rutina, e, ahora):
         parciales = [x for x in e["parciales"] if x]
         sumas = e["sumas"]
         titulo = "Listo: " + rutina["nombre"].lower() + (" · con avisos" if parciales else "")
-        detalle = f"{e['parametros'].get('coleccion', '')}: " + " · ".join(
+        col = e["parametros"].get("coleccion")
+        detalle = (f"{col}: " if col else "") + " · ".join(
             f"{p['nombre']} {s}" for p, s in zip(rutina["pasos"], sumas) if s)
         _aviso(c, rutina, e, ahora, False, titulo, detalle)  # el fin suena aunque salga bien (§ A19.11)
         return
     e["paso"] += 1
     _guardar(c, e, ahora)
+
+
+def _comparte_pasos(c, rutinas, rutina) -> str | None:
+    """Otra rutina en curso con pasos en común: a la vez, cada una daría por suyos los pasos de la otra."""
+    mios = {x["proceso"] for x in rutina["pasos"]}
+    for f in c.execute("SELECT DISTINCT rutina FROM rutinas_ejecuciones WHERE estado = 'curso' AND rutina != ?",
+                       (rutina["id"],)).fetchall():
+        r = rutinas.get(f["rutina"])
+        if r and mios & {x["proceso"] for x in r["pasos"]}:
+            return r["nombre"]
+    return None
 
 
 def nueva(c, rutina, params, usuario, ahora) -> str:
@@ -353,6 +365,8 @@ def empezar(rid):
         abierta = c.execute("SELECT 1 FROM rutinas_ejecuciones WHERE rutina = ? AND estado = 'curso'", (rid,)).fetchone()
         if abierta:
             return jsonify(error="esta rutina ya está en curso"), 409
+        if otra := _comparte_pasos(c, app.config["RUTINAS"], rutina):
+            return jsonify(error=f"«{otra}» está en curso y usa los mismos pasos: espera a que termine"), 409
         if any(x["bloquea"] for x in comprobar(rutina, params, app, c, ahora)):
             return jsonify(error="la comprobación previa no pasa"), 409
         if not acceso.consumir_permiso(c, request.headers.get("X-Permiso"), g.usuario, "rutina", {"id": rid, **params}, ahora):
@@ -393,6 +407,9 @@ def reintentar(eid):
         f = c.execute("SELECT * FROM rutinas_ejecuciones WHERE id = ? AND estado = 'parada'", (eid,)).fetchone()
         if f is None:
             return jsonify(error="no está parada"), 409
+        rutina = app.config["RUTINAS"].get(f["rutina"])
+        if rutina and (otra := _comparte_pasos(c, app.config["RUTINAS"], rutina)):
+            return jsonify(error=f"«{otra}» está en curso y usa los mismos pasos: espera a que termine"), 409
         if not acceso.consumir_permiso(c, request.headers.get("X-Permiso"), g.usuario, "rutina.reintentar",
                                        {"ejecucion": eid}, ahora):
             return jsonify(error="hace falta la huella", accion="rutina.reintentar", parametros={"ejecucion": eid}), 403

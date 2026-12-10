@@ -175,7 +175,9 @@ def test_despublicado_en_n8n_es_apagado_para_el_vigilante(config, registro, clie
     assert "cerveza.sql" not in r["sin_senal"]
     est.flujos[SQL]["active"] = True
     r = tareas.ciclo(config, registro, ahora + timedelta(minutes=1), cliente)
-    assert "cerveza.sql" in r["sin_senal"]
+    assert "cerveza.sql" not in r["sin_senal"]  # a las 04:00 estaba apagado: no faltó
+    r = tareas.ciclo(config, registro, ahora + timedelta(days=1), cliente)
+    assert "cerveza.sql" in r["sin_senal"]      # al día siguiente, encendido y sin correr: sí
 
 
 def test_ejecucion_en_curso_que_desaparece_no_se_queda_en_curso(config, registro, cliente, n8n):

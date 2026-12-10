@@ -8,7 +8,7 @@ import logging
 import time
 from types import SimpleNamespace
 
-from . import avisos, db, mantenimiento, protocolo, registro as reg, rutinas, salud, sheets, vigilante
+from . import avisos, db, mantenimiento, programador, protocolo, registro as reg, rutinas, salud, sheets, vigilante
 from .config import Config
 
 log = logging.getLogger("centro-tareas")
@@ -41,6 +41,10 @@ def ciclo(config: Config, registro: reg.Registro, ahora, n8n=None, sondas=None, 
         if sondas:
             estados_salud = salud.pasada(c, sondas, ahora, sonda or salud.sondear)
         if ctx is not None:
+            try:
+                programador.pasada(c, ctx, ahora)
+            except Exception as ex:
+                log.warning("horarios: %s", type(ex).__name__)
             try:
                 rutinas.avanzar(c, ctx, ahora)
             except Exception as ex:
