@@ -350,5 +350,6 @@ async function ajustes() {
       : nota("Ninguna. La del Android se registra desde el propio móvil."),
     OFRECE_LLAVE && S.confirmaCon !== "llave" ? h("div", { class: "fila mt" }, boton("Registrar la huella", "dedo", () => registraLlave(false), { clase: "sec" })) : null,
     PRUEBA ? h("div", { class: "fila mt" }, boton("Olvidar las llaves de prueba", null, () => { window.CENTRO_AUTENTICADOR_PRUEBA.borrar(); avisa("Borradas de este navegador. En el Centro siguen hasta que las revoques."); }, { clase: "sec" })) : null),
-    h("div", {}, h("h3", { text: "Sesión" }), nota("Dura 30 días en este aparato. Aquí confirmas con " + (S.confirmaCon === "llave" ? "la huella." : "la contraseña.")), h("div", { class: "fila mt" }, boton("Cerrar sesión", null, () => sal(), { clase: "sec gr" })))]);
+    h("div", {}, h("h3", { text: "Sesión" }), nota("Dura 30 días en este aparato. Aquí confirmas con " + (S.confirmaCon === "llave" ? "la huella." : "la contraseña.")), h("div", { class: "fila mt" }, boton("Cerrar sesión", null, () => sal(), { clase: "sec gr" }))),
+    h("p", { class: "nota" }, h("a", { href: "/clasica", text: "Abrir la interfaz de antes" }))]);
 }

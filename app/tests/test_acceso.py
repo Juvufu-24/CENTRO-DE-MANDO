@@ -94,8 +94,8 @@ def test_permiso_atado_a_accion_y_parametros_y_de_un_solo_uso(config, app, reloj
 
 
 @pytest.mark.parametrize("ruta, propios", [
-    ("/", ["app.js", "app.css"]),
-    ("/v3", ["v3.js", "v3-iconos.js", "v3-acceso.js", "v3-dia.js", "v3-hojas.js", "v3-vistas.js", "v3.css"]),
+    ("/clasica", ["app.js", "app.css"]),
+    ("/", ["v3.js", "v3-iconos.js", "v3-acceso.js", "v3-dia.js", "v3-hojas.js", "v3-vistas.js", "v3.css"]),
 ])
 def test_la_pagina_no_lleva_scripts_en_linea(anonimo, ruta, propios):
     """§ A20.10: CSP sin unsafe-inline, así que la página no puede llevar <script> ni style en línea."""
@@ -119,4 +119,6 @@ def test_v3_usa_sus_propias_fuentes_y_abre_en_claro(anonimo):
     assert len(fuentes) == 2
     for f in fuentes:
         assert anonimo.get(f"/static/{f}").status_code == 200, f
-    assert 'data-tema="light"' in anonimo.get("/v3").get_data(as_text=True)
+    assert 'data-tema="light"' in anonimo.get("/").get_data(as_text=True)
+    r = anonimo.get("/v3")  # la dirección de cuando crecía al lado
+    assert r.status_code == 302 and r.headers["Location"] == "/"

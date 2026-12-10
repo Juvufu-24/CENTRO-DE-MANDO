@@ -31,7 +31,8 @@ def test_la_web_rechaza_lo_que_actua(web_solo, ruta, cuerpo):
 
 def test_la_web_sigue_dejando_leer_y_entrar(web_solo):
     assert web_solo.get("/api/registro").status_code == 200
-    assert 'data-solo="1"' in web_solo.get("/").get_data(as_text=True)
+    assert 'data-solo="1"' in web_solo.get("/clasica").get_data(as_text=True)
+    assert 'data-modo="lectura"' in web_solo.get("/").get_data(as_text=True)
     assert web_solo.post("/api/acceso/salir").status_code in (200, 204)  # salir no es «actuar»
 
 

@@ -5,7 +5,7 @@ import os
 import re
 from datetime import timedelta
 
-from flask import Flask, jsonify, render_template
+from flask import Flask, jsonify, redirect, render_template
 
 from . import db, registro as reg
 from .config import Config, cargar_tokens_emisores
@@ -137,12 +137,17 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
 
     @app.get("/")
     def inicio():
+        """La interfaz v3, en la portada desde el 11/12/2026 (INTERFAZ_V3.md § 7, trozo 9)."""
+        return pagina("v3.html")
+
+    @app.get("/clasica")
+    def inicio_clasica():
+        """La de antes, para poder volver. Se retira cuando Nieto lo diga (trozo 11)."""
         return pagina("index.html")
 
     @app.get("/v3")
     def inicio_v3():
-        """La interfaz nueva crece aquí, al lado de la actual, hasta el cambio (INTERFAZ_V3.md § 7)."""
-        return pagina("v3.html")
+        return redirect("/")
 
     # Identidad (identidad/ en main): los navegadores piden estos tres en la raíz, sin sesión.
     from flask import send_from_directory

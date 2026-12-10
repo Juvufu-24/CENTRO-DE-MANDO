@@ -1,190 +1,88 @@
-# Genera todos los archivos de identidad del Centro de mando desde una sola geometría.
-# Uso: python identidad/generar.py   (solo necesita Pillow)
+# Genera los archivos de identidad del Centro de mando desde una sola geometría: el mando de tres posiciones
+# (INTERFAZ_V3.md, Anexo C). Uso: python identidad/generar.py   (solo necesita Pillow)
+# Escribe en identidad/ y copia lo que publica la app a app/centro/static/iconos/. Los de antes, en anterior/.
+import math
+import shutil
 from pathlib import Path
+
 from PIL import Image, ImageDraw
 
 OUT = Path(__file__).parent
+APP = OUT.parent / "app/centro/static/iconos"
 (OUT / "app").mkdir(exist_ok=True)
-(OUT / "bocetos").mkdir(exist_ok=True)
 
-# ---------------------------------------------------------------- colores
-OSC = dict(fondo="#061512", tinta="#dcf2e8", acento="#D9AC4C")
-CLA = dict(fondo="#f4fdf9", tinta="#0c2a27", acento="#9C7A2E")
+VERDE, BLANCO = "#0b4a39", "#ffffff"
+ARCOS = (("#ffb930", 146, 206), ("#6fdcab", 240, 300), ("#93c5ff", 334, 394))  # grados, en el sentido del reloj
+C, R, G = 24, 19.8, 6.4  # rejilla 48: centro, radio y grueso de los arcos
+BAJA = 2.6               # el símbolo no llega abajo: se baja un poco para que se vea centrado
+GIRO = 30                # hacia dónde apunta el mando
 
-# ---------------------------------------------------------------- geometría
-# Símbolo maestro, rejilla 24, trazo 2: «fila encendida».
-#   filete vertical (el de cada fila de la tabla) + interruptor de corredera rectangular, encendido.
-FILETE = "M3 6v12"
-MARCO = dict(x=7, y=7, w=14, h=10, rx=3)          # trazo 2, centrado
-MANDO = dict(x=13, y=9, w=6, h=6, rx=1.5)         # relleno
-
-# Versión simplificada, rejilla 16, a píxel entero (favicon 16 y 32).
-F16 = dict(x=1, y=4, w=2, h=8, rx=1)              # filete, relleno
-M16 = dict(x=5.5, y=4.5, w=9, h=7, rx=1.5)        # marco, trazo 1
-K16 = dict(x=9, y=6, w=4, h=4, rx=0.5)           # mando, relleno
-
-# Letras propias, monoespaciadas, celda 10×14, trazo 2 (mismo lenguaje que los iconos).
-GLIFOS = {
-    "C": "M9 1H3Q1 1 1 3v8q0 2 2 2h6",
-    "E": "M9 1H1v12h8M1 7h6",
-    "N": "M1 13V1l8 12V1",
-    "T": "M1 1h8M5 1v12",
-    "R": "M1 13V1h6q2 0 2 2v2q0 2-2 2H1m4 0 4 6",
-    "O": "M3 1h4q2 0 2 2v8q0 2-2 2H3q-2 0-2-2V3q0-2 2-2z",
-    "D": "M1 1h5q3 0 3 3v6q0 3-3 3H1z",
-    "M": "M1 13V1l4 7 4-7v12",
-    "A": "M1 13V4q0-3 3-3h2q3 0 3 3v9M1 8h8",
-}
-AVANCE = 15  # 10 de celda + 5 de espaciado (≈0,12 em del alto de 14 + aire de consola)
+# ---------------------------------------------------------------- SVG
+p = lambda g: f"{C + R * math.cos(math.radians(g)):.2f} {C + R * math.sin(math.radians(g)):.2f}"
+arcos = lambda color=None: "".join(
+    f'<path d="M{p(a)}A{R} {R} 0 0 1 {p(b)}" fill="none" stroke="{color or c}" stroke-width="{G}" stroke-linecap="round"/>'
+    for c, a, b in ARCOS)
+MANDO = (f'<g transform="rotate({GIRO} 24 24)"><circle cx="24" cy="24" r="12" fill="#fff"/>'
+         '<path d="M19.6 14.5 22.7 9.3a1.5 1.5 0 0 1 2.6 0L28.4 14.5z" fill="#fff"/>'
+         f'<path d="M24 15v6.5" stroke="{VERDE}" stroke-width="3.4" stroke-linecap="round"/></g>')
+# Una tinta: la raya del mando es un hueco, y la punta acaba donde empieza el hueco
+MANDO_MONO = (f'<g transform="rotate({GIRO} 24 24)" fill="#000"><path fill-rule="evenodd" d="M12 24a12 12 0 0 1 24 0a12 12 0 0 1-24 0z'
+              'M22.3 15v6.5a1.7 1.7 0 0 0 3.4 0V15a1.7 1.7 0 0 0-3.4 0z"/>'
+              '<path d="M20.5 13 22.7 9.3a1.5 1.5 0 0 1 2.6 0L27.5 13z"/></g>')
 
 
-def rect(d, **attrs):
-    a = " ".join(f'{k}="{v}"' for k, v in attrs.items())
-    return f'<rect x="{d["x"]}" y="{d["y"]}" width="{d["w"]}" height="{d["h"]}" rx="{d["rx"]}" {a}/>'
+def svg(nombre, lado, cuerpo):
+    (OUT / nombre).write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {lado} {lado}">'
+                              f"<title>Centro de mando</title>{cuerpo}</svg>\n", encoding="utf-8")
 
 
-def simbolo(c_filete, c_marco, c_mando, dx=0, dy=0, s=1):
-    g = f'<g transform="translate({dx} {dy}) scale({s})">' if (dx or dy or s != 1) else "<g>"
-    return (g + f'<path d="{FILETE}" stroke="{c_filete}" stroke-width="2"/>'
-            + rect(MARCO, stroke=c_marco, **{"stroke-width": 2})
-            + rect(MANDO, fill=c_mando) + "</g>")
+def centrado(lado, escala, cuerpo):
+    d = lado / 2 - C * escala
+    return f'<g transform="translate({d:.3f} {d + BAJA * escala:.3f}) scale({escala:.4f})">{cuerpo}</g>'
 
 
-def texto(color, x0, y0):
-    partes, x = [], x0
-    for ch in "CENTRO DE MANDO":
-        if ch != " ":
-            partes.append(f'<path transform="translate({x} {y0})" d="{GLIFOS[ch]}"/>')
-        x += AVANCE
-    return f'<g stroke="{color}" stroke-width="2">' + "".join(partes) + "</g>"
+svg("simbolo.svg", 48, arcos() + MANDO)  # para fondo verde: el mando es blanco
+svg("favicon.svg", 48, f'<rect width="48" height="48" rx="10" fill="{VERDE}"/>' + centrado(48, .86, arcos() + MANDO))
+svg("app/icon-monochrome.svg", 108, centrado(108, 108 * .58 / 48, arcos("#000") + MANDO_MONO))
 
 
-CAB = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" fill="none" '
-       'stroke-linecap="round" stroke-linejoin="round">')
-
-
-def svg(vb, cuerpo, titulo="Centro de mando"):
-    return CAB.format(vb=vb) + f"<title>{titulo}</title>" + cuerpo + "</svg>\n"
-
-
-def escribe(nombre, contenido):
-    (OUT / nombre).write_text(contenido, encoding="utf-8")
-
-
-# ---------------------------------------------------------------- símbolo
-escribe("simbolo-oscuro.svg", svg("0 0 24 24", simbolo(OSC["acento"], OSC["tinta"], OSC["acento"])))
-escribe("simbolo-claro.svg", svg("0 0 24 24", simbolo(CLA["acento"], CLA["tinta"], CLA["acento"])))
-escribe("simbolo-mono.svg", svg("0 0 24 24", simbolo("currentColor", "currentColor", "currentColor")))
-
-# ---------------------------------------------------------------- logotipo horizontal
-ANCHO = 30 + 14 * AVANCE + 10 + 2
-VB_LOGO = f"0 0 {ANCHO} 24"
-for nombre, p in (("oscuro", OSC), ("claro", CLA)):
-    escribe(f"logotipo-{nombre}.svg",
-            svg(VB_LOGO, simbolo(p["acento"], p["tinta"], p["acento"]) + texto(p["acento"], 30, 5)))
-escribe("logotipo-mono.svg",
-        svg(VB_LOGO, simbolo("currentColor", "currentColor", "currentColor") + texto("currentColor", 30, 5)))
-
-# ---------------------------------------------------------------- favicon.svg (cambia con el tema)
-fav = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><title>Centro de mando</title>'
-       f'<style>.a{{fill:{CLA["acento"]}}}.t{{fill:none;stroke:{CLA["tinta"]}}}'
-       f'@media (prefers-color-scheme:dark){{.a{{fill:{OSC["acento"]}}}.t{{stroke:{OSC["tinta"]}}}}}</style>'
-       + rect(F16, **{"class": "a"}) + rect(M16, **{"class": "t", "stroke-width": 1})
-       + rect(K16, **{"class": "a"}) + "</svg>\n")
-escribe("favicon.svg", fav)
-
-# ---------------------------------------------------------------- monocromo de Android
-# Zona segura del maskable: el mismo encuadre que icon-maskable-512 (escala 0,026·S centrada).
-S, ESC = 108, 0.026 * 108  # viewBox 108 como los iconos adaptativos de Android
-dx = dy = S / 2 - 12 * ESC
-escribe("app/icon-monochrome.svg",
-        svg(f"0 0 {S} {S}", simbolo("#000", "#000", "#000", round(dx, 3), round(dy, 3), round(ESC, 4))))
-
-# ---------------------------------------------------------------- PNG e ICO (Pillow, supermuestreo ×8)
-def hexa(c):
-    c = c.lstrip("#")
-    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
-
-
-def pinta_maestro(d, k, ox, oy, p):
-    """Símbolo de rejilla 24 a escala k (px por unidad) con origen en ox, oy."""
-    f = lambda x0, y0, x1, y1: [ox + x0 * k, oy + y0 * k, ox + x1 * k, oy + y1 * k]
-    d.rounded_rectangle(f(2, 5, 4, 19), radius=1 * k, fill=hexa(p["acento"]))           # filete
-    d.rounded_rectangle(f(6, 6, 22, 18), radius=4 * k, fill=hexa(p["tinta"]))           # marco: borde exterior
-    d.rounded_rectangle(f(8, 8, 20, 16), radius=2 * k, fill=hexa(p["fondo"]))           # marco: hueco
-    d.rounded_rectangle(f(13, 9, 19, 15), radius=1.5 * k, fill=hexa(p["acento"]))        # mando
-
-
-def pinta_16(d, k, ox, oy, p):
-    f = lambda r: [ox + r["x"] * k, oy + r["y"] * k, ox + (r["x"] + r["w"]) * k, oy + (r["y"] + r["h"]) * k]
-    d.rounded_rectangle(f(F16), radius=F16["rx"] * k, fill=hexa(p["acento"]))
-    d.rounded_rectangle([ox + 5 * k, oy + 4 * k, ox + 15 * k, oy + 12 * k], radius=2 * k, fill=hexa(p["tinta"]))
-    d.rounded_rectangle([ox + 6 * k, oy + 5 * k, ox + 14 * k, oy + 11 * k], radius=1 * k, fill=hexa(p["fondo"]))
-    d.rounded_rectangle(f(K16), radius=K16["rx"] * k, fill=hexa(p["acento"]))
-
-
-def lienzo(tam, radio_frac=None, ss=8):
-    big = tam * ss
-    im = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+# ---------------------------------------------------------------- PNG e ICO (supermuestreo ×8)
+def icono(tam, escala, radio=None, simple=False):
+    """`escala`: qué parte del ancho ocupa la rejilla de 48. `simple`: sin punta, para 16 px."""
+    n = tam * 8
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    if radio_frac is None:
-        d.rectangle([0, 0, big, big], fill=hexa(OSC["fondo"]))
-    else:
-        d.rounded_rectangle([0, 0, big - 1, big - 1], radius=radio_frac * big, fill=hexa(OSC["fondo"]))
-    return im, d, big
-
-
-def baja(im, tam):
+    d.rounded_rectangle([0, 0, n - 1, n - 1], radius=(radio or 0) * n, fill=VERDE)
+    k, o = n * escala / 48, n / 2
+    oy = o + BAJA * k
+    punto = lambda x, y, r, color: d.ellipse([x - r, y - r, x + r, y + r], fill=color)
+    for c, a, b in ARCOS:
+        e = (R + G / 2) * k
+        d.arc([o - e, oy - e, o + e, oy + e], a, b, fill=c, width=round(G * k))
+        for g in (a, b):
+            punto(o + R * k * math.cos(math.radians(g)), oy + R * k * math.sin(math.radians(g)), G / 2 * k, c)
+    s, co = math.sin(math.radians(GIRO)), math.cos(math.radians(GIRO))
+    gira = lambda x, y: (o + ((x - C) * co - (y - C) * s) * k, oy + ((x - C) * s + (y - C) * co) * k)
+    punto(o, oy, 12 * k, BLANCO)
+    if not simple:
+        d.polygon([gira(19.6, 14.5), gira(22.7, 9.3), gira(25.3, 9.3), gira(28.4, 14.5)], fill=BLANCO)
+        punto(*gira(24, 10.05), 1.5 * k, BLANCO)
+    g = (4.4 if simple else 3.4) * k
+    y0, y1 = (15.5, 23) if simple else (15, 21.5)
+    d.line([gira(24, y0), gira(24, y1)], fill=VERDE, width=round(g))
+    for y in (y0, y1):
+        punto(*gira(24, y), g / 2, VERDE)
     return im.resize((tam, tam), Image.LANCZOS)
 
 
-def icono_app(tam, escala_frac, radio_frac=None):
-    im, d, big = lienzo(tam, radio_frac)
-    k = escala_frac * big
-    pinta_maestro(d, k, big / 2 - 12 * k, big / 2 - 12 * k, OSC)
-    return baja(im, tam)
+icono(180, .74).convert("RGB").save(OUT / "app/apple-touch-icon.png", optimize=True)
+icono(192, .78, 8 / 48).save(OUT / "app/icon-192.png", optimize=True)
+icono(512, .78, 8 / 48).save(OUT / "app/icon-512.png", optimize=True)
+icono(512, .62).convert("RGB").save(OUT / "app/icon-maskable-512.png", optimize=True)  # dentro de la zona segura
+i16, i32, i48 = icono(16, .98, 3 / 16, True), icono(32, .9, 3 / 16), icono(48, .86, 8 / 48)
+i48.save(OUT / "favicon.ico", format="ICO", sizes=[(16, 16), (32, 32), (48, 48)], append_images=[i16, i32])
 
-
-def icono_16(tam, radio_frac=3 / 16):
-    im, d, big = lienzo(tam, radio_frac)
-    pinta_16(d, big / 16, 0, 0, OSC)
-    return baja(im, tam)
-
-
-icono_app(180, 0.030).convert("RGB").save(OUT / "app/apple-touch-icon.png", optimize=True)
-icono_app(192, 0.030, radio_frac=8 / 48).save(OUT / "app/icon-192.png", optimize=True)
-icono_app(512, 0.030, radio_frac=8 / 48).save(OUT / "app/icon-512.png", optimize=True)
-icono_app(512, 0.026).convert("RGB").save(OUT / "app/icon-maskable-512.png", optimize=True)
-
-i16, i32 = icono_16(16), icono_16(32)
-i48 = icono_app(48, 0.032, radio_frac=8 / 48)
-i48.save(OUT / "favicon.ico", format="ICO", sizes=[(16, 16), (32, 32), (48, 48)],
-         append_images=[i16, i32])
-
-# Lámina de comprobación: tamaños reales ampliados sin suavizar.
-lam = Image.new("RGBA", (16 * 8 + 32 * 4 + 48 * 3 + 40, 160), hexa(CLA["fondo"]))
-x = 10
-for im, z in ((i16, 8), (i32, 4), (i48, 3)):
-    lam.alpha_composite(im.resize((im.width * z, im.height * z), Image.NEAREST), (x, 10))
-    x += im.width * z + 10
-lam.save(OUT / "bocetos/comprobacion-favicon.png")
-
-
-# ---------------------------------------------------------------- contraste (WCAG)
-def lum(c):
-    r, g, b, _ = hexa(c)
-    lin = lambda v: (v / 255) / 12.92 if v / 255 <= 0.03928 else ((v / 255 + 0.055) / 1.055) ** 2.4
-    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-
-
-def ratio(a, b):
-    la, lb = sorted((lum(a), lum(b)), reverse=True)
-    return (la + 0.05) / (lb + 0.05)
-
-
-for nom, p in (("oscuro", OSC), ("claro", CLA)):
-    print(nom, "tinta/fondo %.1f:1" % ratio(p["tinta"], p["fondo"]),
-          "acento/fondo %.1f:1" % ratio(p["acento"], p["fondo"]))
-for f in sorted(OUT.rglob("*")):
-    if f.is_file() and f.suffix in {".svg", ".png", ".ico"}:
-        print(f.relative_to(OUT), f.stat().st_size, "B")
+for f in ("favicon.ico", "favicon.svg", "app/apple-touch-icon.png", "app/icon-192.png", "app/icon-512.png",
+          "app/icon-maskable-512.png", "app/icon-monochrome.svg"):
+    shutil.copyfile(OUT / f, APP / Path(f).name)
+    print(f, (OUT / f).stat().st_size, "B")

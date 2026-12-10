@@ -522,6 +522,9 @@ servidor y la API; se rehacen la pantalla, el estilo y la plantilla.
 La v3 crece **al lado** de la actual, en `/v3`, con sus propios archivos. Producción no cambia de cara hasta el
 trozo 9, y volver atrás es volver a la portada de antes. Cada trozo se puede desplegar solo.
 
+**Estado (11/12/2026):** hechos del 1 al 9. Nieto dijo «cambia»: la v3 está en `/`, la de antes en `/clasica` (con enlace en Ajustes) y
+`/v3` lleva a la portada. Quedan el 10 y el 11.
+
 | # | Trozo | Hecho cuando |
 |---|---|---|
 | 1 | **Base.** Ruta `/v3` con su plantilla; `v3.css`, `v3.js`, `v3-iconos.js`; fuentes; variables, iconos, emblemas; franjas de estado; claro por defecto | `/v3` abre en el ordenador y en el Android, en claro, sin ningún aviso de CSP en la consola, y `/` está igual |

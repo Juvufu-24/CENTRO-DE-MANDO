@@ -143,7 +143,7 @@ def registro_verificar():
         c.execute("UPDATE sesiones SET llave_id = ? WHERE hash = ?", (lid, acceso.hash_sesion()))
         from .avisos import crear
         crear(c, tipo="Acceso", regla="acceso", titulo=f"Llave nueva registrada: {nombre}", ahora=ahora, grave=True,
-              detalle="Si no has sido tú, revócala en Preferencias y cambia la contraseña.")
+              detalle="Si no has sido tú, revócala en Ajustes y cambia la contraseña.")
         from .interruptores import anotar
         anotar(c, g.usuario, "llave.registrada", {"nombre": nombre}, {"ok": True}, ahora)
     finally:
@@ -221,7 +221,7 @@ def reconfirmar_opciones():
     try:
         ll = activas(c, g.usuario)
         if not ll:
-            return jsonify(error="no hay ninguna llave: registra una en Preferencias"), 409
+            return jsonify(error="no hay ninguna llave: registra una en Ajustes"), 409
         o = generate_authentication_options(
             rp_id=rp_id(), user_verification=UserVerificationRequirement.REQUIRED,
             allow_credentials=[PublicKeyCredentialDescriptor(id=base64url_to_bytes(f["id"])) for f in ll])
