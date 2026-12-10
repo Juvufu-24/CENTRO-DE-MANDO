@@ -28,7 +28,7 @@ ACCIONES = {
 def _horario(p) -> str:
     if p["horario"]:
         return " · ".join(describir(h["cron"]) for h in p["horario"])
-    return {"cerveza.procesar-correo": "mira el correo cada minuto", "cerveza.rama-lote": "mira PDT LISTAR cada 60 min",
+    return {"cerveza.procesar-correo": "mira el correo cada minuto",
             "transcripciones.cola": "recibe links por webhook", "cerveza.consultas": "responde a la web y al bot",
             "cerveza.centro-mando-tg": "espera órdenes del bot", "moneys.lanzador": "espera órdenes del bot",
             "moneys.fase1": "espera el CSV"}.get(p.id, "sin hora (espera su disparo)")

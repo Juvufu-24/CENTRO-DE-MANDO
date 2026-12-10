@@ -25,9 +25,11 @@ confirma:
   fallo:
   - fallido
   tiempo_max_min: 30
-horario: []
+horario:
+- cron: 0 8 * * *
+  zona: Europe/Madrid
 margen_min: 20
 avisos_proximos: []
 ciclo: null
-nota: 'Drive Trigger cada 60 min, y desde el Centro por «cerveza.lote» (entrada MANDO, Q-C1, 09/12).
-  Está sin publicar a propósito; mientras siga apagado, el Centro no lo lanza (M-43).'
+nota: 'Cada día a las 08:00, entre el importador (06:00) y el enriquecimiento (13:00), y desde el Centro por
+  «cerveza.lote». Ya no sondea Drive (Nieto, 10/12/2026). Mientras siga apagado, el Centro no lo lanza (M-43).'

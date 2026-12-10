@@ -1275,4 +1275,9 @@ Manda sobre § A11 y sobre las fichas C-MON-GUIA, C-MON-BLOQ-DESBLOQ y C-CER-PRO
 4. **Nueva interfaz**: un tramo propio, entre lo que queda ahora y todo lo del final. Mientras tanto no se
    añaden pantallas a la actual.
 
+5. **RAMA LOTE ya no sondea Drive**: corre cada día a las **08:00**, entre el importador (06:00) y el
+   enriquecimiento (13:00), y cuando lo lanza el Centro. Sin fotos ni `_listado.txt` termina sin hacer nada;
+   con fotos y sin listado, falla y avisa. La hora deja sitio a la identificación (hasta 90 min), que
+   **todavía no tiene horario**: sin ella, el alta de las 08:00 no encuentra nada nuevo.
+
 El orden completo, en `03_HOJA_DE_RUTA.md`, «Orden vigente».

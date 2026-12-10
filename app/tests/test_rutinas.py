@@ -239,7 +239,7 @@ def test_comprobacion_previa(app, cliente, motores, config, reloj):
     r = cliente.post(f"/api/rutinas/{RID}/comprobar", json={"parametros": {"coleccion": "JORGE"}}).get_json()["datos"]
     titulos = [x["titulo"] for x in r["comprobaciones"]]
     assert r["puede_empezar"] is False  # M-43: apagado no se puede ejecutar
-    assert "RAMA LOTE está encendido" in titulos and "4. BARRIDO DE ENRIQUECIMIENTO está apagado" in titulos
+    assert "4. BARRIDO DE ENRIQUECIMIENTO está apagado" in titulos
     assert any("API de pago" in t for t in titulos)
     poner("Rr874Wzu2UA2v67U", 1)
     assert comprobar()["puede_empezar"] is True  # caso de control

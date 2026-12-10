@@ -112,11 +112,6 @@ def comprobar(rutina: dict, params: dict, app, c, ahora) -> list[dict]:
         if "anthropic_api" in (p["gasta"] or []):
             out.append({"paso": i + 1, "nivel": "av", "bloquea": False, "titulo": f"{paso['nombre']} gasta la API de pago",
                         "texto": "la que ya usaba el flujo (Q-C6)"})
-    lote = registro.get("cerveza.rama-lote")
-    if lote and publicados.get(lote.workflow_id) and any(x["proceso"] == lote.id for x in rutina["pasos"]):
-        out.append({"paso": None, "nivel": "av", "bloquea": False, "titulo": "RAMA LOTE está encendido",
-                    "texto": "Tiene que estarlo para dar de alta. Además mira la carpeta por su cuenta cada hora: si "
-                             "coincide con este paso, revisa que no haya piezas repetidas."})
     return out
 
 

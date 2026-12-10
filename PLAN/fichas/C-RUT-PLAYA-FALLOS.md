@@ -41,8 +41,8 @@ Ningún fallo deshace lo hecho: la rutina se para (`si_falla: parar`, § A8) y a
 **RAMA LOTE, tras medirlo (10/12/2026; manda sobre el párrafo siguiente).** Apagado no se puede llamar
 (M-43): tiene que estar encendido, y la rutina no empieza si está apagado alguno de sus flujos o `6. SQL`. Leído su
 código: solo tramita lo que está en `_listado.txt` y no en `_log.csv`, así que saltar **antes** de identificar no da de
-alta nada de más. Queda una carrera: que su activador de cada hora coincida con el paso de alta y se escriban
-piezas repetidas (no medido). Se quita desactivando su nodo «Google Drive Trigger»; lo decide Nieto.
+alta nada de más. La otra carrera, que su sondeo de cada hora coincidiera con el paso de alta, ya no existe: Nieto
+decidió el mismo día cambiar el sondeo por un **horario, cada día a las 08:00** (§ A27).
 
 **La carrera de RAMA LOTE (el fallo más serio, y silencioso).** Si 1 está **encendido**, su Drive
 Trigger mira PDT LISTAR cada 60 min. Puede saltar **entre P1 y P2**, cuando las fotos ya están pero

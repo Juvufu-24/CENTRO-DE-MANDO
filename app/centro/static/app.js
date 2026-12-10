@@ -771,7 +771,6 @@ async function cambiaSw(x) {
     aceptar = true;
     riesgo = "Publica la versión guardada en n8n: lo que no estuviera publicado pasa a producción.";
   }
-  if (on && x.id === "cerveza.rama-lote") riesgo = "RAMA LOTE mirará PDT LISTAR cada 60 min y puede leer un _listado.txt viejo si se cruza con una importación.";
   if (on) lista.push("Correrá a su hora: " + x.horario + ".");
   else lista.push("Apagado: no correrá y no saldrá «Sin señal» por él.");
   if (!on && x.id === "transcripciones.cola") lista.push("La pestaña Enviar dejará de funcionar.");
@@ -803,7 +802,7 @@ async function cambiaTodos(ambito) {
   const van = cambian.filter((x) => !excluidos.includes(x));
   const nombre = ambito === "global" ? "todos los proyectos" : PROY[ambito].n;
   if (!van.length) { toast("Nada que " + (encender ? "encender" : "apagar") + (excluidos.length ? ": los que faltan tienen cambios sin publicar; hazlo uno a uno." : ": ya están así.")); return; }
-  const riesgo = encender ? "Enciende " + van.length + " flujos de " + nombre + ": los programados empezarán a correr a su hora." + (van.some((x) => x.id === "cerveza.rama-lote") ? " RAMA LOTE mirará PDT LISTAR cada 60 min y puede cruzarse con una importación." : "")
+  const riesgo = encender ? "Enciende " + van.length + " flujos de " + nombre + ": los programados empezarán a correr a su hora."
     : "Apaga " + van.length + " flujos de " + nombre + ": no correrán hasta que los enciendas. Se apagan primero las entradas.";
   const lista = van.map((x) => x.nombre).concat(excluidos.map((x) => "Excluido: " + x.nombre + (x.borrador_distinto ? " · tiene cambios sin publicar." : " · no se sabe qué versión estaba publicada.") + " Hazlo uno a uno."),
     ["Receptores y puente con candado: no cambian."]);
