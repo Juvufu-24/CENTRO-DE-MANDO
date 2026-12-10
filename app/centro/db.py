@@ -42,10 +42,14 @@ CREATE TABLE IF NOT EXISTS flujos (
 -- Desde cuándo está encendido (la última vez que pasó de apagado a encendido). Por disparador, porque el
 -- estado lo escriben dos: la lectura de cada minuto y el cambio de interruptor.
 CREATE TABLE IF NOT EXISTS flujos_encendidos (workflow_id TEXT PRIMARY KEY, desde TEXT NOT NULL);
-CREATE TRIGGER IF NOT EXISTS flujo_se_enciende AFTER UPDATE OF publicado ON flujos
+-- Borrar y poner, y no «INSERT OR REPLACE»: si el cambio llega por un «ON CONFLICT DO UPDATE», SQLite no
+-- respeta el REPLACE de dentro del disparador, y la segunda vez que se encendía un flujo fallaba toda lectura.
+DROP TRIGGER IF EXISTS flujo_se_enciende;
+CREATE TRIGGER IF NOT EXISTS flujo_encendido AFTER UPDATE OF publicado ON flujos
 WHEN OLD.publicado = 0 AND NEW.publicado = 1
 BEGIN
-    INSERT OR REPLACE INTO flujos_encendidos (workflow_id, desde) VALUES (NEW.workflow_id, NEW.leido_en);
+    DELETE FROM flujos_encendidos WHERE workflow_id = NEW.workflow_id;
+    INSERT INTO flujos_encendidos (workflow_id, desde) VALUES (NEW.workflow_id, NEW.leido_en);
 END;
 
 -- Ejecuciones leídas de la API de n8n, sin datos de nodos (§ A6.4, P15).

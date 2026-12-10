@@ -145,3 +145,24 @@ def test_flujo_nunca_visto_encendido_no_se_publica_a_ciegas(cliente, est, huella
     r = _uno(cliente, "cerveza.fotos-web", True, huella("flujo.encender", {"id": "cerveza.fotos-web", "aceptar_borrador": True}),
              aceptar_borrador=True)
     assert r.status_code == 200 and est.flujos[FOTOS]["active"] is True
+
+
+def test_apagar_y_encender_dos_veces_no_rompe_la_lectura(cliente, est, huella, config, reloj):
+    """El disparador de `flujos_encendidos` fallaba la segunda vez, y con él toda lectura de n8n (10/12/2026)."""
+    from datetime import timedelta
+    for _ in range(3):
+        for encender in (False, True):
+            reloj.dt += timedelta(minutes=1)
+            p = huella("flujo.encender", {"id": "cerveza.fotos-web", "aceptar_borrador": False}) if encender \
+                else huella("flujo.apagar", {"id": "cerveza.fotos-web"})
+            assert _uno(cliente, "cerveza.fotos-web", encender, p).status_code == 200
+    c = db.conectar(config.db)
+    try:
+        assert c.execute("SELECT COUNT(*) FROM flujos_encendidos WHERE workflow_id = ?", (FOTOS,)).fetchone()[0] == 1
+        # Una base ya creada con el disparador malo también queda arreglada al arrancar
+        c.executescript("DROP TRIGGER flujo_encendido; CREATE TRIGGER flujo_se_enciende AFTER UPDATE OF publicado ON flujos "
+                        "BEGIN SELECT 1; END;")
+        db.iniciar(config.db)
+        assert [f[0] for f in c.execute("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'flujo_%'")] == ["flujo_encendido"]
+    finally:
+        c.close()
