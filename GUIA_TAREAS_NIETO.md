@@ -225,7 +225,8 @@ estas mismas órdenes. Las órdenes del servidor se escriben después de entrar 
        `central-juvufu.duckdns.org` en **Allowed domains** y marcada la casilla de los gestores de paquetes;
      - disparador: **API**. Te da una URL y un token, que se ve una sola vez.
   2. Lanza `bash despliegue/poner_rutina_identificar.sh`. Te deja en el portapapeles la línea que hay que pegar en
-     las **Environment variables** de ese entorno, y luego pide la URL y el token (no se ve).
+     las **Environment variables** de ese entorno. La URL y el token los lee de
+     `rutinas-claude/TOKEN RUTINA IDENTIFICACIÓN..txt` (fuera de git); si no está, los pide.
   3. Al final ofrece probarla con la carpeta `CM PRUEBA H2` (tres JPEG y un HEIC). No toca PDT LISTAR.
 - **Hecho cuando:** dice «completado · 4 fotos». Para repetir solo la prueba, el mismo script con `probar`.
 

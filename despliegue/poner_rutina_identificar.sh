@@ -8,7 +8,8 @@
 # Hay dos secretos, uno por sentido:
 #   rutina -> Centro   lo crea este script y lo deja en el portapapeles como CENTRO_TOKEN_RUTINA=...,
 #                      para pegarlo en las variables del entorno de la rutina. El servidor guarda su hash.
-#   Centro -> rutina   la URL y el token que da claude.ai al poner el disparador API. El token no se ve.
+#   Centro -> rutina   la URL y el token que da claude.ai al poner el disparador API. Los lee de
+#                      rutinas-claude/TOKEN*IDENTIFICA*.txt (fuera de git) o los pide. El token no se enseña.
 # En el servidor (solo root, 600), /etc/centro/rutinas.env, que leen centro-web y centro-tareas.
 # La prueba usa la carpeta «CM PRUEBA H2», nunca PDT LISTAR. Gasta cuota de Claude, no API de pago.
 # =============================================================================
@@ -74,10 +75,27 @@ echo "  1) He copiado una línea al portapapeles. En claude.ai, en el entorno de
 echo "     pégala (Ctrl+V) en «Environment variables» y guarda."
 read -rp "     Cuando esté guardada, pulsa Intro. " _
 echo
-read -rp "  2) URL de la rutina (termina en /fire): " URLR
+# leer_dato <archivo> <url|token>: solo si hay exactamente uno en el archivo
+leer_dato() {
+  "$PY" -I - "$1" "$2" <<'LEER' | tr -d '\r'
+import re, sys
+b = open(sys.argv[1], "rb").read()
+s = b.decode("utf-16" if b[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", "replace")
+v = set(re.findall({"url": r"https://api\.anthropic\.com/[A-Za-z0-9_/.-]+/fire\b", "token": r"sk-ant-[A-Za-z0-9_-]{20,}"}[sys.argv[2]], s))
+print(v.pop() if len(v) == 1 else "")
+LEER
+}
+URLR=""; TR=""
+for F in "$(dirname "$0")"/../rutinas-claude/TOKEN*IDENTIFICA*.txt; do
+  [ -r "$F" ] || continue
+  URLR=$(leer_dato "$F" url); TR=$(leer_dato "$F" token)
+  [ -n "$URLR" ] && [ -n "$TR" ] && { echo "  2) URL y token leídos de rutinas-claude/$(basename "$F")"; break; }
+  URLR=""; TR=""
+done
+[ -n "$URLR" ] || read -rp "  2) URL de la rutina (termina en /fire): " URLR
 URLR=$(printf '%s' "$URLR" | tr -d '[:space:]')
 [[ "$URLR" =~ ^https://api\.anthropic\.com/[A-Za-z0-9_/.-]+/fire$ ]] || { echo "  Esa no parece la URL de la rutina. No se ha cambiado nada."; exit 1; }
-read -rsp "  3) Token de la rutina (no se ve al pegarlo): " TR; echo
+[ -n "$TR" ] || { read -rsp "  3) Token de la rutina (no se ve al pegarlo): " TR; echo; }
 TR=$(printf '%s' "$TR" | tr -d '[:space:]')
 [[ "$TR" =~ ^[A-Za-z0-9_.-]{20,}$ ]] || { echo "  Ese token no tiene buena forma. No se ha cambiado nada."; exit 1; }
 
