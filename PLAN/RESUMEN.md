@@ -24,6 +24,9 @@ importa, y deja silenciar Telegram sin perder nada. Interfaz de partida: la maqu
 
 ## En qué orden
 
+**Desde el 10/12/2026 manda el «Orden vigente» de `03_HOJA_DE_RUTA.md`:** hasta la nueva interfaz → nueva
+interfaz en producción → al final. Lo de abajo es el orden original.
+
 H0 (comprobaciones en n8n, la red y las rutinas, y cerrar el 5678) → 1 cimientos: ver sin tocar →
 2 avisos que suenan → 3 mandos de n8n · 4 Transcripciones · 5 protocolo de Cerveza → 6 Claude →
 **7 «la playa»** (aceptación) → 8 guía de MONEYS → línea L: independencia del portátil. Detalle y

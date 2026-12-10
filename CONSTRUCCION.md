@@ -209,9 +209,11 @@ tamaños de § A20.8, certificado, copia `/opt/centro.bak-<fecha>` (regla dura 3
 
 ## Por dónde seguir
 
+**El orden lo manda `PLAN/03_HOJA_DE_RUTA.md`, «Orden vigente» (10/12/2026).** Esta lista solo dice qué falta.
+
 1. **Probar la llave en el Android de verdad** cuando haya dominio (C-ARM-ACCESO punto 1: la huella entra
    en menos de 5 s y la sesión sigue tras cerrar y abrir la app).
-2. ~~Guía de MONEYS~~: hecha el 10/12/2026 (§ A26). Falta que deduzca de Splitwise y del Sheet (`moneys.detectar`).
+2. ~~Guía de MONEYS~~: hecha el 10/12/2026 (§ A26). No mirará Splitwise ni el Sheet (§ A27).
 3. **Push y app instalable** (C-ARM-PWA, § A13), para que los avisos suenen con la app cerrada.
 4. **SSE** (`/api/vivo`) y las sondas que faltan del pie (C-ARM-PIE).
 5. ~~Protocolo de Cerveza~~ y sus cifras de cabecera: hechos el 10/12/2026 (§ A26). Faltan las cifras de MONEYS y de

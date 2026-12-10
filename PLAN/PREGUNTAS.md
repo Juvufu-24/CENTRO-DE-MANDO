@@ -341,6 +341,8 @@ semana»).
 - **Recomiendo (a).** Darse de alta en un servicio externo es decisión tuya.
 
 ### Q-M12 · ¿Dónde se guarda la clave de Splitwise para la guía? — **contestada el 25/11: (a) En ningún sitio nuevo: n8n responde sí o no con una acción de solo lectura**
+
+**Sin efecto desde el 10/12/2026:** la guía no mira Splitwise (§ A27).
 - **Opciones.** (a) En ningún sitio nuevo: n8n, que ya tiene la credencial, responde sí o no a los
   detectores mediante una acción de solo lectura del puente. (b) En el servidor del Centro, legible
   solo por su proceso de fondo.

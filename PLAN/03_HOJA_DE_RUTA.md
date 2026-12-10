@@ -4,6 +4,55 @@
 **comprobar con el móvil**, con su caso de control (qué se vería si no estuviera hecho). Las
 jornadas son estimaciones de las fichas, sin medir.
 
+## Orden vigente (Nieto, 10/12/2026)
+
+**Manda sobre el orden de los hitos de abajo**, que se quedan como detalle de cada pieza (fichas, «hecho
+cuando» y casos de control). El proyecto va en tres tramos.
+
+### Tramo 1 · Hasta la nueva interfaz
+
+Sin pantallas nuevas: en la interfaz actual solo se arreglan fallos, porque se va a sustituir.
+
+1. **Desplegar lo que ya está en la rama** y cerrar noviembre de MONEYS (§ A26.9).
+2. **Probar de verdad «la playa»**, la rutina «Publicar las fotos de una colección» (hito 7). Hoy solo ha corrido con
+   datos simulados. Le falta:
+   - **El paso 2, identificar, con Claude en la nube** (C-CMD-IDENT). Es la única pieza de Claude que se
+     adelanta a este tramo: sin ella la rutina no pasa del paso 2. Hace falta la rutina en claude.ai, su
+     token, que crea Nieto, y cambiar el disparador del Centro (`ClaudeNubeHttp`), que usa una dirección
+     inventada, por la medida en M-31. Primero, con una carpeta de prueba.
+   - **Que se pare antes de empezar si un flujo suyo está apagado** (`si_flujo_apagado: parar`). El plan
+     decía «avisar» mientras no se midiera, y M-43 ya lo midió: un flujo apagado no se puede llamar.
+   - **Los cinco flujos encendidos** durante la prueba (3, 1, 4, 5 y 6). El 10/12/2026 están apagados los
+     cinco. Los enciende Nieto (P10).
+   - **Una primera prueba real de Cerveza por el puente**: lanzar `6. SQL`, que se puede repetir.
+   - **Hecho cuando** se cumpla el «hecho cuando» del hito 7, con 3 fotos y la duración de cada paso en
+     `MEDICIONES.md`.
+
+### Tramo 2 · Nueva interfaz en producción
+
+Nieto ha preparado en otro chat una actualización profunda de la interfaz. Empieza cuando entregue ese
+diseño; hasta entonces no se sabe su tamaño.
+
+1. Cruzar el diseño con lo que ya hace el Centro: qué cambia, qué falta en la API y qué sobra.
+2. Construirla en local, contra simulados, sin tocar las reglas del servidor (permisos, bloqueos, P15).
+3. Desplegarla, con copia y vuelta atrás.
+
+**Hecho cuando** Nieto hace con ella, en producción, desde el ordenador y desde el Android, lo mismo que
+con la actual: entrar, ver, encender, lanzar, revisar y seguir la guía.
+
+### Tramo 3 · Al final
+
+1. **Claude en la nube y en el portátil**, lo que queda del hito 6: marcas, armonización, formato, cola del
+   portátil y consultas.
+2. **Formularios de Cerveza** (sección «Al final», más abajo) y las **cifras de MONEYS** (C-CAB-MON).
+3. **Transcripciones** (hito 4). Antes, Nieto repasa ese proyecto entero por su lado: no se toca hasta
+   entonces.
+4. **Avisos en el móvil y «Compartir»**, juntos (hito 2 y C-ARM-PWA): los dos necesitan la app instalada.
+   Va detrás de Transcripciones porque «Compartir» envía a su cola.
+5. **No depender del portátil** (línea L).
+
+**Fuera del alcance:** que la guía de MONEYS mire Splitwise o el Sheet (§ A27).
+
 ## Antes de empezar: lo que solo puede hacer Nieto
 
 | Qué | Pregunta | Bloquea |

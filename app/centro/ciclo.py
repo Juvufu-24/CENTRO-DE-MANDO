@@ -4,9 +4,9 @@ paso, bloquea lo que no toca y deja saltarse un bloqueo, con su riesgo, una sola
 De dónde sale el estado de cada fase y mes:
 - **por aviso**: el último evento final de un lanzamiento del Centro para ese mes;
 - **confirmado**: lo que diga Nieto («está hecha» / «no está hecha»). Gana, hasta que una ejecución
-  posterior, que él mismo habrá lanzado, diga otra cosa;
-- **deducido de Splitwise o del Sheet**: todavía no (necesita `moneys.detectar` en n8n, Q-M12). La pantalla
-  lo dice. Lo lanzado por Telegram se ve, pero sin mes: n8n no lo cuenta y aquí no se inventa.
+  posterior, que él mismo habrá lanzado, diga otra cosa.
+No mira Splitwise ni el Sheet: fuera del alcance (Nieto, 10/12/2026, § A27). Lo lanzado por Telegram se ve,
+pero sin mes: n8n no lo cuenta y aquí no se inventa.
 
 Los bloqueos se evalúan con la misma función al pintar y justo antes de lanzar (§ A11.3), en
 `lanzar.crear_lanzamiento`: da igual que se lance desde la guía o desde Mandos.

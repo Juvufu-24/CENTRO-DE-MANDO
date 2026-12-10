@@ -1251,7 +1251,7 @@ Manda sobre § A11 y sobre las fichas C-MON-GUIA, C-MON-BLOQ-DESBLOQ y C-CER-PRO
 6. **Cerrar un mes** se apunta en la guía, en orden, y solo con todo revisado. Las dos marcas de MONEYS
    (PRESUPUESTO y `ULTIMO_CERRADO`) las sigue poniendo Nieto. Los meses cerrados antes de la guía los rechaza
    el Lanzador, para que siga valiendo el caso de control de § A25.6; los cerrados en la guía, el Centro.
-7. **Lo que no hace:** deducir de Splitwise ni del Sheet (necesita `moneys.detectar`, Q-M12). Lo lanzado por
+7. **Lo que no hace:** mirar Splitwise ni el Sheet (fuera del alcance, § A27). Lo lanzado por
    Telegram se enseña sin mes, y Nieto dice «Está hecha». La pantalla lo avisa.
 8. **Protocolo** lee seis columnas del Sheet de Cerveza cada 10 minutos, con la cuenta de servicio que ya
    existía (Q-M7 b). La clave solo la recibe `centro-tareas` (systemd `LoadCredential`), y el permiso que se
@@ -1261,3 +1261,18 @@ Manda sobre § A11 y sobre las fichas C-MON-GUIA, C-MON-BLOQ-DESBLOQ y C-CER-PRO
    `ultimo_cerrado`, en la guía. Las fases II y III descartan por `expense_id` lo ya pasado. Mientras esté
    abierto, `/actualiza` sin mes hace noviembre y diciembre. Al volver a cerrarlo: la casilla de PRESUPUESTO,
    `ULTIMO_CERRADO` otra vez a 11 y «Cerrar el mes» en la guía.
+
+## A27. Cambios de alcance y de orden (Nieto, 10/12/2026)
+
+1. **La guía de MONEYS no mira Splitwise ni el Sheet.** Sale del alcance: no se construye `moneys.detectar`
+   ni ningún detector. La guía sabe lo que se lanza desde el Centro y lo que diga Nieto («Está hecha»).
+   Quedan sin efecto las deducciones de § A11, § A20.11 y Q-M12.
+2. **«La playa» es un nombre entre Nieto y Claude**: vale en el chat y en los documentos, nunca en el
+   producto (pantallas, avisos, Telegram), donde es «Publicar las fotos de una colección». Se prueba de
+   verdad antes de la nueva interfaz.
+3. **Los avisos en el móvil y «Compartir» son un solo trabajo**, y van al final. Transcripciones también:
+   Nieto repasa antes ese proyecto.
+4. **Nueva interfaz**: un tramo propio, entre lo que queda ahora y todo lo del final. Mientras tanto no se
+   añaden pantallas a la actual.
+
+El orden completo, en `03_HOJA_DE_RUTA.md`, «Orden vigente».

@@ -819,7 +819,7 @@ async function cambiaTodos(ambito) {
   await refrescar(); pinta();
 }
 
-/* ───────── Rutina «la playa» (C-RUT, C-RUT-PLAYA) ───────── */
+/* ───────── Rutina «Publicar las fotos de una colección» (C-RUT) ───────── */
 function rutina() { return S.rutinas && S.rutinas.find((r) => r.id === "cerveza.publicar-coleccion"); }
 function pasosBarra(r) {
   const e = r.ejecucion;
@@ -1194,7 +1194,7 @@ function vGuia() {
   if (d.sin_mes.length) out.push(h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Lanzado por Telegram" }), h("i")),
     h("p", { class: "prosa", text: "n8n no dice de qué mes era, así que no cuenta en las fases de arriba. Si vale, dilo tú con «Está hecha»." }),
     h("div", { class: "log" }, d.sin_mes.map((x) => h("div", { class: "lg lg--fijo prot__l" }, h("time", { text: fmtDia(x.en) + " " + fmtH(x.en) }), h("span", { text: x.fase + " · " + x.estado }))))));
-  out.push(h("div", { class: "guia__pie" }, h("p", { class: "motivo", text: "Último mes cerrado: " + d.ultimo_cerrado.nombre + ". La guía sabe lo que has lanzado desde el Centro y lo que le digas; todavía no mira Splitwise ni el Sheet." }),
+  out.push(h("div", { class: "guia__pie" }, h("p", { class: "motivo", text: "Último mes cerrado: " + d.ultimo_cerrado.nombre + ". La guía sabe lo que has lanzado desde el Centro y lo que le digas." }),
     d.ultimo_cerrado.reabrible ? h("button", { class: "btn btn--ghost", type: "button", text: "Reabrir " + d.ultimo_cerrado.nombre, onclick: async () => { if (await confirma("Reabrir " + d.ultimo_cerrado.nombre, "Vuelve a salir en la guía como mes abierto. No cambia nada en MONEYS.", "Reabrir")) cicloPost("cerrar-mes", { mes: d.ultimo_cerrado.mes, cerrado: false }, "Reabierto."); } }) : null));
   return out;
 }

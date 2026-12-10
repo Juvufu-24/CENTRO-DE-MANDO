@@ -1,6 +1,7 @@
 # C-MON-GUIA — Guía del ciclo mensual («Consolidación pendiente de revisión. Próximo paso: fase III de octubre»)
 
 > **Construida el 10/12/2026.** Lo que cambia respecto a esta ficha está en `02` § A26, que manda.
+> **Los detectores de Splitwise y del Sheet salen del alcance** (Nieto, 10/12/2026, § A27).
 
 Cubre: **C-MON-GUIA**. Usa § A11 (motor de ciclos), § A3, § A4, § A9, § A12, § A16.
 
