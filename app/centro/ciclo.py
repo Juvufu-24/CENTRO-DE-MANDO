@@ -180,6 +180,7 @@ def estado_fase(c, cfg, registro, f: dict, mes: str, ahora) -> dict:
     ev, como = _ultimo(c, p, mes)
     conf = c.execute("SELECT * FROM ciclo_confirmado WHERE mes = ? AND fase = ?", (mes, f["id"])).fetchone()
     d = {"estado": "pendiente", "fuente": None, "en": None, "nota": None, "revision": None, "hecha_en": None,
+         "ejecutada_en": None,  # la última ejecución buena que vio el Centro, diga lo que diga Nieto después
          "confirmado": conf["valor"] if conf else None, "execution_url": ev["execution_url"] if ev else None}
     if ev is not None:
         rv = c.execute("SELECT * FROM revisiones WHERE evento_n = ?", (ev["n"],)).fetchone()
@@ -195,7 +196,7 @@ def estado_fase(c, cfg, registro, f: dict, mes: str, ahora) -> dict:
         else:
             d.update(estado="revisada")
         if como != "fallo" and d["estado"] != "rehacer":
-            d["hecha_en"] = ev["ocurrido_en"]
+            d["hecha_en"] = d["ejecutada_en"] = ev["ocurrido_en"]
     if conf is not None and (ev is None or conf["en"] > ev["ocurrido_en"]):
         discrepa = ev is not None and (d["hecha_en"] is not None) != (conf["valor"] == "hecha")
         hecha = conf["valor"] == "hecha"
@@ -217,7 +218,8 @@ def estado_mes(c, cfg, registro, mes: str, ahora) -> dict[str, dict]:
         if d["estado"] != "revisada" or d["fuente"] == "confirmado":
             continue
         tras = out.get(f.get("repetir_tras") or "", {})
-        if tras.get("hecha_en") and tras["hecha_en"] > d["hecha_en"]:
+        # «Está hecha» no es un CSV nuevo: su hora es la del toque, no la de la importación
+        if tras.get("hecha_en") and (tras["ejecutada_en"] or "") > d["hecha_en"]:
             d.update(estado="pendiente", nota="Hay un CSV más nuevo que la última vez")
         elif f.get("repetir_tras") and f.get("al_acabar_el_mes") and d["hecha_en"] < fin <= db.iso(ahora):
             d.update(estado="pendiente", nota="La última vez fue antes de acabar el mes")

@@ -1234,7 +1234,7 @@ function guiaFase(f, m, i, g) {
   const dice = (valor, t, bien) => h("button", { class: "btn btn--ghost", type: "button", text: t, onclick: () => cicloPost("confirmar", { mes: m.mes, fase: f.id, valor }, bien) });
   if (f.estado !== "en_curso") {
     if (f.confirmado && f.fuente === "confirmado") acc.append(dice(null, "Quitar lo que dije", "Vuelve a contar lo que sabe el Centro."));
-    else if (!f.hecha_en) acc.append(dice("hecha", "Está hecha", "Apuntado: hecha y revisada."));
+    else if (!f.hecha_en || f.estado === "pendiente") acc.append(dice("hecha", "Está hecha", "Apuntado: hecha y revisada."));
     else if (f.estado === "revisada") acc.append(dice("no_hecha", "No está hecha", "Apuntado: vuelve a estar pendiente."));
   }
   return h("div", { class: "paso paso--" + ({ revisada: "h", en_curso: "c", rehacer: "f", por_revisar: "w" }[f.estado] || "p") },

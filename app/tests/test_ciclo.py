@@ -114,6 +114,27 @@ def test_noviembre_reabierto_se_actualiza_y_se_cierra_en_la_guia(mono, cliente, 
     assert mono.lanza("csv", DIC).status_code == 202
 
 
+def test_decir_que_el_csv_esta_hecho_despues_de_actualizar_deja_cerrar(mono, cliente, app, reloj):
+    """Lo que hizo Nieto el 10/12/2026: ACTUALIZAR, su revisión y, al final, «Está hecha» en el CSV."""
+    app.config["CICLO"]["ultimo_cerrado"] = "2026-10"
+    reloj.dt = mad(2026, 12, 10, 13, 0)
+    nov = "2026-11"
+    mono.hecha("actualizar", nov)
+    reloj.dt += timedelta(hours=4)
+    assert cliente.post("/api/ciclo/confirmar", json={"mes": nov, "fase": "csv", "valor": "hecha"}).status_code == 200
+    assert mono.fase("actualizar", nov)["estado"] == "revisada"
+    assert mono.guia()["siguiente"]["tipo"] == "cerrar"
+    assert cliente.post("/api/ciclo/cerrar-mes", json={"mes": nov, "cerrado": True}).status_code == 200
+
+
+def test_un_csv_de_verdad_posterior_sigue_obligando_aunque_se_confirme(mono, cliente, reloj):
+    reloj.dt = mad(2027, 1, 4, 10, 0)
+    mono.hecha("actualizar")
+    mono.hecha("csv")
+    assert cliente.post("/api/ciclo/confirmar", json={"mes": DIC, "fase": "csv", "valor": "hecha"}).status_code == 200
+    assert mono.fase("actualizar")["nota"] == "Hay un CSV más nuevo que la última vez"
+
+
 def test_el_mes_entero_paso_a_paso(mono, cliente, reloj):
     reloj.dt = mad(2027, 1, 4, 10, 0)
     assert mono.frase() == "Diciembre 2026. Próximo paso: subir el CSV."
