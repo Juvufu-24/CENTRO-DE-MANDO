@@ -76,5 +76,7 @@ sin medir). Sin API de pago.
 
 **Horario y mando (10/12/2026, § A27.6).** Cada día a las 06:30 la lanza el Centro, con interruptor propio
 en Mandos que nace apagado. También a mano, dentro de «Publicar las fotos de una colección» y dentro de
-«RAMA LOTE completa» (§ A27.7). RAMA LOTE ya no tiene Drive Trigger. Las fotos que quedan SIN IDENTIFICAR
-no entran en `_log.csv`: mientras sigan en PDT LISTAR se vuelven a mirar cada día y gastan cuota.
+«RAMA LOTE completa» (§ A27.7). RAMA LOTE ya no tiene Drive Trigger. Las fotos SIN
+IDENTIFICAR también se dan de alta (fila con ESTADO `pdt_identificación`, línea en `_log.csv` y a ITEMS
+LISTADOS), así que no se vuelven a mirar. Solo se repiten las que no se pudieron abrir («sin ver»), que no
+entran en el listado, y todas si RAMA LOTE está apagada.
