@@ -46,8 +46,12 @@ def test_actualizar_abre_una_revision_que_bloquea_otro_actualizar_y_el_csv(clien
     # Bloquea otro ACTUALIZAR y el CSV (Q-M13)
     r = _actualizar(cliente, huella, mes=1, anio=2027)
     assert r.status_code == 409 and "Revisión actualizar · diciembre 2026" in r.get_json()["error"]
-    est = {p["id"]: p["estado"] for p in cliente.get("/api/procesos").get_json()["datos"]["procesos"]}
-    assert est["moneys.actualizar"] == "revision"
+    filas = {p["id"]: p for p in cliente.get("/api/procesos").get_json()["datos"]["procesos"]}
+    assert filas["moneys.actualizar"]["estado"] == "revision"
+    assert filas["moneys.actualizar"]["revision"] == rv[0]["id"]  # la fila lleva a la revisión, no a «Reintentar»
+    cliente.post(f"/api/revisiones/{rv[0]['id']}/cerrar", json={"resultado": "buena"})
+    filas = {p["id"]: p for p in cliente.get("/api/procesos").get_json()["datos"]["procesos"]}
+    assert filas["moneys.actualizar"]["revision"] is None
 
 
 def test_cerrarla_desbloquea_y_queda_en_el_registro(cliente, puente, huella, reloj):  # noqa: F811

@@ -33,7 +33,7 @@ class Situacion:
     sin_senal: dict | None = None       # último `sin_senal`
     publicado: bool | None = None       # None: n8n no leído o motor sin interruptor
     ejecucion_en_curso: dict | None = None
-    revision_abierta: bool = False      # P16: una revisión de Nieto sin cerrar (revisiones.py)
+    revision_abierta: int | None = None  # P16: el id de una revisión de Nieto sin cerrar (revisiones.py)
 
 
 def calcular(p: Proceso, s: Situacion, ahora: datetime) -> str:
@@ -132,9 +132,9 @@ def situaciones(c, registro) -> dict[str, Situacion]:
         if p.workflow_id:
             out[p.id].publicado = publicados.get(p.workflow_id)
             out[p.id].ejecucion_en_curso = en_curso.get(p.workflow_id)
-    for f in c.execute("SELECT DISTINCT proceso FROM revisiones WHERE estado IN ('abierta', 'vista')"):
+    for f in c.execute("SELECT id, proceso FROM revisiones WHERE estado IN ('abierta', 'vista') ORDER BY id"):
         if f["proceso"] in out:
-            out[f["proceso"]].revision_abierta = True
+            out[f["proceso"]].revision_abierta = f["id"]
     return out
 
 
@@ -151,7 +151,8 @@ def fila(p: Proceso, s: Situacion, ahora: datetime) -> dict:
     return {"id": p.id, "proyecto": p.proyecto, "nombre": p["nombre"], "motor": p.motor,
             "estado": est, "estado_nombre": NOMBRES[est], "cuando": cuando(p, est, s, ahora),
             "motivo": s.sin_senal.get("resumen") if est == "sin_senal" and s.sin_senal else None,
-            "proxima": db.iso(sig) if sig else None, "candado": p.interruptor == "siempre", "ultimo": detalle}
+            "proxima": db.iso(sig) if sig else None, "candado": p.interruptor == "siempre", "ultimo": detalle,
+            "revision": s.revision_abierta}
 
 
 def ordenar(filas: list[dict]) -> list[dict]:

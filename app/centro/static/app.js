@@ -571,6 +571,7 @@ function detalle(p) {
   const acc = h("div", { class: "f__a" });
   const reintenta = ["error", "sin_senal", "revision"].includes(p.estado);
   if (p.estado === "en_curso") acc.append(h("button", { class: "btn btn--lanzar", type: "button", disabled: true, text: "Ya está en curso" }));
+  else if (p.revision) acc.append(h("button", { class: "btn btn--lanzar", type: "button", text: "Ver la revisión", onclick: () => abreRevisionDe(p.revision) }));  // relanzar está bloqueado hasta cerrarla (P16)
   else if (m.lanzable) acc.append(h("button", { class: "btn btn--lanzar", type: "button", onclick: () => lanzar(m, reintenta) }, ico("play"),
     reintenta ? "Reintentar" : m.motor === "claude-portatil" ? "Poner en cola" : m.motor === "n8n" ? "Lanzar ahora" : "Lanzar"));
   else if (p.id === "transcripciones.cola") acc.append(h("button", { class: "btn btn--lanzar", type: "button", text: "Enviar un link", onclick: () => irVista("enviar") }));
