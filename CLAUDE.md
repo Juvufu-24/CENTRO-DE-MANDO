@@ -53,9 +53,10 @@ vuelven a preguntar. Si algo de aquí choca con un documento del plan, manda est
   OAuth y en el ámbito local de esta carpeta. La guardia está en `.claude/hooks/n8n-guard.js`, copiada
   de MONEYS. Solo se ven los flujos que Nieto marca como «Available in MCP».
 
-- **Orden y alcance** (10/12/2026): tres tramos, en `PLAN/03_HOJA_DE_RUTA.md`, «Orden vigente»:
+- **Orden y alcance** (10/12/2026): cuatro tramos, en `PLAN/03_HOJA_DE_RUTA.md`, «Orden vigente»:
   **hasta la nueva interfaz** (probar de verdad «Publicar las fotos de una colección») → **nueva interfaz en
-  producción** (Nieto trae el diseño de otro chat) → **al final** (resto de Claude, formularios de Cerveza,
+  producción** (Nieto trae el diseño de otro chat) → **mover este proyecto a la nueva versión de Claude
+  para proyectos** → **al final** (resto de Claude, formularios de Cerveza,
   Transcripciones, avisos del móvil con «Compartir», independencia del portátil). Mientras tanto, la
   interfaz actual solo se arregla.
   - La guía de MONEYS **no mira Splitwise ni el Sheet**: fuera del alcance (`02` § A27).

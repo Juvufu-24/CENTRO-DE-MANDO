@@ -7,24 +7,20 @@ jornadas son estimaciones de las fichas, sin medir.
 ## Orden vigente (Nieto, 10/12/2026)
 
 **Manda sobre el orden de los hitos de abajo**, que se quedan como detalle de cada pieza (fichas, «hecho
-cuando» y casos de control). El proyecto va en tres tramos.
+cuando» y casos de control). El proyecto va en cuatro tramos.
 
 ### Tramo 1 · Hasta la nueva interfaz
 
 Sin pantallas nuevas: en la interfaz actual solo se arreglan fallos, porque se va a sustituir.
 
-1. **Desplegar lo que ya está en la rama** y cerrar noviembre de MONEYS (§ A26.9).
-2. **Probar de verdad «la playa»**, la rutina «Publicar las fotos de una colección» (hito 7). Hoy solo ha corrido con
-   datos simulados. Le falta:
-   - **El paso 2, identificar, con Claude en la nube** (C-CMD-IDENT). Es la única pieza de Claude que se
-     adelanta a este tramo: sin ella la rutina no pasa del paso 2. Hace falta la rutina en claude.ai, su
-     token, que crea Nieto, y cambiar el disparador del Centro (`ClaudeNubeHttp`), que usa una dirección
-     inventada, por la medida en M-31. Primero, con una carpeta de prueba.
-   - **Que se pare antes de empezar si un flujo suyo está apagado** (`si_flujo_apagado: parar`). El plan
-     decía «avisar» mientras no se midiera, y M-43 ya lo midió: un flujo apagado no se puede llamar.
-   - **Los cinco flujos encendidos** durante la prueba (3, 1, 4, 5 y 6). El 10/12/2026 están apagados los
-     cinco. Los enciende Nieto (P10).
-   - **Una primera prueba real de Cerveza por el puente**: lanzar `6. SQL`, que se puede repetir.
+1. **Desplegar la rama**: hecho el 10/12/2026. **Cerrar noviembre de MONEYS** (§ A26.9): pendiente, lo hace Nieto.
+2. **Probar de verdad «la playa»**, la rutina «Publicar las fotos de una colección» (hito 7). Estado a 10/12/2026:
+   - **Hecho:** identificar con Claude en la nube (M-54); la rutina no empieza si un flujo suyo está apagado; y
+     los pasos 2 a 5, de verdad y hasta la web, con «RAMA LOTE completa» (4 piezas, M-56).
+   - **Falta el paso 1, importar**, que nunca ha corrido en n8n (ni una ejecución de `3.` guardada). Está
+     apagado: lo enciende Nieto (P10). Encendido, además corre solo cada día a las 06:00, con las cuatro
+     colecciones.
+   - **Falta** ver en una ejecución real que el enriquecimiento ya no se repite en vacío (arreglo de M-56).
    - **Hecho cuando** se cumpla el «hecho cuando» del hito 7, con 3 fotos y la duración de cada paso en
      `MEDICIONES.md`.
 
@@ -40,7 +36,34 @@ diseño; hasta entonces no se sabe su tamaño.
 **Hecho cuando** Nieto hace con ella, en producción, desde el ordenador y desde el Android, lo mismo que
 con la actual: entrar, ver, encender, lanzar, revisar y seguir la guía.
 
-### Tramo 3 · Al final
+### Tramo 3 · Mover este proyecto a la nueva versión de Claude para proyectos
+
+Añadido por Nieto el 10/12/2026. Va justo después de la interfaz y antes de todo lo del final.
+
+**Qué es** (anuncio de Anthropic del 17/09/2026, `claude.com/resources/articles/projects-redesigned`): un
+proyecto pasa a ser una conversación que reparte el trabajo entre varias sesiones de Claude Code **en la
+nube**, cada una con su rama y su copia del repositorio, con memoria compartida, conectores, instrucciones y
+una biblioteca de archivos. Se anunció en beta, para parte de las cuentas Pro y Max **sin proyectos previos**;
+los proyectos que ya existían se actualizarían más adelante. No cuenta cómo trasladar uno.
+
+**Lo primero, al llegar aquí:** comprobar el estado de ese día y si la cuenta de Nieto ya lo tiene. Lo de
+arriba es lo publicado en septiembre y puede haber cambiado.
+
+1. **Inventario de lo que hoy depende de este ordenador**: los archivos fuera de git (`n8n/copias/`, las
+   exportaciones de n8n, `H0/`), la memoria de Claude, la guardia de n8n, los conectores (n8n, Drive, Sheets),
+   la llave SSH del servidor y los documentos de otras carpetas (`fuentes/INDICE.md`).
+2. **Decidir con Nieto qué pasa y qué no.** Los secretos no se suben (regla 4): lo que necesite el servidor
+   por SSH se queda en el portátil mientras no haya otra forma.
+3. **Crear el proyecto** con este repositorio, sus instrucciones y sus conectores. Lo crea Nieto.
+4. **Probarlo con un cambio pequeño** de principio a fin, sin dejar de poder trabajar como ahora.
+
+**Hecho cuando** un cambio real se hace, se prueba y se sube desde el proyecto nuevo. *Caso de control:* la
+sesión nueva conoce las decisiones firmes sin que Nieto se las repita.
+
+**Por confirmar:** si hace falta GitHub, si valen los conectores propios como el de n8n, cuánta cuota gasta
+(el anuncio avisa de que más que un chat) y si la rutina de identificar fotos sigue igual.
+
+### Tramo 4 · Al final
 
 1. **Claude en la nube y en el portátil**, lo que queda del hito 6: marcas, armonización, formato, cola del
    portátil y consultas.

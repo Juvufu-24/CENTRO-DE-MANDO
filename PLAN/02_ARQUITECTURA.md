@@ -1285,5 +1285,7 @@ Manda sobre § A11 y sobre las fichas C-MON-GUIA, C-MON-BLOQ-DESBLOQ y C-CER-PRO
 7. **RAMA LOTE completa** (`config/rutinas/cerveza.rama-lote-completa.yaml`): identificar → alta → enriquecer
    → web, con las fotos que ya están en PDT LISTAR. No corre a la vez que publicar una colección: comparten
    pasos y cada una daría por suyos los de la otra.
+8. **Mover este proyecto a la nueva versión de Claude para proyectos**: un tramo propio, entre la nueva
+   interfaz y lo del final. Afecta a cómo se trabaja, no a la aplicación ni al servidor.
 
 El orden completo, en `03_HOJA_DE_RUTA.md`, «Orden vigente».
