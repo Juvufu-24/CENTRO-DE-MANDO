@@ -62,6 +62,11 @@ vuelven a preguntar. Si algo de aquí choca con un documento del plan, manda est
   - La guía de MONEYS **no mira Splitwise ni el Sheet**: fuera del alcance (`02` § A27).
   - «La playa» (esa rutina) es nombre de trabajo: **nunca sale en el producto**, ni en pantallas ni en avisos.
 
+- **Claude despliega el Centro** (10/12/2026): Nieto no quiere lanzar comandos de terminal. Claude hace el push de
+  la rama y lanza `despliegue/desplegar.sh`, sin pedir permiso cada vez, con las pruebas en verde, la copia previa,
+  mirando antes que no haya nada en marcha y comprobándolo después. No cambia el modo del Centro por su cuenta.
+  Sigue siendo de Nieto lo que pide escribir un secreto (`despliegue/poner_*.sh`).
+
 ## Reglas duras (servidor y plan)
 
 1. **n8n no se rompe**: aloja producción de MONEYS. Nada de reinstalar, actualizar ni recrear el contenedor de paso.

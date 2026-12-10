@@ -33,7 +33,7 @@ procesos corren en **n8n** y en **Claude**; el Centro no los ejecuta, los encien
 1. Leer este documento. Lo demás, solo cuando haga falta (§ 0.5).
 2. Llevar a Nieto las preguntas del § 8, **todas juntas y una vez**, con su recomendación.
 3. Construir por trozos (§ 7), en local y contra datos simulados.
-4. Cada trozo: pruebas en verde, commit, y Nieto despliega.
+4. Cada trozo: pruebas en verde, commit, push, y despliega Claude (Nieto, 10/12/2026).
 
 **Terminada cuando** Nieto hace en producción, desde el ordenador **y** desde el Android, todo lo de la tabla
 de cobertura (§ 4.12).
@@ -61,7 +61,8 @@ de cobertura (§ 4.12).
 
 1. **n8n no se rompe**: aloja producción. No se reinstala, actualiza ni recrea nada de paso.
 2. **Una app no toca la configuración de otra** (nginx, puertos, servicios).
-3. **No hay git en el servidor**: se despliega un commit ya subido, y **copia antes de desplegar**. Despliega Nieto.
+3. **No hay git en el servidor**: se despliega un commit ya subido, y **copia antes de desplegar**. Despliega
+   Claude, desde el 10/12/2026 (`CLAUDE.md`).
 4. **Los secretos no entran en ningún repo, documento ni chat.** No se abre ningún `*.key`, `*.pem`, `.env`,
    `token*`, `TOKEN RUTINA CODE.txt`, ni `JSON N8N */` (llevan secretos dentro). La clave del servidor no se pide ni se pega.
 5. **Pruebas solo con `CM · PRUEBA`** o datos fijados. **Ninguna ejecución real de MONEYS** sin orden de Nieto, y
@@ -613,7 +614,7 @@ ordenador. Se para con Ctrl+C; matarlo de otra forma deja vivos sus procesos en 
 
 **Pruebas:** `python -m pytest app -q -p no:anyio`. 231 en verde el 10/12/2026 según el traspaso; no las he pasado yo.
 
-**Desplegar:** rama propia desde `main` → pruebas → commit → push → Nieto lanza `bash despliegue/desplegar.sh`, que exige
+**Desplegar:** rama propia desde `main` → pruebas → commit → push → Claude lanza `bash despliegue/desplegar.sh`, que exige
 el commit en GitHub, hace copia y pasa las pruebas en el servidor. Los archivos de `/v3` van en `app/`: entran solos.
 
 ---

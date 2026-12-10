@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # desplegar.sh -- sube el commit actual de esta rama al servidor y lo instala.
-# Lo lanza Nieto desde Git Bash, en la carpeta de la rama:
+# Lo lanza Claude (CLAUDE.md, 10/12/2026), o Nieto desde Git Bash, en la carpeta de la rama:
 #   bash despliegue/desplegar.sh [lectura|interruptores|completo]
 # Hace, en este orden: comprueba que el commit está en GitHub (regla 3), lo empaqueta con git archive,
 # lo sube, y en el servidor: copia -> codigo (con los tests) -> modo -> servicios -> comprobar.
