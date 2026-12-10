@@ -83,7 +83,9 @@ def main() -> int:
         "CENTRO_TOKEN_RUTINA_FORMATO_SHA256": sha(t["emisor_rutina_formato"]),
         "CENTRO_PUENTE_URL": f"http://127.0.0.1:{puente_p}/webhook/centro-mando", "CENTRO_PUENTE_TOKEN": t["puente"],
         "CENTRO_TOKEN_PUENTE_SHA256": sha(t["puente"]),
-        "CENTRO_CLAUDE_NUBE_URL": f"http://127.0.0.1:{puente_p}", "CENTRO_CLAUDE_NUBE_TOKEN": t["nube"],
+        **{f"CENTRO_RUTINA_{n}_URL": f"http://127.0.0.1:{puente_p}/v1/claude_code/routines/{r}/fire"
+           for n, r in (("IDENTIFICAR_LOTE_CERVEZA", "identificar-lote-cerveza"), ("TRANSCRIPCIONES", "transcripciones"))},
+        "CENTRO_RUTINA_IDENTIFICAR_LOTE_CERVEZA_TOKEN": t["nube"], "CENTRO_RUTINA_TRANSCRIPCIONES_TOKEN": t["nube"],
         "CENTRO_COLA_WEBHOOK": f"http://127.0.0.1:{puente_p}/webhook/cola-transcripcion",
     })
     if "--base" in sys.argv:

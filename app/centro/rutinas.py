@@ -22,7 +22,7 @@ import yaml
 from flask import Blueprint, current_app, g, jsonify, request
 
 from . import acceso, db
-from .lanzar import crear_lanzamiento, en_curso, entrada, validar_parametros
+from .lanzar import crear_lanzamiento, en_curso, entrada, sin_conectar, validar_parametros
 
 bp = Blueprint("rutinas", __name__)
 MAD = ZoneInfo("Europe/Madrid")
@@ -53,6 +53,9 @@ def cargar(carpeta, registro) -> dict[str, dict]:
         for i, paso in enumerate(d.get("pasos") or []):
             if registro.get(paso.get("proceso")) is None:
                 raise RutinaInvalida(f"{ruta.name}: el paso {i + 1} usa un proceso que no existe: {paso.get('proceso')}")
+            for x in paso.get("necesita") or []:
+                if registro.get(x) is None:
+                    raise RutinaInvalida(f"{ruta.name}: el paso {i + 1} necesita un proceso que no existe: {x}")
         if not d.get("pasos"):
             raise RutinaInvalida(f"{ruta.name}: sin pasos")
         rutinas[d["id"]] = d
@@ -89,9 +92,8 @@ def comprobar(rutina: dict, params: dict, app, c, ahora) -> list[dict]:
             out.append({"paso": i + 1, "nivel": "ko", "bloquea": True, "titulo": paso["nombre"],
                         "texto": "el puente no está configurado"})
             continue
-        if p.motor == "claude-nube" and app.config.get("CLAUDE_NUBE") is None:
-            out.append({"paso": i + 1, "nivel": "ko", "bloquea": True, "titulo": paso["nombre"],
-                        "texto": "el disparador de rutinas de Claude no está configurado"})
+        if m := sin_conectar(app, p):
+            out.append({"paso": i + 1, "nivel": "ko", "bloquea": True, "titulo": paso["nombre"], "texto": m})
             continue
         texto = f"entrada invocable {motor}"
         nivel = "ok"
@@ -99,20 +101,22 @@ def comprobar(rutina: dict, params: dict, app, c, ahora) -> list[dict]:
             texto += " · ahora está en curso: el paso esperará a que termine"
             nivel = "av"
         out.append({"paso": i + 1, "nivel": nivel, "bloquea": False, "titulo": paso["nombre"], "texto": texto})
-        if p.workflow_id and publicados.get(p.workflow_id) is False:
-            bloquea = rutina.get("si_flujo_apagado") == "parar"
-            out.append({"paso": i + 1, "nivel": "ko" if bloquea else "av", "bloquea": bloquea,
-                        "titulo": f"{p['nombre']} está apagado",
-                        "texto": "La rutina no lo enciende (P10). Pendiente de H0-a: si el puente no puede ejecutarlo "
-                                 "apagado, este paso se parará y lo dirá."})
+        # M-43: un flujo apagado no se puede ejecutar. Cuentan el del paso y los que él llama (`necesita`)
+        for q in [p, *(registro.get(x) for x in paso.get("necesita") or [])]:
+            if q.workflow_id and publicados.get(q.workflow_id) is False:
+                bloquea = rutina.get("si_flujo_apagado") == "parar"
+                out.append({"paso": i + 1, "nivel": "ko" if bloquea else "av", "bloquea": bloquea,
+                            "titulo": f"{q['nombre']} está apagado",
+                            "texto": "Enciéndelo en Mandos antes de empezar: apagado no se puede ejecutar, y la rutina "
+                                     "no toca los interruptores."})
         if "anthropic_api" in (p["gasta"] or []):
             out.append({"paso": i + 1, "nivel": "av", "bloquea": False, "titulo": f"{paso['nombre']} gasta la API de pago",
                         "texto": "la que ya usaba el flujo (Q-C6)"})
     lote = registro.get("cerveza.rama-lote")
     if lote and publicados.get(lote.workflow_id) and any(x["proceso"] == lote.id for x in rutina["pasos"]):
         out.append({"paso": None, "nivel": "av", "bloquea": False, "titulo": "RAMA LOTE está encendido",
-                    "texto": "Su activador de Drive puede saltar entre importar e identificar y leer un _listado.txt "
-                             "viejo. Puedes apagarlo antes en Mandos (§ A19.11)."})
+                    "texto": "Tiene que estarlo para dar de alta. Además mira la carpeta por su cuenta cada hora: si "
+                             "coincide con este paso, revisa que no haya piezas repetidas."})
     return out
 
 
@@ -237,6 +241,9 @@ def _avanzar(c, app, ahora) -> bool:
         elif resumen and not hasta:
             txt += f" · {resumen}"
         e["textos"][e["paso"]] = txt
+        if estado == "sin_pendientes" and paso.get("si_nada_salta_el_siguiente") and e["paso"] + 1 < len(rutina["pasos"]):
+            e["paso"] += 1
+            e["textos"][e["paso"]] = "No hacía falta: no había nada pendiente"
         _siguiente(c, rutina, e, ahora)
         progreso = True
     return progreso

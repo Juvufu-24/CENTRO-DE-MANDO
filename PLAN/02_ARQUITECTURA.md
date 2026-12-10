@@ -654,7 +654,7 @@ ejecuciones de n8n (§ A6.4) en el hito H0, y hasta entonces son estimaciones ju
 | Clave de la API de n8n | `.env` propio de `centro-n8n`, con su usuario (§ A20.2) | Nieto, en la interfaz de n8n |
 | Token del puente (Centro → n8n) | `.env` del Centro y credencial Header Auth de n8n | El Centro lo genera; Nieto lo pega en la credencial |
 | Tokens de emisor de eventos (n8n, rutinas, portátil) | `.env` del Centro (su hash); credencial de n8n / secreto de la rutina / variable de entorno del portátil | Ídem |
-| Tokens de las rutinas de Claude | `/opt/centro/.env` | Se ven una sola vez al crear la rutina en claude.ai: Nieto |
+| Tokens de las rutinas de Claude | `/etc/centro/rutinas.env` (root, 600), con su URL y el hash de su token de emisor | Se ven una sola vez al crear la rutina en claude.ai: Nieto |
 | Clave de la API de Splitwise (consultas) | **Solo** como secreto de la rutina de consultas. La deducción de la guía va por n8n, sin clave en el Centro (§ A20.11, Q-M12 a) | Nieto (**Q-M6**) |
 | Lectura de los Sheets (MONEYS y CERVEZAS) | `/opt/centro/credenciales/`, `chmod 600` | **Q-M7**: cuenta de servicio lectora nueva |
 | Integración de Notion de solo lectura | `/opt/centro/.env` | Nieto (**Q-T2**) |

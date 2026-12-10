@@ -38,6 +38,12 @@ Ningún fallo deshace lo hecho: la rutina se para (`si_falla: parar`, § A8) y a
   lectura de ejecuciones y espera igual; si se cruzan en el mismo segundo, pueden solaparse. Es un
   riesgo que ya existe hoy entre horarios y Telegram.
 
+**RAMA LOTE, tras medirlo (10/12/2026; manda sobre el párrafo siguiente).** Apagado no se puede llamar
+(M-43): tiene que estar encendido, y la rutina no empieza si está apagado alguno de sus flujos o `6. SQL`. Leído su
+código: solo tramita lo que está en `_listado.txt` y no en `_log.csv`, así que saltar **antes** de identificar no da de
+alta nada de más. Queda una carrera: que su activador de cada hora coincida con el paso de alta y se escriban
+piezas repetidas (no medido). Se quita desactivando su nodo «Google Drive Trigger»; lo decide Nieto.
+
 **La carrera de RAMA LOTE (el fallo más serio, y silencioso).** Si 1 está **encendido**, su Drive
 Trigger mira PDT LISTAR cada 60 min. Puede saltar **entre P1 y P2**, cuando las fotos ya están pero
 el `_listado.txt` es el de la vez anterior. *Falta en el inventario:* qué hace 1 con fotos que no

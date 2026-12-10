@@ -16,9 +16,10 @@ log = logging.getLogger("centro-tareas")
 
 def contexto(config: Config, registro) -> SimpleNamespace:
     """Lo que necesitan las rutinas para lanzar sus pasos, igual que en centro-web."""
-    from . import lanzar, rutinas
+    from . import ciclo as guia, lanzar, rutinas
     return SimpleNamespace(config={"REGISTRO": registro, "RUTINAS": rutinas.cargar(config.rutinas, registro),
-                                   "PUENTE": lanzar.puente_por_defecto(), "CLAUDE_NUBE": lanzar.nube_por_defecto()})
+                                   "CICLO": guia.cargar(config.ciclo, registro),
+                                   "PUENTE": lanzar.puente_por_defecto(), "CLAUDE_NUBE": lanzar.nube_por_defecto(registro)})
 
 
 def ciclo(config: Config, registro: reg.Registro, ahora, n8n=None, sondas=None, sonda=None, ctx=None,

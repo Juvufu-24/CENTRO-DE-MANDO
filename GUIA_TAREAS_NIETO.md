@@ -213,6 +213,24 @@ estas mismas órdenes. Las órdenes del servidor se escriben después de entrar 
 
 ---
 
+### T14 · Conectar la rutina «CM · Identificar fotos» · 15 min
+- **Por qué:** es el paso de «la playa» que hoy obliga a abrir Claude a mano.
+- **Antes:** la versión nueva, desplegada (`bash despliegue/desplegar.sh`).
+- **Pasos:**
+  1. En **claude.ai/code/routines**, crea la rutina `CM · Identificar fotos`:
+     - instrucciones: el texto de `rutinas-claude/identificar-lote-cerveza.md`, desde debajo de la línea
+       `---8<---` hasta el final;
+     - conectores: deja solo **Google Drive**;
+     - entorno: uno nuevo, `CM identificar`, con la red en **Limited**, el dominio
+       `central-juvufu.duckdns.org` en **Allowed domains** y marcada la casilla de los gestores de paquetes;
+     - disparador: **API**. Te da una URL y un token, que se ve una sola vez.
+  2. Lanza `bash despliegue/poner_rutina_identificar.sh`. Te deja en el portapapeles la línea que hay que pegar en
+     las **Environment variables** de ese entorno, y luego pide la URL y el token (no se ve).
+  3. Al final ofrece probarla con la carpeta `CM PRUEBA H2` (tres JPEG y un HEIC). No toca PDT LISTAR.
+- **Hecho cuando:** dice «completado · 4 fotos». Para repetir solo la prueba, el mismo script con `probar`.
+
+---
+
 ## Bloque 5 · Más adelante (antes de los hitos 4, 5 y 8)
 
 ### T11 · Notion: la vista de «Pendiente» y una integración de lectura (Q-T2) · 10 min

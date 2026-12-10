@@ -11,6 +11,7 @@ Group=centro
 WorkingDirectory=/opt/centro/codigo/app
 EnvironmentFile=/etc/centro/comun.env
 EnvironmentFile=-/etc/centro/puente.env
+EnvironmentFile=-/etc/centro/rutinas.env
 ExecStart=/opt/centro/.venv/bin/python -m centro.tareas
 Restart=on-failure
 RestartSec=10s

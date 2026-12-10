@@ -2,6 +2,12 @@
 
 **Cubre:** C-CMD-IDENT. Recorrido común en `C-CMD.md`.
 
+**Estado (10/12/2026).** Construida la parte del Centro; falta que Nieto cree la rutina y la pruebe
+(`GUIA_TAREAS_NIETO.md` T14). Manda sobre lo de abajo: el texto vive en `rutinas-claude/identificar-lote-cerveza.md`;
+las fotos se abren con `download_file_content` (M-50); el `_listado.txt` anterior se **renombra**
+(`_listado_procesado_<fecha>_<hora>.txt`), no se sobrescribe; la carpeta de prueba es fija (`modo=prueba`), nunca un
+ID recibido; los secretos están en `/etc/centro/rutinas.env` y en la variable `CENTRO_TOKEN_RUTINA` de su entorno.
+
 **Qué ve y qué hace Nieto.** Un botón «Identificar fotos de PDT LISTAR» (etiqueta «nube»); lo toca,
 confirma con la huella y, al rato, ve «40 ítems · 3 sin identificar · 2 grupos de fotos repetidas».
 

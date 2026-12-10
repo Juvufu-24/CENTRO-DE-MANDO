@@ -63,7 +63,7 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     app.config["EMISORES"] = eventos.cargar_emisores(config.emisores, app.config["REGISTRO"])
     app.config["N8N"] = ClienteN8n(config.n8n_servicio_url, config.n8n_servicio_token)
     app.config["PUENTE"] = lanzar.puente_por_defecto()
-    app.config["CLAUDE_NUBE"] = lanzar.nube_por_defecto()
+    app.config["CLAUDE_NUBE"] = lanzar.nube_por_defecto(app.config["REGISTRO"])
     app.config["PUENTE_TOKEN_SHA256"] = os.environ.get("CENTRO_TOKEN_PUENTE_SHA256", "").lower()
     app.config["COLA"] = enviar.cola_por_defecto()
     app.config["SONDAS"] = salud_motores.cargar_config(config.salud)

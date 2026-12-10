@@ -8,7 +8,7 @@ no esté ya en curso. Después crea un lanzamiento y lo entrega a su motor:
 - **n8n**: al puente `CM · PUENTE`. El puente, antes de ejecutar nada, pregunta
   `GET /api/lanzamientos/<id>/verificar` con su token y la acción y parámetros que recibió: el Centro solo
   dice «válido» una vez, y solo para lo que él creó. Sin verificación en 60 s, error (§ A5.5).
-- **claude-nube**: a la rutina de Claude en la nube, por su disparador (H2: hipótesis; en local, simulado).
+- **claude-nube**: a la rutina de Claude en la nube, por su disparador (medido en H2, M-31; en local, simulado).
 - **claude-portatil**: a la cola que recoge el agente del portátil (§ A19.9). Caduca a las 24 h.
 
 Las rutinas lanzan sus pasos con `crear_lanzamiento` y la huella que se dio al empezar la rutina.
@@ -40,7 +40,7 @@ ESQUEMA = """
 CREATE TABLE IF NOT EXISTS lanzamientos (
     id TEXT PRIMARY KEY, proceso TEXT NOT NULL, accion TEXT NOT NULL, parametros TEXT NOT NULL,
     usuario TEXT NOT NULL, creado TEXT NOT NULL, caduca TEXT NOT NULL,
-    verificado INTEGER NOT NULL DEFAULT 0, estado TEXT NOT NULL, motor TEXT, rutina TEXT
+    verificado INTEGER NOT NULL DEFAULT 0, estado TEXT NOT NULL, motor TEXT, rutina TEXT, sesion_url TEXT
 );
 """
 
@@ -149,16 +149,30 @@ class PuenteHttp:
         return r.status_code
 
 
-class ClaudeNubeHttp:
-    """Disparador de una rutina de Claude en la nube (§ A7.2; la forma real se mide en H2)."""
+class ClaudeNube:
+    """Disparador de las rutinas de Claude en la nube (§ A7.2, medido en M-31). Cada rutina tiene su URL
+    (termina en `/fire`) y su token. Al lanzarla se le pasa un texto: el `lanzamiento_id`, que devuelve en su
+    evento final, y los parámetros, si los hay. Responde 200 con la URL de la sesión que ha abierto."""
 
-    def __init__(self, url: str, token: str):
-        self.url, self.token = url.rstrip("/"), token
+    BETA = "experimental-cc-routine-2026-04-01"
 
-    def __call__(self, tarea: str, cuerpo: dict):
-        r = requests.post(f"{self.url}/rutina/{tarea}/lanzar", json=cuerpo, timeout=15,
-                          headers={"Authorization": f"Bearer {self.token}"})
-        return r.status_code
+    def __init__(self, rutinas: dict[str, tuple[str, str]]):
+        self.rutinas = rutinas
+
+    def tiene(self, tarea: str) -> bool:
+        return tarea in self.rutinas
+
+    def __call__(self, tarea: str, cuerpo: dict) -> tuple[int, str | None]:
+        url, token = self.rutinas[tarea]
+        texto = [f"lanzamiento_id={cuerpo['lanzamiento_id']}"]
+        texto += [f"{k}={v}" for k, v in sorted((cuerpo.get("parametros") or {}).items())]
+        r = requests.post(url, json={"text": "\n".join(texto)}, timeout=20, headers={
+            "Authorization": f"Bearer {token}", "anthropic-version": "2023-06-01", "anthropic-beta": self.BETA})
+        try:
+            sesion = r.json().get("claude_code_session_url") if r.status_code == 200 else None
+        except (ValueError, AttributeError):
+            sesion = None
+        return r.status_code, sesion if isinstance(sesion, str) and sesion.startswith("https://claude.ai/") else None
 
 
 def puente_por_defecto():
@@ -166,9 +180,25 @@ def puente_por_defecto():
     return PuenteHttp(url, token) if url and token else None
 
 
-def nube_por_defecto():
-    url, token = os.environ.get("CENTRO_CLAUDE_NUBE_URL", ""), os.environ.get("CENTRO_CLAUDE_NUBE_TOKEN", "")
-    return ClaudeNubeHttp(url, token) if url and token else None
+def nube_por_defecto(registro):
+    """Las rutinas conectadas: `CENTRO_RUTINA_<TAREA>_URL` y `_TOKEN`, de /etc/centro/rutinas.env."""
+    rutinas = {}
+    for p in registro:
+        if p.motor == "claude-nube":
+            tarea = p["claude"]["tarea"]
+            n = "CENTRO_RUTINA_" + tarea.upper().replace("-", "_")
+            url, token = os.environ.get(n + "_URL", ""), os.environ.get(n + "_TOKEN", "")
+            if url and token:
+                rutinas[tarea] = (url, token)
+    return ClaudeNube(rutinas)
+
+
+def sin_conectar(app, p) -> str | None:
+    """Una rutina de la nube sin su URL y su token no se puede lanzar: se dice antes de empezar nada."""
+    nube = app.config.get("CLAUDE_NUBE")
+    if p.motor == "claude-nube" and not (nube and nube.tiene(p["claude"]["tarea"])):
+        return "su rutina de Claude todavía no está conectada"
+    return None
 
 
 def en_curso(c, registro, p, ahora, rutina: str | None = None) -> bool:
@@ -197,6 +227,8 @@ def crear_lanzamiento(c, app, p, params: dict, usuario: str, ahora, rutina: str 
         return 409, {"error": b["motivo"], "bloqueo": b}
     if m := apagado(c, p):
         return 409, {"error": m}
+    if m := sin_conectar(app, p):
+        return 503, {"error": m}
     if en_curso(c, app.config["REGISTRO"], p, ahora, rutina=rutina):
         return 409, {"error": "ya está en curso: el Centro no lanza dos veces lo mismo"}
     lid = secrets.token_urlsafe(16)  # 128 bits
@@ -224,18 +256,15 @@ def crear_lanzamiento(c, app, p, params: dict, usuario: str, ahora, rutina: str 
                 cuerpo["archivo"] = b64  # fuera de `parametros`: no se guarda ni se verifica por la URL
             codigo = destino(cuerpo)
         else:
-            destino = app.config.get("CLAUDE_NUBE")
-            if destino is None:
-                c.execute("UPDATE lanzamientos SET estado = 'sin_motor' WHERE id = ?", (lid,))
-                return 503, {"error": "el disparador de rutinas de Claude no está configurado"}
-            codigo = destino(p["claude"]["tarea"], {"parametros": params, "lanzamiento_id": lid})
+            codigo, sesion = app.config["CLAUDE_NUBE"](p["claude"]["tarea"], {"parametros": params, "lanzamiento_id": lid})
+            c.execute("UPDATE lanzamientos SET sesion_url = ? WHERE id = ?", (sesion, lid))
     except requests.RequestException:
         codigo = 0
-    if codigo != 202:
+    if codigo != (202 if p.motor == "n8n" else 200):
         c.execute("UPDATE lanzamientos SET estado = 'rechazado' WHERE id = ?", (lid,))
         ciclo.devolver(c, lid)
         return 502, {"error": "el motor no aceptó el lanzamiento", "codigo": codigo}
-    if p.motor != "n8n":  # la rutina de la nube no verifica: su 202 es el acuse
+    if p.motor != "n8n":  # la rutina de la nube no verifica: su 200 es el acuse
         c.execute("UPDATE lanzamientos SET estado = 'aceptado' WHERE id = ?", (lid,))
     return 202, {"ok": True, "lanzamiento_id": lid, "estado": "enviado" if p.motor == "n8n" else "aceptado"}
 

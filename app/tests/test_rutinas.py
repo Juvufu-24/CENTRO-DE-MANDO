@@ -3,7 +3,7 @@ from datetime import timedelta
 
 import pytest
 
-from centro import acceso, db, rutinas
+from centro import acceso, db, lanzar, rutinas, tareas
 from centro.eventos import guardar, marcar_lanzamiento
 
 RID = "cerveza.publicar-coleccion"
@@ -19,16 +19,19 @@ class Motores:
         self.llamadas.append(("n8n", cuerpo["accion"], cuerpo["parametros"], cuerpo["lanzamiento_id"]))
         return 202
 
-    def nube(self, tarea, cuerpo):
+    def tiene(self, tarea):
+        return tarea == "identificar-lote-cerveza"
+
+    def __call__(self, tarea, cuerpo):  # la rutina de la nube (CLAUDE_NUBE)
         self.llamadas.append(("nube", tarea, cuerpo["parametros"], cuerpo["lanzamiento_id"]))
-        return 202
+        return 200, "https://claude.ai/code/cse_prueba"
 
 
 @pytest.fixture
 def motores(app):
     m = Motores()
     app.config["PUENTE"] = m.puente
-    app.config["CLAUDE_NUBE"] = m.nube
+    app.config["CLAUDE_NUBE"] = m
     return m
 
 
@@ -124,6 +127,52 @@ def test_un_fallo_para_y_se_reintenta_desde_ese_paso(app, cliente, motores, huel
     assert ver(cliente)["ejecucion"]["estado"] == "curso"
 
 
+def test_sin_nada_que_identificar_no_da_de_alta(app, cliente, motores, huella, reloj):
+    """Sin fotos no hay _listado.txt y RAMA LOTE fallaría: ese paso se salta y lo dice."""
+    empezar(cliente, huella)
+    responder(app, motores, "sin_pendientes", 0, reloj=reloj)
+    responder(app, motores, "sin_pendientes", 0, reloj=reloj)
+    e = ver(cliente)["ejecucion"]
+    assert e["paso"] == 3 and e["textos"][2].startswith("No hacía falta")
+    assert motores.llamadas[-1][1] == "cerveza.enriquecer"
+
+
+def test_centro_tareas_tambien_avanza_la_rutina(app, cliente, motores, huella, reloj, config):
+    """Con la pantalla cerrada la avanza centro-tareas, con su propio contexto: tiene que traer lo mismo."""
+    empezar(cliente, huella)
+    ctx = tareas.contexto(config, app.config["REGISTRO"])
+    ctx.config.update(PUENTE=motores.puente, CLAUDE_NUBE=motores, CENTRO=config)
+    responder(ctx, motores, "sin_pendientes", 0, reloj=reloj)
+    assert motores.llamadas[-1][:2] == ("nube", "identificar-lote-cerveza")
+    c = db.conectar(config.db)
+    try:
+        f = c.execute("SELECT estado, sesion_url FROM lanzamientos WHERE id = ?", (motores.llamadas[-1][3],)).fetchone()
+    finally:
+        c.close()
+    assert tuple(f) == ("aceptado", "https://claude.ai/code/cse_prueba")
+
+
+def test_el_disparador_llama_como_en_la_medicion(app, monkeypatch):
+    """M-31: POST a la URL /fire de esa rutina, con su token y la versión beta; el id va en el texto."""
+    visto = {}
+
+    class R:
+        status_code = 200
+
+        def json(self):
+            return {"type": "routine_fire", "claude_code_session_url": "https://claude.ai/code/cse_1"}
+
+    monkeypatch.setattr(lanzar.requests, "post", lambda url, **k: visto.update(url=url, **k) or R())
+    monkeypatch.setenv("CENTRO_RUTINA_IDENTIFICAR_LOTE_CERVEZA_URL", "https://ejemplo.test/trig/fire")
+    monkeypatch.setenv("CENTRO_RUTINA_IDENTIFICAR_LOTE_CERVEZA_TOKEN", "t")
+    nube = lanzar.nube_por_defecto(app.config["REGISTRO"])
+    assert nube.tiene("identificar-lote-cerveza") and not nube.tiene("transcripciones")
+    assert nube("identificar-lote-cerveza", {"parametros": {}, "lanzamiento_id": "abc"}) == (200, "https://claude.ai/code/cse_1")
+    assert visto["url"] == "https://ejemplo.test/trig/fire" and visto["json"] == {"text": "lanzamiento_id=abc"}
+    assert visto["headers"]["Authorization"] == "Bearer t"
+    assert visto["headers"]["anthropic-beta"] == "experimental-cc-routine-2026-04-01"
+
+
 def test_sin_confirmacion_en_su_tiempo_maximo_se_para(app, cliente, motores, huella, reloj):
     empezar(cliente, huella)
     reloj.dt += timedelta(minutes=61)  # el importador tiene 60 min
@@ -173,6 +222,14 @@ def test_paso_en_curso_ajeno_espera_y_cuenta(app, cliente, motores, huella, relo
 
 
 def test_comprobacion_previa(app, cliente, motores, config, reloj):
+    def poner(wid, publicado):
+        c = db.conectar(config.db)
+        c.execute("INSERT OR REPLACE INTO flujos VALUES (?, ?, 0, ?)", (wid, publicado, db.iso(reloj())))
+        c.close()
+
+    def comprobar():
+        return cliente.post(f"/api/rutinas/{RID}/comprobar", json={"parametros": {"coleccion": "JORGE"}}).get_json()["datos"]
+
     c = db.conectar(config.db)
     try:
         c.execute("INSERT INTO flujos VALUES ('qLh2HjUqGozf39Oq', 1, 0, ?)", (db.iso(reloj()),))  # RAMA LOTE encendido
@@ -181,10 +238,19 @@ def test_comprobacion_previa(app, cliente, motores, config, reloj):
         c.close()
     r = cliente.post(f"/api/rutinas/{RID}/comprobar", json={"parametros": {"coleccion": "JORGE"}}).get_json()["datos"]
     titulos = [x["titulo"] for x in r["comprobaciones"]]
-    assert r["puede_empezar"] is True
+    assert r["puede_empezar"] is False  # M-43: apagado no se puede ejecutar
     assert "RAMA LOTE está encendido" in titulos and "4. BARRIDO DE ENRIQUECIMIENTO está apagado" in titulos
     assert any("API de pago" in t for t in titulos)
-    app.config["PUENTE"] = None
+    poner("Rr874Wzu2UA2v67U", 1)
+    assert comprobar()["puede_empezar"] is True  # caso de control
+    poner("Q0eDeja1cyYI1TJO", 0)  # 6. SQL no es un paso, pero 5. FOTOS WEB lo llama al terminar
+    r = comprobar()
+    assert r["puede_empezar"] is False and any("6. SQL" in x["titulo"] for x in r["comprobaciones"])
+    poner("Q0eDeja1cyYI1TJO", 1)
+    app.config["CLAUDE_NUBE"] = lanzar.ClaudeNube({})
+    r = comprobar()
+    assert r["puede_empezar"] is False and any("no está conectada" in x["texto"] for x in r["comprobaciones"])
+    app.config["CLAUDE_NUBE"], app.config["PUENTE"] = motores, None
     r = cliente.post(f"/api/rutinas/{RID}/comprobar", json={"parametros": {"coleccion": "JORGE"}}).get_json()["datos"]
     assert r["puede_empezar"] is False
 

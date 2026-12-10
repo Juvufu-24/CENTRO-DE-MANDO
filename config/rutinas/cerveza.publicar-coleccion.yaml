@@ -8,9 +8,8 @@ descripcion: importar → identificar → dar de alta → enriquecer → subir y
 parametros:
   - {nombre: coleccion, tipo: lista, valores: [EDU, NACHO TALONA, JORGE, A.NIETO]}
 reconfirmar: true
-# Qué hacer si el flujo de un paso está apagado. H0-a dirá si el puente puede ejecutarlo apagado:
-# mientras no se mida, se avisa en la comprobación previa y no se para (recomendación de la maqueta v2).
-si_flujo_apagado: avisar
+# Medido (M-43): un flujo apagado no se puede ejecutar. Si falta alguno, la rutina no empieza y dice cuál.
+si_flujo_apagado: parar
 si_falla: parar
 pasos:
   - nombre: Importar la colección
@@ -21,6 +20,7 @@ pasos:
     texto: "Importando · tanda {tanda} · {suma} movidas"
   - nombre: Identificar PDT LISTAR
     proceso: cerveza.identificar-lote  # rutina de Claude en la nube
+    si_nada_salta_el_siguiente: true   # sin listado nuevo, RAMA LOTE fallaría (LISTADO_NO_ENCONTRADO)
     texto: "Identificando con Claude"
   - nombre: Dar de alta
     proceso: cerveza.rama-lote         # necesita su entrada invocable (Q-C1)
@@ -32,4 +32,5 @@ pasos:
     texto: "Enriqueciendo · tanda {tanda} · {suma} hechas"
   - nombre: Subir y sincronizar
     proceso: cerveza.fotos-web         # llama a 6. SQL al terminar
+    necesita: [cerveza.sql]
     texto: "Publicando en la web"

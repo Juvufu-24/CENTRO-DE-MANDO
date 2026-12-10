@@ -3,7 +3,8 @@ el disparador de las rutinas de Claude en la nube. Nada de aquí habla con un si
 
 - `POST /webhook/centro-mando` (token del puente): responde 202, **verifica el lanzamiento** con el Centro
   (§ A20.4) y, si vale, «ejecuta» el destino en el n8n simulado y manda sus eventos con `lanzamiento_id`.
-- `POST /rutina/<tarea>/lanzar` (token del disparador): una rutina de Claude simulada que manda sus eventos.
+- `POST /v1/claude_code/routines/<tarea>/fire` (token de la rutina): como el disparador real (M-31), con el
+  `lanzamiento_id` en el texto; una rutina de Claude simulada manda sus eventos.
 - `POST /webhook/cola-transcripcion`: clasifica la entrada como el flujo real (YouTube, X, archivo, link).
 - `POST /_simulado/fallar` (token del puente): la próxima ejecución de esa acción falla (para ensayar).
 Los recuentos (`procesados`) son DATOS DE EJEMPLO: 40 fotos por colección, 31 piezas que enriquecer.
@@ -133,16 +134,17 @@ def crear_app(entorno: dict, registro) -> Flask:
         threading.Thread(target=ejecutar, args=(accion, params, lid), daemon=True).start()
         return jsonify(aceptado=True, accion=accion), 202
 
-    @app.post("/rutina/<tarea>/lanzar")
+    @app.post("/v1/claude_code/routines/<tarea>/fire")
     def lanzar_rutina(tarea):
         if not token("Authorization", entorno["CLAUDE_NUBE_TOKEN"]):
             return jsonify(error="no autorizado"), 401
         if tarea not in por_tarea or por_tarea[tarea].motor != "claude-nube":
             return jsonify(error="rutina desconocida"), 404
-        d = request.get_json(silent=True) or {}
-        threading.Thread(target=rutina, args=(tarea, d.get("parametros") or {}, d.get("lanzamiento_id")),
-                         daemon=True).start()
-        return jsonify(aceptada=True), 202
+        texto = (request.get_json(silent=True) or {}).get("text") or ""
+        params = dict(x.split("=", 1) for x in texto.splitlines() if "=" in x)
+        threading.Thread(target=rutina, args=(tarea, params, params.pop("lanzamiento_id", None)), daemon=True).start()
+        return jsonify(type="routine_fire", claude_code_session_id="cse_simulada",
+                       claude_code_session_url="https://claude.ai/code/cse_simulada")
 
     @app.post("/webhook/cola-transcripcion")
     def cola():
