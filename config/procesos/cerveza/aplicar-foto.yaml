@@ -1,6 +1,8 @@
 id: cerveza.aplicar-foto
 proyecto: cerveza
 nombre: 9D APLICAR FOTO NUEVA
+corto: "Aplicar foto nueva"
+para_que: "Cambia la foto de una pieza ya publicada."
 motor: n8n
 n8n:
   workflow_id: JKrTgteWNroNvfDM

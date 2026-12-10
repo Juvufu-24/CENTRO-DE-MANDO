@@ -1,6 +1,8 @@
 id: cerveza.control
 proyecto: cerveza
 nombre: 10. CONTROL Y NOTIFICACIONES
+corto: "Errores y avisos"
+para_que: "Recibe los fallos de los demás flujos."
 motor: n8n
 n8n:
   workflow_id: RieCcY6Pwvxn4OCk

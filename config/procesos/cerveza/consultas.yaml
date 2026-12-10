@@ -1,6 +1,8 @@
 id: cerveza.consultas
 proyecto: cerveza
 nombre: 7. CONSULTAS COLECCIÓN
+corto: "Consultas"
+para_que: "Contesta a la web y al bot."
 motor: n8n
 n8n:
   workflow_id: PW4jq94z6tDhdVr1

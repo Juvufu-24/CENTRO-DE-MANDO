@@ -84,6 +84,10 @@ def api_salud():
         filas = {f["motor"]: dict(f) for f in c.execute("SELECT * FROM salud")}
         latido = db.ultimo_latido(c, "centro-tareas")
         lectura = c.execute("SELECT MAX(leido_en) AS m FROM flujos").fetchone()["m"]
+        # A-5: «Claude en línea» no se puede saber; cuándo avisó por última vez, sí
+        nube = [p.id for p in current_app.config["REGISTRO"] if p.motor == "claude-nube"]
+        claude = c.execute("SELECT MAX(ocurrido_en) AS m FROM eventos WHERE emisor != 'centro' AND proceso IN (%s)"
+                           % ",".join("?" * len(nube)), nube).fetchone()["m"] if nube else None
     finally:
         c.close()
     motores = []
@@ -101,5 +105,5 @@ def api_salud():
         "ambar" if any(x["estado"] in ("ambar", "sin_dato") for x in motores) else "verde"
     return jsonify(datos={"motores": motores, "vigilante_vivo": vigilante_vivo,
                           "aviso_vigilante": None if vigilante_vivo else "el vigilante no responde",
-                          "ultima_lectura_n8n": lectura, "peor": peor},
+                          "ultima_lectura_n8n": lectura, "ultimo_claude": claude, "peor": peor},
                    leido_en=db.iso(ahora), fuente_estado="fresco" if vigilante_vivo else "viejo")

@@ -1,6 +1,8 @@
 id: cerveza.nucleo-enriquecer
 proyecto: cerveza
 nombre: 0.2 Núcleo Enriquecer
+corto: "Enriquecer"
+para_que: "Busca los datos de una pieza. Lo usan otros flujos."
 motor: n8n
 n8n:
   workflow_id: rq98rWeBFEVGI74N

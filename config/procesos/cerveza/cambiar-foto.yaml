@@ -1,6 +1,8 @@
 id: cerveza.cambiar-foto
 proyecto: cerveza
 nombre: 9C CAMBIAR FOTO (formulario)
+corto: "Formulario de foto"
+para_que: "El formulario para cambiar una foto."
 motor: n8n
 n8n:
   workflow_id: NDliIMeWlmsz1ndj

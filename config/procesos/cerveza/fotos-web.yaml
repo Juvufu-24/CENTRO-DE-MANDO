@@ -1,6 +1,8 @@
 id: cerveza.fotos-web
 proyecto: cerveza
 nombre: 5. FOTOS WEB
+corto: "Fotos web"
+para_que: "Sube las fotos de las piezas listas."
 motor: n8n
 n8n:
   workflow_id: L0ngfO6gTBYdwLZU

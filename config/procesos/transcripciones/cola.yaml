@@ -1,6 +1,9 @@
 id: transcripciones.cola
 proyecto: transcripciones
 nombre: Cola Transcripción - Entrada (Webhook a Notion)
+corto: "Entrada de la cola"
+para_que: "Apunta en Notion cada link que envías."
+ojo_apagar: "No podrás enviar links desde aquí."
 motor: n8n
 n8n:
   workflow_id: 862yEdXdOdWJGnui

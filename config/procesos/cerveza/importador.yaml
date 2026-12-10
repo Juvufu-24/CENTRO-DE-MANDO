@@ -1,6 +1,8 @@
 id: cerveza.importador
 proyecto: cerveza
 nombre: 3. IMPORTADOR DE COLECCIONES
+corto: "Importador de colecciones"
+para_que: "Trae las fotos nuevas de una colección a PDT LISTAR."
 motor: n8n
 n8n:
   workflow_id: OzAw7HA2ytBfOq2d

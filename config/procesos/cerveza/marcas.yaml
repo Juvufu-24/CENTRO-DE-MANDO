@@ -1,6 +1,8 @@
 id: cerveza.marcas
 proyecto: cerveza
 nombre: 8. MARCAS Y ARTÍCULOS
+corto: "Marcas y artículos"
+para_que: "Repasa las marcas y los artículos nuevos."
 motor: n8n
 n8n:
   workflow_id: aPhtRSZh4gFpfoSa

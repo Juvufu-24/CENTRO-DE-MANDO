@@ -1,6 +1,9 @@
 id: cerveza.identificar-lote
 proyecto: cerveza
 nombre: Identificación de PDT LISTAR
+corto: "Identificar PDT LISTAR"
+para_que: "Claude mira las fotos y dice qué es cada pieza."
+ojo_encender: "Cada vez que sale gasta cuota de tu suscripción de Claude, poca si no hay fotos."
 motor: claude-nube
 claude:
   tarea: identificar-lote-cerveza

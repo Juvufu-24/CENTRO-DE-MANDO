@@ -1,6 +1,8 @@
 id: moneys.actualizar
 proyecto: moneys
 nombre: ACTUALIZAR (fase II y después III)
+corto: "Actualizar el mes"
+para_que: "Consolida Splitwise y exporta el mes al Sheet."
 motor: n8n
 n8n:
   workflow_id: 5iTlYzYHWyadO7Z1

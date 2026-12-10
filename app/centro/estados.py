@@ -160,7 +160,7 @@ def fila(p: Proceso, s: Situacion, ahora: datetime) -> dict:
             "estado": est, "estado_nombre": NOMBRES[est], "cuando": cuando(p, est, s, ahora),
             "motivo": s.sin_senal.get("resumen") if est == "sin_senal" and s.sin_senal else None,
             "proxima": db.iso(sig) if sig else None, "candado": p.interruptor == "siempre", "ultimo": detalle,
-            "revision": s.revision_abierta}
+            "revision": s.revision_abierta, "corto": p.textos["corto"], "para_que": p.get("para_que")}
 
 
 def ordenar(filas: list[dict]) -> list[dict]:

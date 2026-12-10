@@ -1,6 +1,8 @@
 id: cerveza.nucleo-codigo
 proyecto: cerveza
 nombre: 0.1 Núcleo Asignar Código
+corto: "Asignar código"
+para_que: "Da su código a cada pieza. Lo usan otros flujos."
 motor: n8n
 n8n:
   workflow_id: AMnjNZiENu7wJVH2

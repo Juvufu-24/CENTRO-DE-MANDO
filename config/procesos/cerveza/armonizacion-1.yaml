@@ -1,6 +1,8 @@
 id: cerveza.armonizacion-1
 proyecto: cerveza
 nombre: Armonización, puerta 1
+corto: "Armonización, puerta 1"
+para_que: "Claude propone nombres coherentes para el Sheet."
 motor: claude-portatil
 claude:
   tarea: armonizacion-puerta-1-semanal

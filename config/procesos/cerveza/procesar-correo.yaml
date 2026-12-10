@@ -1,6 +1,8 @@
 id: cerveza.procesar-correo
 proyecto: cerveza
 nombre: 0.4 Núcleo Procesar Correo
+corto: "Procesar correo"
+para_que: "Da de alta las piezas que llegan por correo."
 motor: n8n
 n8n:
   workflow_id: G2CijqdGamLC2Hhz

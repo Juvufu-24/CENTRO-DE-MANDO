@@ -38,6 +38,18 @@ def version_estaticos() -> str:
     return str(int(max(f.stat().st_mtime for f in carpeta.iterdir())))
 
 
+def cargar_enlaces(ruta) -> dict[str, str | None]:
+    """Las direcciones de fuera que enseña la pantalla. Una vacía: su botón no sale."""
+    from pathlib import Path
+
+    import yaml
+    d = yaml.safe_load(Path(ruta).read_text(encoding="utf-8")) or {}
+    for k, v in d.items():
+        if v is not None and not str(v).startswith("https://"):
+            raise ValueError(f"enlaces: {k} tiene que empezar por https://")
+    return d
+
+
 def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, str] | None = None,
               clave_hash: str | None = None) -> Flask:
     config = config or Config()
@@ -58,7 +70,7 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     app.config["SOLO_LECTURA"] = app.config["MODO"] == "lectura"
     db.iniciar(config.db)
 
-    from . import (acceso, avisos, ciclo, enviar, estados, eventos, interruptores, lanzar, llaves, mandos, programador, protocolo, revisiones,
+    from . import (acceso, avisos, ciclo, dia, enviar, estados, eventos, interruptores, lanzar, llaves, mandos, programador, protocolo, revisiones,
                    rutinas,
                    salud as salud_motores)
     from .n8n_cliente import ClienteN8n
@@ -71,9 +83,10 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     app.config["SONDAS"] = salud_motores.cargar_config(config.salud)
     app.config["PROTOCOLO"] = protocolo.cargar(config.protocolo)
     app.config["CICLO"] = ciclo.cargar(config.ciclo, app.config["REGISTRO"])
+    app.config["ENLACES"] = cargar_enlaces(config.enlaces)
     app.config["RUTINAS"] = rutinas.cargar(config.rutinas, app.config["REGISTRO"])
     for m in (acceso, llaves, eventos, estados, interruptores, lanzar, salud_motores, avisos, rutinas, enviar, mandos, revisiones,
-              protocolo, ciclo, programador):
+              protocolo, ciclo, programador, dia):
         app.register_blueprint(m.bp)
 
     @app.before_request
@@ -119,7 +132,8 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     def pagina(plantilla):
         return render_template(plantilla, autenticador_prueba=app.config["AUTENTICADOR_PRUEBA"],
                                modo_local=app.config["MODO_LOCAL"], solo_lectura=app.config["SOLO_LECTURA"],
-                               modo=app.config["MODO"], version=version_estaticos())
+                               modo=app.config["MODO"], version=version_estaticos(),
+                               enlaces=app.config["ENLACES"])
 
     @app.get("/")
     def inicio():

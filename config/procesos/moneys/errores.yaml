@@ -1,6 +1,8 @@
 id: moneys.errores
 proyecto: moneys
 nombre: ERRORES MONEYS
+corto: "Errores de MONEYS"
+para_que: "Recibe los fallos de las fases."
 motor: n8n
 n8n:
   workflow_id: x0jrrlNRP4iHbLYh

@@ -1,6 +1,8 @@
 id: cerveza.barrido
 proyecto: cerveza
 nombre: 4. BARRIDO DE ENRIQUECIMIENTO
+corto: "Barrido de enriquecimiento"
+para_que: "Completa los datos de las piezas nuevas."
 motor: n8n
 n8n:
   workflow_id: Rr874Wzu2UA2v67U

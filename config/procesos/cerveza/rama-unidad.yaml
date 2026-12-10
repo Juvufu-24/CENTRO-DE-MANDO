@@ -1,6 +1,8 @@
 id: cerveza.rama-unidad
 proyecto: cerveza
 nombre: 2. RAMA UNIDAD
+corto: "Rama unidad"
+para_que: "Da de alta una sola pieza. Lo usan otros flujos."
 motor: n8n
 n8n:
   workflow_id: zfgHFO1sK1Savdvq

@@ -51,7 +51,7 @@ def item(p, sit, leidos, ahora) -> dict:
         "estado": est, "estado_nombre": NOMBRES[est], "cuando": cuando(p, est, sit, ahora),
         "lanzable": accion is not None and guia is None, "motivo_no": motivo or guia,
         "parametros": p["lanzar"]["parametros"], "pide_huella": p.pide_huella,
-        "gasta": p["gasta"], "escribe": p["escribe"], "nota": p.get("nota"),
+        "gasta": p["gasta"], "escribe": p["escribe"], "nota": p.get("nota"), **p.textos,
     }
 
 
@@ -96,7 +96,7 @@ def actividad():
         filas = []
         for e in c.execute("SELECT * FROM eventos ORDER BY ocurrido_en DESC, n DESC LIMIT 150"):
             p = registro.get(e["proceso"])
-            filas.append({"en": e["ocurrido_en"], "tipo": "evento", "proyecto": e["proyecto"],
+            filas.append({"en": e["ocurrido_en"], "tipo": "evento", "proyecto": e["proyecto"], "proceso": e["proceso"],
                           "titulo": p["nombre"] if p else e["proceso"], "estado": e["estado"],
                           "texto": None if (p and p.sin_detalle) else e["resumen"],
                           "procesados": None if (p and p.sin_detalle) else e["procesados"],

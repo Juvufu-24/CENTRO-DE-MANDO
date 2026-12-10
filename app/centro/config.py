@@ -17,6 +17,7 @@ class Config:
     salud: str = field(default_factory=lambda: os.environ.get("CENTRO_SALUD", str(RAIZ_REPO / "config" / "salud.yaml")))
     ciclo: str = field(default_factory=lambda: os.environ.get("CENTRO_CICLO", str(RAIZ_REPO / "config" / "ciclos" / "moneys-mensual.yaml")))
     protocolo: str = field(default_factory=lambda: os.environ.get("CENTRO_PROTOCOLO", str(RAIZ_REPO / "config" / "protocolo.yaml")))
+    enlaces: str = field(default_factory=lambda: os.environ.get("CENTRO_ENLACES", str(RAIZ_REPO / "config" / "enlaces.yaml")))
     # Dónde escucha centro-n8n. En el servidor, un socket local (§ A20.2); en local, 127.0.0.1.
     n8n_servicio_url: str = field(default_factory=lambda: os.environ.get("CENTRO_N8N_URL", "http://127.0.0.1:8021"))
     # Token interno entre centro-web/centro-tareas y centro-n8n (no es la clave de n8n).

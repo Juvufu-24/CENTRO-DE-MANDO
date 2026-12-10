@@ -1,6 +1,8 @@
 id: centro.cm-prueba-sub
 proyecto: centro
 nombre: CM · PRUEBA-SUB
+corto: "Prueba por el puente"
+para_que: "Sirve para comprobar el propio Centro."
 motor: n8n
 n8n:
   workflow_id: bIeL6elxKakGX6ah

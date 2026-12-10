@@ -1,6 +1,8 @@
 id: moneys.fase1
 proyecto: moneys
 nombre: 1. FASE I Imputs
+corto: "CSV de Trade Republic"
+para_que: "Lleva los gastos del CSV a Splitwise."
 motor: n8n
 n8n:
   workflow_id: Nr7Chj5RIUqzwBvV

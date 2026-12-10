@@ -1,6 +1,8 @@
 id: cerveza.solicitar-formulario
 proyecto: cerveza
 nombre: 9B SOLICITAR FORMULARIO
+corto: "Pedir datos por formulario"
+para_que: "Pide los datos que faltan de una pieza."
 motor: n8n
 n8n:
   workflow_id: l2pzmdtg8WE4RtIP

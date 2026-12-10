@@ -1,6 +1,9 @@
 id: cerveza.sql
 proyecto: cerveza
 nombre: 6. SQL (Sheet -> web)
+corto: "Sincronización web"
+para_que: "Pasa el Sheet maestro a la web."
+ojo_apagar: "La web se queda como está, y «Publicar fotos» no podrá empezar."
 motor: n8n
 n8n:
   workflow_id: Q0eDeja1cyYI1TJO

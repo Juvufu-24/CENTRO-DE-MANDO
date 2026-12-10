@@ -1,6 +1,8 @@
 id: moneys.fase2
 proyecto: moneys
 nombre: 2. FASE II Consolidación Splitwise
+corto: "Consolidar"
+para_que: "Reúne los gastos del mes en Splitwise."
 motor: n8n
 n8n:
   workflow_id: A99pEc08Gdw2Hw0h

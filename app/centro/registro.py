@@ -24,7 +24,9 @@ TIPOS_PARAM = {"lista", "entero", "archivo"}
 
 OBLIGATORIOS = ["id", "proyecto", "nombre", "motor", "lanzar", "escribe", "gasta",
                 "confirma", "horario", "margen_min"]
-CONOCIDOS = set(OBLIGATORIOS) | {"n8n", "claude", "avisos_proximos", "ciclo", "nota"}
+# Textos para la pantalla, en llano: opcionales. Sin ellos se enseña el nombre de n8n (INTERFAZ_V3.md § 5, A-3 y A-4)
+TEXTOS = {"corto", "para_que", "ojo_encender", "ojo_apagar"}
+CONOCIDOS = set(OBLIGATORIOS) | {"n8n", "claude", "avisos_proximos", "ciclo", "nota"} | TEXTOS
 
 
 class RegistroInvalido(ValueError):
@@ -72,6 +74,12 @@ class Proceso:
         return bool(self.datos["lanzar"]["reconfirmar"])
 
     @property
+    def textos(self) -> dict[str, str | None]:
+        """Lo que se enseña: nombre corto, para qué sirve y qué avisar al encender o apagar."""
+        return {"corto": self.get("corto") or self.datos["nombre"],
+                **{k: self.get(k) for k in ("para_que", "ojo_encender", "ojo_apagar")}}
+
+    @property
     def sin_detalle(self) -> bool:
         """P15 / Q-M5: los eventos de MONEYS se guardan sin `resumen` ni `procesados`."""
         return self.proyecto == "moneys"
@@ -90,6 +98,9 @@ def _validar_uno(d: Any, ruta: Path, raiz: Path) -> list[str]:
             e.append(f"{rel}: campo desconocido «{k}»")
     if e:
         return e
+    for k in sorted(TEXTOS & set(d)):
+        if not isinstance(d[k], str) or not d[k].strip():
+            e.append(f"{rel}: «{k}» tiene que ser un texto")
     proyecto_carpeta = ruta.parent.name
     if d["proyecto"] != proyecto_carpeta:
         e.append(f"{rel}: proyecto «{d['proyecto']}» no coincide con su carpeta «{proyecto_carpeta}»")

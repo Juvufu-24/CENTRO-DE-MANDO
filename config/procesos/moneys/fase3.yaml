@@ -1,6 +1,8 @@
 id: moneys.fase3
 proyecto: moneys
 nombre: 3. FASE III Export Sheets
+corto: "Exportar"
+para_que: "Lleva el mes consolidado al Sheet."
 motor: n8n
 n8n:
   workflow_id: MbU7OlFoNgqi6uIH

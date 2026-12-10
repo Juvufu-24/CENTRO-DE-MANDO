@@ -1,6 +1,8 @@
 id: cerveza.formulario
 proyecto: cerveza
 nombre: 9A FORMULARIO DISEÑADO
+corto: "Formulario de datos"
+para_que: "El formulario que rellenas con los datos que faltan."
 motor: n8n
 n8n:
   workflow_id: 7UwJuPs1G0anptxl

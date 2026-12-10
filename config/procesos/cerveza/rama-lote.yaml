@@ -1,6 +1,8 @@
 id: cerveza.rama-lote
 proyecto: cerveza
 nombre: 1. RAMA LOTE
+corto: "Rama lote"
+para_que: "Da de alta en el Sheet las piezas ya identificadas."
 motor: n8n
 n8n:
   workflow_id: qLh2HjUqGozf39Oq

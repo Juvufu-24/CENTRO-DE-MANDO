@@ -1,6 +1,8 @@
 id: transcripciones.formato
 proyecto: transcripciones
 nombre: Formato de transcripciones (Cowork)
+corto: "Dar formato"
+para_que: "Claude convierte la transcripción en una lectura."
 motor: claude-nube
 claude:
   tarea: transcripciones

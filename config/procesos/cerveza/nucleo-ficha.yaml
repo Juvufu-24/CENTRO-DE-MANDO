@@ -1,6 +1,8 @@
 id: cerveza.nucleo-ficha
 proyecto: cerveza
 nombre: 0.3 Núcleo Generar Ficha
+corto: "Generar ficha"
+para_que: "Escribe la ficha de una pieza. Lo usan otros flujos."
 motor: n8n
 n8n:
   workflow_id: 2rWTUxFbhQ5ElxaM

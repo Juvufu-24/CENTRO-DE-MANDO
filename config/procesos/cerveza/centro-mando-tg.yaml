@@ -1,6 +1,9 @@
 id: cerveza.centro-mando-tg
 proyecto: cerveza
 nombre: 11. CENTRO DE MANDO - CERVEZAS
+corto: "Bot de Cerveza"
+para_que: "Atiende las órdenes de Telegram."
+ojo_apagar: "El bot de Telegram de Cerveza dejará de responder."
 motor: n8n
 n8n:
   workflow_id: TM2TzHcGI68GuWHn

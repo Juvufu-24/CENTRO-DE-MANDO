@@ -1,6 +1,9 @@
 id: moneys.lanzador
 proyecto: moneys
 nombre: 0. LANZADOR v2 MONEYS
+corto: "Lanzador"
+para_que: "La puerta única de MONEYS: por aquí pasan todas las órdenes."
+ojo_apagar: "No se podrá lanzar nada de MONEYS, tampoco por Telegram."
 motor: n8n
 n8n:
   workflow_id: 6t8kjfoPJ44p9Fmh

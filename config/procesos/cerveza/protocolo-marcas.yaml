@@ -1,6 +1,8 @@
 id: cerveza.protocolo-marcas
 proyecto: cerveza
 nombre: Protocolo de marcas semanal
+corto: "Protocolo de marcas"
+para_que: "Claude repasa las marcas cada semana."
 motor: claude-portatil
 claude:
   tarea: protocolo-marcas-semanal
