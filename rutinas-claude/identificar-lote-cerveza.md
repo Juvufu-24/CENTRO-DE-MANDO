@@ -51,7 +51,7 @@ PASO 4. Identifica
   - Copa: cualquier recipiente de cristal para beber, también vasos y jarras.
   - Posavasos: la base de cartón o corcho donde se apoya el vaso.
 - Nombre: la marca y lo que distinga esa pieza de otras de la misma marca.
-- Subtipo: descriptivo y libre. En copas, Pinta, Caña, Tulipa, Cáliz, Jarra o Copa especial; en chapas, la forma, el origen o la marca; en etiquetas, la cervecería o el estilo.
+- Subtipo: descriptivo y libre. En copas, Pinta, Caña, Tulipa, Cáliz, Jarra o Copa especial; en etiquetas, frontal, envolvente, ovalada, rectangular, trasera o collarín; en posavasos, cuadrado o circular; en chapas, la forma. Va a la columna FORMA/TAMAÑO: nunca pongas ahí la cervecería, el estilo ni la edición, que van en el nombre y en las notas.
 - Notas: primero la edición, el año, el estilo o la línea; después los detalles que se ven. Si parece ajena a la cerveza, dilo aquí, pero no la quites.
 - Varias fotos del mismo objeto desde distintos ángulos son un solo ítem. No juntes fotos cuyos nombres empiecen por colecciones distintas (`EDU__`, `NACHO TALONA__`, `JORGE__`, `A.NIETO__`). Si dudas de si es el mismo objeto, sepáralas y dilo en las notas.
 - Si no estás seguro de la marca o del tipo, o la foto está borrosa, va a SIN IDENTIFICAR. Es mejor que Alejandro la revise a que se cuele un dato inventado.
