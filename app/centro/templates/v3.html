@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es" data-tema="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Centro de mando</title>
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/static/iconos/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b4a39">
+<link rel="stylesheet" href="/static/v3.css?v={{ version }}">
+{% if autenticador_prueba %}<script src="/static/autenticador_prueba.js?v={{ version }}"></script>{% endif %}
+<script src="/static/v3-iconos.js?v={{ version }}" defer></script>
+<script src="/static/v3.js?v={{ version }}" defer></script>
+</head>
+<body data-local="{{ '1' if modo_local else '0' }}" data-prueba="{{ '1' if autenticador_prueba else '0' }}" data-modo="{{ modo }}">
+<div id="franjas"></div>
+<div id="app"></div>
+<noscript>El Centro de mando necesita JavaScript.</noscript>
+</body>
+</html>

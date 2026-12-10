@@ -553,6 +553,9 @@ trozo 9, y volver atrás es volver a la portada de antes. Cada trozo se puede de
 
 Todas juntas, antes de empezar. Si no contesta alguna, vale la recomendación, y se le dice.
 
+**Contestadas el 10/12/2026: «Sí, a todo».** Vale la recomendación en las ocho. De la P-7 falta el enlace: hasta que
+Nieto lo pegue, Transcribir no lleva el botón «Abrir la cola en Notion».
+
 | # | Pregunta | Recomiendo |
 |---|---|---|
 | **P-1** | MONEYS: contestaste «una sola revisión» para Actualizar y después pediste tres. ¿Van las tres? | **Sí, las tres**, como último trozo. Hasta entonces, la pantalla enseña las dos que hay |

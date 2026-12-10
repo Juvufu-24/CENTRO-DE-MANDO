@@ -1,6 +1,8 @@
 """Acceso (§ A2, § A19.1, § A20.6): contraseña, sesión, frenos y permisos de un solo uso."""
 from datetime import timedelta
 
+import pytest
+
 from centro import acceso, db
 from conftest import CLAVE_PRUEBA
 
@@ -91,11 +93,30 @@ def test_permiso_atado_a_accion_y_parametros_y_de_un_solo_uso(config, app, reloj
         c.close()
 
 
-def test_la_pagina_no_lleva_scripts_en_linea(anonimo):
+@pytest.mark.parametrize("ruta, propios", [
+    ("/", ["app.js", "app.css"]),
+    ("/v3", ["v3.js", "v3-iconos.js", "v3.css"]),
+])
+def test_la_pagina_no_lleva_scripts_en_linea(anonimo, ruta, propios):
     """§ A20.10: CSP sin unsafe-inline, así que la página no puede llevar <script> ni style en línea."""
-    r = anonimo.get("/")
+    r = anonimo.get(ruta)
     html = r.get_data(as_text=True)
     assert r.status_code == 200 and "<script src=" in html
-    assert "<script>" not in html and "style=" not in html and "onclick" not in html
-    js = anonimo.get("/static/app.js").get_data(as_text=True)
-    assert "innerHTML" not in js
+    assert "unsafe-inline" not in r.headers["Content-Security-Policy"]
+    assert "<script>" not in html and "<style" not in html and "style=" not in html and "onclick" not in html
+    for archivo in propios:
+        assert f"/static/{archivo}?v=" in html, archivo
+        texto = anonimo.get(f"/static/{archivo}").get_data(as_text=True)
+        assert "innerHTML" not in texto and "style=\"" not in texto, archivo
+        # Nada de otros dominios (el espacio de nombres de SVG no es una petición)
+        assert "://" not in texto.replace("http://www.w3.org/2000/svg", "") or archivo in ("app.js", "app.css"), archivo
+
+
+def test_v3_usa_sus_propias_fuentes_y_abre_en_claro(anonimo):
+    import re
+    css = anonimo.get("/static/v3.css").get_data(as_text=True)
+    fuentes = re.findall(r"url\(([^)]+)\)", css)
+    assert len(fuentes) == 2
+    for f in fuentes:
+        assert anonimo.get(f"/static/{f}").status_code == 200, f
+    assert 'data-tema="light"' in anonimo.get("/v3").get_data(as_text=True)

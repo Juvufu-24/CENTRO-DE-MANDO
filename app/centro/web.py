@@ -116,11 +116,19 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
             return jsonify(ok=False), 503
         return jsonify(ok=True), 200
 
-    @app.get("/")
-    def inicio():
-        return render_template("index.html", autenticador_prueba=app.config["AUTENTICADOR_PRUEBA"],
+    def pagina(plantilla):
+        return render_template(plantilla, autenticador_prueba=app.config["AUTENTICADOR_PRUEBA"],
                                modo_local=app.config["MODO_LOCAL"], solo_lectura=app.config["SOLO_LECTURA"],
                                modo=app.config["MODO"], version=version_estaticos())
+
+    @app.get("/")
+    def inicio():
+        return pagina("index.html")
+
+    @app.get("/v3")
+    def inicio_v3():
+        """La interfaz nueva crece aquí, al lado de la actual, hasta el cambio (INTERFAZ_V3.md § 7)."""
+        return pagina("v3.html")
 
     # Identidad (identidad/ en main): los navegadores piden estos tres en la raíz, sin sesión.
     from flask import send_from_directory
