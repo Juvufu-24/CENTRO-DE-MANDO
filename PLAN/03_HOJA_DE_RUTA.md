@@ -14,15 +14,10 @@ cuando» y casos de control). El proyecto va en cuatro tramos.
 Sin pantallas nuevas: en la interfaz actual solo se arreglan fallos, porque se va a sustituir.
 
 1. **Desplegar la rama**: hecho el 10/12/2026. **Cerrar noviembre de MONEYS** (§ A26.9): pendiente, lo hace Nieto.
-2. **Probar de verdad «la playa»**, la rutina «Publicar las fotos de una colección» (hito 7). Estado a 10/12/2026:
-   - **Hecho:** identificar con Claude en la nube (M-54); la rutina no empieza si un flujo suyo está apagado; y
-     los pasos 2 a 5, de verdad y hasta la web, con «RAMA LOTE completa» (4 piezas, M-56).
-   - **Falta el paso 1, importar**, que nunca ha corrido en n8n (ni una ejecución de `3.` guardada). Está
-     apagado: lo enciende Nieto (P10). Encendido, además corre solo cada día a las 06:00, con las cuatro
-     colecciones.
-   - **Falta** ver en una ejecución real que el enriquecimiento ya no se repite en vacío (arreglo de M-56).
-   - **Hecho cuando** se cumpla el «hecho cuando» del hito 7, con 3 fotos y la duración de cada paso en
-     `MEDICIONES.md`.
+2. **Probar de verdad «la playa»**, la rutina «Publicar las fotos de una colección» (hito 7): **hecho el
+   10/12/2026** con 3 fotos de NACHO TALONA, de la carpeta a la web en 8 min 32 s (duraciones en M-58). Antes,
+   los pasos 2 a 5 con «RAMA LOTE completa» (M-56).
+   - Del «hecho cuando» del hito 7 queda por confirmar que se puede lanzar **desde el móvil**, fuera de casa.
 
 ### Tramo 2 · Nueva interfaz en producción
 
