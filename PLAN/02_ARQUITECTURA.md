@@ -1261,6 +1261,11 @@ Manda sobre § A11 y sobre las fichas C-MON-GUIA, C-MON-BLOQ-DESBLOQ y C-CER-PRO
    `ultimo_cerrado`, en la guía. Las fases II y III descartan por `expense_id` lo ya pasado. Mientras esté
    abierto, `/actualiza` sin mes hace noviembre y diciembre. Al volver a cerrarlo: la casilla de PRESUPUESTO,
    `ULTIMO_CERRADO` otra vez a 11 y «Cerrar el mes» en la guía.
+   **Vuelto a cerrar el mismo día**, después de un ACTUALIZAR de noviembre (ejec. 3661: 5 gastos copiados y 6
+   filas): casilla N4 marcada por Nieto y `ULTIMO_CERRADO` en 2026/11 (versión `3661f16a`, igual a la de antes
+   de reabrir). Probado: noviembre se rechaza (3757) y diciembre se acepta. Falta «Cerrar el mes» en la guía,
+   que lo pulsa Nieto; `ultimo_cerrado` del archivo se queda en octubre, porque la guía suma lo que se cierra
+   en ella.
 
 ## A27. Cambios de alcance y de orden (Nieto, 10/12/2026)
 

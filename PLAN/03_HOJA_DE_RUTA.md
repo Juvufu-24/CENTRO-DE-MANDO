@@ -13,7 +13,8 @@ cuando» y casos de control). El proyecto va en cuatro tramos.
 
 Sin pantallas nuevas: en la interfaz actual solo se arreglan fallos, porque se va a sustituir.
 
-1. **Desplegar la rama**: hecho el 10/12/2026. **Cerrar noviembre de MONEYS** (§ A26.9): pendiente, lo hace Nieto.
+1. **Desplegar la rama**: hecho el 10/12/2026. **Noviembre de MONEYS, cerrado**
+   en el Sheet y en el Lanzador (§ A26.9); falta «Cerrar el mes» en la guía, que lo pulsa Nieto.
 2. **Probar de verdad «la playa»**, la rutina «Publicar las fotos de una colección» (hito 7): **hecho el
    10/12/2026** con 3 fotos de NACHO TALONA, de la carpeta a la web en 8 min 32 s (duraciones en M-58). Antes,
    los pasos 2 a 5 con «RAMA LOTE completa» (M-56).
