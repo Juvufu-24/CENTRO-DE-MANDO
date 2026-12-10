@@ -1,4 +1,5 @@
 import hashlib
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -34,7 +35,11 @@ def reloj():
 
 @pytest.fixture
 def config(tmp_path):
-    return Config(db=str(tmp_path / "centro.db"), procesos=str(RAIZ_REPO / "config" / "procesos"),
+    # La guía de los tests arranca siempre con noviembre cerrado, diga lo que diga el archivo de verdad.
+    ciclo = tmp_path / "ciclo.yaml"
+    real = (RAIZ_REPO / "config" / "ciclos" / "moneys-mensual.yaml").read_text(encoding="utf-8")
+    ciclo.write_text(re.sub(r'(?m)^ultimo_cerrado: .*$', 'ultimo_cerrado: "2026-11"', real), encoding="utf-8")
+    return Config(db=str(tmp_path / "centro.db"), ciclo=str(ciclo), procesos=str(RAIZ_REPO / "config" / "procesos"),
                   emisores=str(RAIZ_REPO / "config" / "emisores.yaml"),
                   n8n_servicio_url="http://centro-n8n.prueba", n8n_servicio_token="interno")
 

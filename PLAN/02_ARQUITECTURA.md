@@ -1214,7 +1214,8 @@ interruptores sin esperar al puente.
    I del mes siguiente.
 6. **Caso de control** (sin tocar datos): pedir ACTUALIZAR de **noviembre de 2026**, que ya está
    cerrado. El Lanzador tiene que rechazarlo, el Centro tiene que decir «mes cerrado», y no puede
-   aparecer ninguna ejecución de la fase II.
+   aparecer ninguna ejecución de la fase II. **Desde el 10/12/2026 el control es octubre**: Nieto ha
+   reabierto noviembre (§ A26.9).
 7. **Qué falta para encender y apagar (hito 3a).** El código ya está hecho y probado (C-SW-FLUJO,
    C-SW-TODOS, con reconfirmación), y la clave ya publica y despublica (M-23).
    - Falta un modo intermedio en lugar de `CENTRO_SOLO_LECTURA=1`, que deje pasar los interruptores y
@@ -1255,3 +1256,8 @@ Manda sobre § A11 y sobre las fichas C-MON-GUIA, C-MON-BLOQ-DESBLOQ y C-CER-PRO
 8. **Protocolo** lee seis columnas del Sheet de Cerveza cada 10 minutos, con la cuenta de servicio que ya
    existía (Q-M7 b). La clave solo la recibe `centro-tareas` (systemd `LoadCredential`), y el permiso que se
    pide a Google es de solo lectura.
+9. **Noviembre de 2026, reabierto por Nieto (10/12/2026)**: había gastos sin registrar. `ULTIMO_CERRADO` baja a
+   2026/10 en el Lanzador v2 (versión `3ae11cae`; la copia anterior, en `n8n/copias/2026-12-10/`) y
+   `ultimo_cerrado`, en la guía. Las fases II y III descartan por `expense_id` lo ya pasado. Mientras esté
+   abierto, `/actualiza` sin mes hace noviembre y diciembre. Al volver a cerrarlo: la casilla de PRESUPUESTO,
+   `ULTIMO_CERRADO` otra vez a 11 y «Cerrar el mes» en la guía.

@@ -7,7 +7,9 @@ ciclo: moneys-mensual
 proyecto: moneys
 # El último mes cerrado al arrancar la guía (§ A24.5): lo mismo que ULTIMO_CERRADO del Lanzador v2. De aquí en
 # adelante, cada mes se cierra en la propia guía; este valor no hace falta volver a tocarlo.
-ultimo_cerrado: "2026-11"
+# Nieto reabrió noviembre de 2026 el 10/12/2026 (gastos sin registrar): vuelve a octubre, y noviembre se cierra
+# en la guía como los demás.
+ultimo_cerrado: "2026-10"
 fases:
   - id: csv
     nombre: Fase I · CSV de Trade Republic

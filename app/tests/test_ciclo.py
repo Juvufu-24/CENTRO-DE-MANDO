@@ -97,6 +97,23 @@ def test_con_el_mes_en_marcha_no_exige_nada(mono, reloj):
     assert g["siguiente"]["tipo"] == "esperar" and "en marcha" in g["siguiente"]["texto"]
 
 
+def test_noviembre_reabierto_se_actualiza_y_se_cierra_en_la_guia(mono, cliente, app, reloj):
+    """Nieto reabrió noviembre el 10/12/2026: la guía arranca con octubre como último cerrado."""
+    app.config["CICLO"]["ultimo_cerrado"] = "2026-10"
+    reloj.dt = mad(2026, 12, 10, 13, 0)
+    nov = "2026-11"
+    assert [m["mes"] for m in mono.guia()["meses"]] == [nov, DIC]
+    r = mono.lanza("csv", DIC)  # diciembre espera a que noviembre esté terminado
+    assert r.status_code == 409 and r.get_json()["bloqueo"]["regla"] == "mes_anterior"
+    assert cliente.post("/api/ciclo/confirmar", json={"mes": nov, "fase": "csv", "valor": "hecha"}).status_code == 200
+    reloj.dt += timedelta(minutes=5)
+    mono.hecha("actualizar", nov)
+    assert cliente.post("/api/ciclo/cerrar-mes", json={"mes": nov, "cerrado": True}).status_code == 200
+    g = mono.guia()
+    assert [m["mes"] for m in g["meses"]] == [DIC] and g["ultimo_cerrado"]["reabrible"]
+    assert mono.lanza("csv", DIC).status_code == 202
+
+
 def test_el_mes_entero_paso_a_paso(mono, cliente, reloj):
     reloj.dt = mad(2027, 1, 4, 10, 0)
     assert mono.frase() == "Diciembre 2026. Próximo paso: subir el CSV."
