@@ -13,10 +13,22 @@
 {% if autenticador_prueba %}<script src="/static/autenticador_prueba.js?v={{ version }}"></script>{% endif %}
 <script src="/static/v3-iconos.js?v={{ version }}" defer></script>
 <script src="/static/v3.js?v={{ version }}" defer></script>
+<script src="/static/v3-acceso.js?v={{ version }}" defer></script>
+<script src="/static/v3-dia.js?v={{ version }}" defer></script>
+<script src="/static/v3-hojas.js?v={{ version }}" defer></script>
+<script src="/static/v3-vistas.js?v={{ version }}" defer></script>
 </head>
-<body data-local="{{ '1' if modo_local else '0' }}" data-prueba="{{ '1' if autenticador_prueba else '0' }}" data-modo="{{ modo }}">
+<body data-local="{{ '1' if modo_local else '0' }}" data-prueba="{{ '1' if autenticador_prueba else '0' }}" data-modo="{{ modo }}"
+      data-coleccion="{{ enlaces.coleccion or '' }}" data-panel="{{ enlaces.panel_moneys or '' }}" data-cola="{{ enlaces.cola_notion or '' }}">
+<div id="app" hidden>
 <div id="franjas"></div>
-<div id="app"></div>
+<header class="campo" id="campo"></header>
+<main class="caja" id="cuerpo"></main>
+<nav class="pulgar" id="pulgar" aria-label="Vistas"></nav>
+</div>
+<section class="llave" id="llave" hidden aria-label="Entrada"></section>
+<dialog id="hoja" aria-labelledby="hojaTitulo"></dialog>
+<div class="avisa" id="avisa" hidden></div>
 <noscript>El Centro de mando necesita JavaScript.</noscript>
 </body>
 </html>

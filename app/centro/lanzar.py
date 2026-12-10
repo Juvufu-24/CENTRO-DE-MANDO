@@ -111,7 +111,7 @@ def entrada(p) -> tuple[str | None, str | None]:
     """(acción, motivo si no se puede lanzar)."""
     if p.motor == "n8n":
         a = (p.get("n8n") or {}).get("accion_puente")
-        return (a, None) if a else (None, "sin entrada invocable: lo dispara su propio activador")
+        return (a, None) if a else (None, "sale solo, con su propio disparador: no se lanza desde aquí")
     if p.motor in ("claude-nube", "claude-portatil"):
         return (f"claude.{p['claude']['tarea']}", None)
     return (None, "este motor no se lanza desde el Centro")

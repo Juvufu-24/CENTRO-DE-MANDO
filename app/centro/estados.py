@@ -121,6 +121,17 @@ def cuando(p: Proceso, estado: str, s: Situacion, ahora: datetime) -> str:
     return f"{_dia(sig, ahora)} {_hora(sig)}"
 
 
+def hora_debida(sin_senal) -> datetime | None:
+    """A qué hora tenía que haber salido: la lleva el id del «sin señal» cuando es por horario (vigilante.py)."""
+    partes = sin_senal["id_evento"].split(":", 2)
+    if len(partes) == 3 and partes[2][:1].isdigit():
+        try:
+            return db.leer_iso(partes[2])
+        except ValueError:
+            pass
+    return None
+
+
 def situaciones(c, registro) -> dict[str, Situacion]:
     out = {p.id: Situacion() for p in registro}
     # El último evento por hora de ocurrencia, no por llegada: un reenvío tardío no pisa al nuevo.
@@ -156,11 +167,12 @@ def fila(p: Proceso, s: Situacion, ahora: datetime) -> dict:
             detalle["resumen"] = s.ultimo["resumen"]
             detalle["procesados"] = s.ultimo["procesados"]
     sig = proxima(p, ahora, s)
+    debia = hora_debida(s.sin_senal) or db.leer_iso(s.sin_senal["ocurrido_en"]) if est == "sin_senal" else None
     return {"id": p.id, "proyecto": p.proyecto, "nombre": p["nombre"], "motor": p.motor,
             "estado": est, "estado_nombre": NOMBRES[est], "cuando": cuando(p, est, s, ahora),
             "motivo": s.sin_senal.get("resumen") if est == "sin_senal" and s.sin_senal else None,
             "proxima": db.iso(sig) if sig else None, "candado": p.interruptor == "siempre", "ultimo": detalle,
-            "revision": s.revision_abierta, "corto": p.textos["corto"], "para_que": p.get("para_que")}
+            "revision": s.revision_abierta, "debia": db.iso(debia) if debia else None, "corto": p.textos["corto"], "para_que": p.get("para_que")}
 
 
 def ordenar(filas: list[dict]) -> list[dict]:

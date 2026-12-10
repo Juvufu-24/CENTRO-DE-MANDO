@@ -18,7 +18,7 @@ from flask import Blueprint, current_app, jsonify, request
 
 from . import ciclo, db
 from .acceso import requiere_sesion
-from .estados import EN_CURSO, MAD, calcular, fuente_estado, situaciones
+from .estados import EN_CURSO, MAD, calcular, fuente_estado, hora_debida, situaciones
 
 bp = Blueprint("dia", __name__)
 PRIMER_DIA = date(2026, 11, 1)  # el Centro no se ocupa de nada anterior (Nieto, 25/11/2026)
@@ -71,13 +71,7 @@ def salidas(c, p, desde: datetime, hasta: datetime) -> list[dict]:
                        (p.id, a, db.iso(hasta + timedelta(hours=6)))).fetchall():
         fin = db.leer_iso(e["ocurrido_en"])
         if e["estado"] == "sin_senal":
-            partes = e["id_evento"].split(":", 2)
-            debia = fin
-            if len(partes) == 3 and partes[2][:1].isdigit():
-                try:
-                    debia = db.leer_iso(partes[2])
-                except ValueError:
-                    pass
+            debia = hora_debida(e) or fin
             if desde <= debia < hasta:
                 out.append(_salida(p, debia, None, "sin_senal", resumen=e["resumen"]))
             continue

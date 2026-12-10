@@ -86,8 +86,6 @@ def comprobar(rutina: dict, params: dict, app, c, ahora) -> list[dict]:
             out.append({"paso": i + 1, "nivel": "ko", "bloquea": True, "titulo": paso["nombre"],
                         "texto": f"{p['nombre']}: {motivo}"})
             continue
-        motor = {"n8n": "por el puente", "claude-nube": "rutina de Claude en la nube",
-                 "claude-portatil": "cola del portátil"}.get(p.motor, p.motor)
         if p.motor == "n8n" and app.config.get("PUENTE") is None:
             out.append({"paso": i + 1, "nivel": "ko", "bloquea": True, "titulo": paso["nombre"],
                         "texto": "el puente no está configurado"})
@@ -95,10 +93,10 @@ def comprobar(rutina: dict, params: dict, app, c, ahora) -> list[dict]:
         if m := sin_conectar(app, p):
             out.append({"paso": i + 1, "nivel": "ko", "bloquea": True, "titulo": paso["nombre"], "texto": m})
             continue
-        texto = f"entrada invocable {motor}"
+        texto = {"n8n": "listo", "claude-nube": "listo, con Claude en la nube"}.get(p.motor, "listo")
         nivel = "ok"
         if en_curso(c, registro, p, ahora):
-            texto += " · ahora está en curso: el paso esperará a que termine"
+            texto = "ahora está en curso: el paso esperará a que termine"
             nivel = "av"
         out.append({"paso": i + 1, "nivel": nivel, "bloquea": False, "titulo": paso["nombre"], "texto": texto})
         # M-43: un flujo apagado no se puede ejecutar. Cuentan el del paso y los que él llama (`necesita`)
@@ -111,7 +109,7 @@ def comprobar(rutina: dict, params: dict, app, c, ahora) -> list[dict]:
                                      "no toca los interruptores."})
         if "anthropic_api" in (p["gasta"] or []):
             out.append({"paso": i + 1, "nivel": "av", "bloquea": False, "titulo": f"{paso['nombre']} gasta la API de pago",
-                        "texto": "la que ya usaba el flujo (Q-C6)"})
+                        "texto": "la misma que ya usa por su cuenta: no es un gasto nuevo"})
     return out
 
 
@@ -143,7 +141,7 @@ def _parar(c, rutina, e, ahora, motivo):
     e["textos"][e["paso"]] = motivo
     _guardar(c, e, ahora)
     _aviso(c, rutina, e, ahora, True, f"La rutina se ha parado en el paso {e['paso'] + 1}: {paso['nombre']}",
-           f"{motivo}. Lo hecho no se deshace. «Reintentar desde este paso» en Mandos.")
+           f"{motivo}. Lo hecho no se deshace. Se reintenta desde Mandos.")
 
 
 def avanzar(c, app, ahora, _vuelta: int = 0) -> None:
@@ -291,7 +289,8 @@ def _vista(rutina, f, registro) -> dict:
         return f"{p['nombre']} · {MOTORES.get(p.motor, p.motor)}"
     d = {"id": rutina["id"], "nombre": rutina["nombre"], "descripcion": rutina.get("descripcion"),
          "proyecto": rutina.get("proyecto"), "parametros": rutina.get("parametros") or [],
-         "pasos": [{"nombre": p["nombre"], "proceso": p["proceso"], "detalle": detalle(p)} for p in rutina["pasos"]],
+         "pasos": [{"nombre": p["nombre"], "proceso": p["proceso"], "detalle": detalle(p),
+                    "corto": p.get("corto") or p["nombre"], "icono": p.get("icono")} for p in rutina["pasos"]],
          "ejecucion": None}
     if f is not None:
         e = _cargar_e(f)

@@ -305,7 +305,7 @@ dl{margin:0}
   @keyframes entra{from{transform:translateY(50px);opacity:0}}
   .cab{padding-top:8px}
   .cab>div:first-child{flex-basis:100%}
-  .acc{width:100%;flex-wrap:nowrap;gap:10px}.acc .btn{flex:1 1 auto;padding-inline:12px;white-space:nowrap}
+  .acc{width:100%;gap:10px}.acc .btn{flex:1 1 auto;padding-inline:12px;white-space:nowrap}.acc .btn:nth-child(1):nth-last-child(n+3){flex-basis:100%}
   .cab{padding-top:30px}.pulgar .num{translate:8px 0}
   .proys{gap:8px;padding-top:10px}
   .proys button{flex-direction:column;gap:3px;min-height:80px;padding:8px 4px 11px;justify-content:center;text-align:center}
@@ -330,7 +330,7 @@ dl{margin:0}
   .ruta.corta li{padding:50px 2px 0 0;min-height:0}
   .ruta.corta .e{width:44px;height:44px}
   .ruta.corta li::after{left:22px;right:-22px;top:18px;bottom:auto;width:auto;height:8px}
-  .ruta.corta b{font-size:14px;font-weight:600}
+  .ruta.corta b{font-size:13px;font-weight:600;line-height:1.15}
   .ruta.corta .d{display:none}
   .elige{gap:6px;margin-top:16px}.elige button{padding:0 10px}
   .envio{flex-direction:column}
@@ -361,8 +361,43 @@ a.btn{text-decoration:none}
 /* Cargando: tres filas grises fijas, sin destellos */
 .espera li{height:68px;border-radius:12px;background:var(--tint)}
 .espera li+li{margin-top:8px}
-/* Muestra de la base: solo hasta que lleguen las pantallas */
-.muestra{display:flex;flex-wrap:wrap;gap:18px 26px;align-items:center}
-.muestra figure{margin:0;display:grid;justify-items:center;gap:6px;font-size:14px;color:var(--soft);width:84px;text-align:center}
-.muestra svg.i{width:34px;height:34px}
-.muestra .b{width:56px;height:56px}
+/* El dibujo del día */
+.fig .nom{font-weight:700;font-size:17px}
+.fig .nm{font-weight:700}
+.fig .hora{fill:#10201a;font:800 16px var(--rot)}
+.fig .est:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:8px}
+/* Formularios de las hojas y de la entrada */
+.col{display:grid;gap:12px}
+.col label{font-weight:600}
+textarea.bus{padding-block:12px;resize:vertical}
+select.bus{appearance:auto}
+input[type=file].bus{padding-block:12px;font-size:16px}
+.bus.corto{width:auto;min-height:52px;font-size:16px}
+.h-b p.mal:empty{display:none}
+.llave .entra{width:min(340px,84vw);text-align:left}
+.llave .entra input{min-height:54px;border:0;border-radius:12px;background:#fff;color:#10201a;padding:0 16px;font-size:18px}
+.llave .fallo{color:#ffd0c5;font-weight:600}
+.llave .enl{color:#fff;min-height:44px}
+.b.centro{display:grid;place-items:center;background:#0b4a39;border-radius:50%}
+.b.centro svg{width:74%;height:74%;display:block}
+/* Plegados, reglas de aviso y meses */
+details.mas{margin-top:18px}
+details.mas summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font-weight:600;color:var(--soft);list-style:none}
+details.mas summary::-webkit-details-marker{display:none}
+details.mas summary::before{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(-45deg);margin:0 4px}
+details.mas[open] summary::before{transform:rotate(45deg)}
+.reglas h3{font:700 18px/1.2 var(--rot);margin:20px 0 2px}
+.reglas:first-child h3{margin-top:6px}
+.regla{padding-block:10px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.regla .segm{justify-self:start}.regla .segm button{padding:0 11px;font-size:15px}
+.vias [aria-pressed=true] b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:3px;text-decoration-color:var(--on)}
+.m.bu{grid-template-columns:36px minmax(0,1fr) 44px}
+button.lg{width:100%}
+.mal svg.i{color:var(--rojo)}.hueco.mal{color:var(--rojo)}
+.enl:disabled{opacity:.5}
+/* Transcribir: la casilla y lo que ha contestado la cola */
+.marca1{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:10px;color:var(--campo-soft)}
+.marca1 input{width:22px;height:22px;accent-color:#6fdcab;flex:none}
+.res{margin-top:12px;background:var(--campo2);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;font-weight:600}
+.res.mala{background:var(--marca)}
+.campo .cab+.caja{margin:0}

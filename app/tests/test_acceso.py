@@ -95,7 +95,7 @@ def test_permiso_atado_a_accion_y_parametros_y_de_un_solo_uso(config, app, reloj
 
 @pytest.mark.parametrize("ruta, propios", [
     ("/", ["app.js", "app.css"]),
-    ("/v3", ["v3.js", "v3-iconos.js", "v3.css"]),
+    ("/v3", ["v3.js", "v3-iconos.js", "v3-acceso.js", "v3-dia.js", "v3-hojas.js", "v3-vistas.js", "v3.css"]),
 ])
 def test_la_pagina_no_lleva_scripts_en_linea(anonimo, ruta, propios):
     """§ A20.10: CSP sin unsafe-inline, así que la página no puede llevar <script> ni style en línea."""

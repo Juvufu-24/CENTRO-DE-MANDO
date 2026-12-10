@@ -10,18 +10,26 @@ si_flujo_apagado: parar
 si_falla: parar
 pasos:
   - nombre: Identificar PDT LISTAR
+    corto: Identificar
+    icono: identificar
     proceso: cerveza.identificar-lote
     si_nada_salta_el_siguiente: true
     texto: "Identificando con Claude"
   - nombre: Dar de alta
+    corto: Dar de alta
+    icono: alta
     proceso: cerveza.rama-lote
     texto: "Dando de alta"
   - nombre: Enriquecer
+    corto: Enriquecer
+    icono: enriquecer
     proceso: cerveza.barrido
     repetir_hasta: sin_pendientes
     max_repeticiones: 8
     texto: "Enriqueciendo · tanda {tanda} · {suma} hechas"
   - nombre: Subir y sincronizar
+    corto: Publicar
+    icono: publicar
     proceso: cerveza.fotos-web
     necesita: [cerveza.sql]
     texto: "Publicando en la web"
