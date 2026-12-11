@@ -24,16 +24,16 @@ async function lanzar(x, params, mes) {
   if (!puedeLanzar()) return avisa(S.corte ? "Ahora mismo no hay lectura buena de n8n: no se puede lanzar nada." : TXT_MODO[MODO], true);
   const no = porqueNo(x);
   if (no) return avisa(x.corto + ": " + no, true);
-  if (x.id === "moneys.actualizar" && !params) return actualiza();
+  if (!params && x.proyecto === "moneys" && x.id !== "moneys.fase1" && (x.parametros || []).some((p) => p.nombre === "mes")) return lanzaDelCiclo(x);
   if ((x.parametros || []).length && !params) return eligeParametros(x, mes);
   const re = x.estado === "error" || x.estado === "sin_senal";
   const con = params ? Object.entries(params).filter(([k]) => k !== "anio").map(([k, v]) => v && v.nombre ? v.nombre : k === "mes" ? nombreMes("2026-" + String(v).padStart(2, "0")) : v).join(", ") : "";
   const r = await conHuella((p) => api("POST", "/api/procesos/" + encodeURIComponent(x.id) + "/lanzar", { parametros: params || {}, ciclo_mes: mes }, conPermiso(p)),
-    x.id === "moneys.actualizar" ? "Actualizar " + con : x.id === "moneys.fase1" ? "Subir el CSV de " + nombreMes(mes) : (re ? "Reintentar " : "Lanzar ") + x.corto + (con ? ": " + con : ""), { proyecto: x.proyecto, lista: [
+    x.id === "moneys.actualizar" ? "Actualizar " + con : x.proyecto === "moneys" && params && params.mes ? x.corto + " " + con : x.id === "moneys.fase1" ? "Subir el CSV de " + nombreMes(mes) : (re ? "Reintentar " : "Lanzar ") + x.corto + (con ? ": " + con : ""), { proyecto: x.proyecto, lista: [
       x.para_que, mes ? "Archivo: " + con + "." : "",
       x.motor === "claude-nube" ? "Corre en la nube y gasta cuota de tu suscripción de Claude." : "",
       (x.gasta || []).includes("anthropic_api") ? "Gasta la API de pago que ya usaba este flujo." : "",
-      x.proyecto === "moneys" ? "Al terminar te deja una revisión." : "",
+      x.id === "moneys.actualizar" ? "Al terminar te deja dos revisiones: la de consolidar y la de exportar." : x.proyecto === "moneys" ? "Al terminar te deja una revisión." : "",
       "No cambia ningún interruptor."] });
   if (!r) return;
   if (r.status === 202) avisa(x.corto + (r.json.estado === "en_cola" ? ": en cola." : ": enviado."));

@@ -19,6 +19,7 @@ from flask import Blueprint, current_app, jsonify, request
 from . import ciclo, db
 from .acceso import requiere_sesion
 from .estados import EN_CURSO, MAD, calcular, fuente_estado, hora_debida, situaciones
+from .revisiones import padre_de
 
 bp = Blueprint("dia", __name__)
 PRIMER_DIA = date(2026, 11, 1)  # el Centro no se ocupa de nada anterior (Nieto, 25/11/2026)
@@ -51,14 +52,19 @@ def _salida(p, inicio: datetime, fin: datetime | None, estado: str, **mas) -> di
             "revision": None, **mas}
 
 
-def salidas(c, p, desde: datetime, hasta: datetime) -> list[dict]:
-    """Todas las de un proceso que empezaron entre esas dos horas, en orden."""
+def salidas(c, p, desde: datetime, hasta: datetime, registro=None) -> list[dict]:
+    """Todas las de un proceso que empezaron entre esas dos horas, en orden. Con `registro`, sin las que salieron
+    bien dentro de otra (la fase II dentro de ACTUALIZAR): ya está la otra."""
+    dentro = set()
     a, b = db.iso(desde), db.iso(hasta)
     out, por_id = [], {}
     if p.workflow_id:
         for e in c.execute("SELECT * FROM ejecuciones WHERE workflow_id = ? AND empezo_en >= ? AND empezo_en < ? "
                            "ORDER BY empezo_en", (p.workflow_id, a, b)):
             if e["estado"] not in COMO:
+                continue
+            if registro is not None and COMO[e["estado"]] != "fallo" and padre_de(c, registro, p, e["id"]):
+                dentro.add(str(e["id"]))
                 continue
             s = _salida(p, db.leer_iso(e["empezo_en"]), db.leer_iso(e["acabo_en"]) if e["acabo_en"] else None,
                         COMO[e["estado"]])
@@ -69,6 +75,8 @@ def salidas(c, p, desde: datetime, hasta: datetime) -> list[dict]:
                        "ON l.id = v.lanzamiento_id WHERE v.proceso = ? AND v.ocurrido_en >= ? AND v.ocurrido_en < ? "
                        "AND v.estado NOT IN ('iniciado', 'esperando') ORDER BY v.ocurrido_en, v.n",
                        (p.id, a, db.iso(hasta + timedelta(hours=6)))).fetchall():
+        if str(e["ejecucion_id"] or "") in dentro:
+            continue
         fin = db.leer_iso(e["ocurrido_en"])
         if e["estado"] == "sin_senal":
             debia = hora_debida(e) or fin
@@ -136,15 +144,17 @@ def ver_dia():
     try:
         sit = situaciones(c, registro)
         fuente, leido = fuente_estado(c, ahora)
+        # Un ACTUALIZAR deja dos: se enseña la primera sin cerrar
         abiertas = {f["evento_n"]: f["id"] for f in c.execute(
-            "SELECT id, evento_n FROM revisiones WHERE estado IN ('abierta', 'vista')")}
+            "SELECT id, evento_n FROM revisiones WHERE estado IN ('abierta', 'vista') ORDER BY id DESC")}
         hechas, vienen = [], []
         for p in registro:
-            suyas = salidas(c, p, desde, hasta)
+            suyas = salidas(c, p, desde, hasta, registro)
             if not p["horario"] and not ciclo.fase_de(app.config["CICLO"], p.id):
                 suyas = [s for s in suyas if s["lanzado"]]
             s = sit[p.id]
-            if dia == hoy and calcular(p, s, ahora) == "en_curso" and not any(x["estado"] == "en_curso" for x in suyas):
+            va_dentro = s.ejecucion_en_curso and padre_de(c, registro, p, s.ejecucion_en_curso["id"])
+            if dia == hoy and calcular(p, s, ahora) == "en_curso" and not va_dentro and not any(x["estado"] == "en_curso" for x in suyas):
                 ini = s.ultimo["ocurrido_en"] if s.ultimo and s.ultimo["estado"] in EN_CURSO \
                     else s.ejecucion_en_curso["empezo_en"]
                 if p["horario"] or (s.ultimo or {}).get("lanzamiento_id") or ciclo.fase_de(app.config["CICLO"], p.id):

@@ -8,6 +8,9 @@ De dónde sale el estado de cada fase y mes:
 No mira Splitwise ni el Sheet: fuera del alcance (Nieto, 10/12/2026, § A27). Lo lanzado por Telegram se ve,
 pero sin mes: n8n no lo cuenta y aquí no se inventa.
 
+Hay una orden que hace dos fases seguidas (ACTUALIZAR: la II y la III). Va en `juntas`: su final cuenta para las
+dos, y cada una tiene su revisión (§ A28).
+
 Los bloqueos se evalúan con la misma función al pintar y justo antes de lanzar (§ A11.3), en
 `lanzar.crear_lanzamiento`: da igual que se lance desde la guía o desde Mandos.
 
@@ -27,12 +30,12 @@ from flask import Blueprint, current_app, g, jsonify, request
 
 from . import acceso, db
 from .acceso import requiere_sesion
-from .revisiones import ABIERTAS, MESES
+from .revisiones import ABIERTAS, MESES, abiertas, padre_de
 
 bp = Blueprint("ciclo", __name__)
 MADRID = ZoneInfo("Europe/Madrid")
 DURA_PERMISO = timedelta(minutes=10)
-REGLAS = ("ya_hecha", "mes_anterior")  # además de «revision» y «mes_cerrado», que son de todos
+REGLAS = ("ya_hecha", "mes_anterior", "falta_antes")  # además de «revision» y «mes_cerrado», que son de todos
 FORMA_MES = re.compile(r"^20\d\d-(0[1-9]|1[0-2])$")
 
 ESQUEMA = """
@@ -60,7 +63,10 @@ def cargar(ruta, registro) -> dict:
     ids = [f["id"] for f in cfg["fases"]]
     if not ids or len(ids) != len(set(ids)):
         raise ValueError("ciclo: hacen falta fases con ids distintos")
-    for f in cfg["fases"]:
+    juntas = cfg.setdefault("juntas", None)
+    if juntas and (len(juntas["fases"]) < 2 or not set(juntas["fases"]) <= set(ids) or juntas["id"] in ids):
+        raise ValueError("ciclo: «juntas» necesita un id propio y dos o más fases que existan")
+    for f in cfg["fases"] + ([juntas] if juntas else []):
         if registro.get(f["proceso"]) is None:
             raise ValueError(f"ciclo: proceso desconocido {f['proceso']}")
         if f.get("repetir_tras") and f["repetir_tras"] not in ids:
@@ -68,18 +74,29 @@ def cargar(ruta, registro) -> dict:
         for r in f.setdefault("reglas", []):
             if r["regla"] not in REGLAS or not r.get("motivo") or not r.get("riesgo"):
                 raise ValueError(f"ciclo: regla mal escrita en {f['id']}")
-            if r["regla"] == "mes_anterior" and r.get("fase") not in ids:
-                raise ValueError(f"ciclo: mes_anterior de {f['id']} pide una fase que no existe")
+            if r["regla"] != "ya_hecha" and (not r.get("fases") or not set(r["fases"]) <= set(ids)):
+                raise ValueError(f"ciclo: {r['regla']} de {f['id']} pide fases que no existen")
     return cfg
 
 
+def lanzables(cfg: dict) -> list[dict]:
+    """Todo lo que se lanza en el ciclo: las fases y, si la hay, la orden que hace varias seguidas."""
+    return cfg["fases"] + ([cfg["juntas"]] if cfg["juntas"] else [])
+
+
 def fase_de(cfg: dict, proceso: str) -> dict | None:
-    return next((f for f in cfg["fases"] if f["proceso"] == proceso), None)
+    return next((f for f in lanzables(cfg) if f["proceso"] == proceso), None)
+
+
+def _procesos_de(cfg, registro, f: dict) -> list:
+    """Los procesos cuyo final cuenta para esa fase: el suyo y el de la orden que la lleva dentro."""
+    j = cfg["juntas"]
+    return [registro.get(f["proceso"])] + ([registro.get(j["proceso"])] if j and f["id"] in j["fases"] else [])
 
 
 def texto_registro(cfg: dict, par: dict, res: dict) -> str:
     """Una acción sobre el ciclo, en una línea del Registro."""
-    f = next((f["nombre"] for f in cfg["fases"] if par.get("fase") == f["id"] or par.get("proceso") == f["proceso"]), None)
+    f = next((f["nombre"] for f in lanzables(cfg) if par.get("fase") == f["id"] or par.get("proceso") == f["proceso"]), None)
     trozos = [f, en_texto(par["mes"]) if par.get("mes") else None, par.get("motivo")]
     if "valor" in res:
         trozos.append({"hecha": "está hecha", "no_hecha": "no está hecha"}.get(res["valor"], "quitado lo que habías dicho"))
@@ -156,13 +173,14 @@ def _finales(p) -> dict[str, str]:
     return {e: k for k in ("fallo", "parcial", "ok") for e in (c_.get(k) or [])}
 
 
-def _ultimo(c, p, mes: str):
+def _ultimo(c, ps: list, mes: str):
     """(último evento final de esa fase y mes, qué fue). Un «rechazado» no ejecutó nada: no cuenta."""
-    fin = _finales(p)
-    for e in c.execute("SELECT * FROM eventos WHERE proceso = ? AND lanzamiento_id IS NOT NULL ORDER BY n DESC",
-                       (p.id,)):
-        if e["estado"] in fin and e["estado"] != "rechazado" and mes_de_lanzamiento(c, e["lanzamiento_id"]) == mes:
-            return e, fin[e["estado"]]
+    fin = {p.id: _finales(p) for p in ps}
+    for e in c.execute(f"SELECT * FROM eventos WHERE proceso IN ({','.join('?' * len(ps))}) "
+                       "AND lanzamiento_id IS NOT NULL ORDER BY n DESC", list(fin)):
+        como = fin[e["proceso"]].get(e["estado"])
+        if como and e["estado"] != "rechazado" and mes_de_lanzamiento(c, e["lanzamiento_id"]) == mes:
+            return e, como
     return None, None
 
 
@@ -176,14 +194,16 @@ def _lanzandose(c, p, mes: str, ahora) -> bool:
 
 def estado_fase(c, cfg, registro, f: dict, mes: str, ahora) -> dict:
     """estado: pendiente | en_curso | por_revisar | revisada | rehacer. `hecha_en`: la última vez que salió bien."""
-    p = registro.get(f["proceso"])
-    ev, como = _ultimo(c, p, mes)
+    ps = _procesos_de(cfg, registro, f)
+    ev, como = _ultimo(c, ps, mes)
     conf = c.execute("SELECT * FROM ciclo_confirmado WHERE mes = ? AND fase = ?", (mes, f["id"])).fetchone()
     d = {"estado": "pendiente", "fuente": None, "en": None, "nota": None, "revision": None, "hecha_en": None,
          "ejecutada_en": None,  # la última ejecución buena que vio el Centro, diga lo que diga Nieto después
          "confirmado": conf["valor"] if conf else None, "execution_url": ev["execution_url"] if ev else None}
     if ev is not None:
-        rv = c.execute("SELECT * FROM revisiones WHERE evento_n = ?", (ev["n"],)).fetchone()
+        # La suya; o la de ACTUALIZAR entero, en lo de antes del 11/12/2026
+        rv = c.execute("SELECT * FROM revisiones WHERE evento_n = ? AND proceso IN (?, ?) ORDER BY proceso = ? DESC",
+                       (ev["n"], f["proceso"], ev["proceso"], f["proceso"])).fetchone()
         d.update(fuente="aviso", en=ev["ocurrido_en"])
         if rv is not None and rv["estado"] in ABIERTAS:
             d.update(estado="por_revisar", revision=rv["id"], nota="La última ejecución falló" if como == "fallo" else None)
@@ -204,7 +224,7 @@ def estado_fase(c, cfg, registro, f: dict, mes: str, ahora) -> dict:
                  hecha_en=conf["en"] if hecha else None, nota=None, revision=None)
         if discrepa:
             d["nota"] = (f"El aviso decía que {'no ' if hecha else ''}había salido bien; vale lo que has dicho tú")
-    if _lanzandose(c, p, mes, ahora):
+    if any(_lanzandose(c, p, mes, ahora) for p in ps):
         d["estado"] = "en_curso"
     return d
 
@@ -219,25 +239,17 @@ def estado_mes(c, cfg, registro, mes: str, ahora) -> dict[str, dict]:
             continue
         tras = out.get(f.get("repetir_tras") or "", {})
         # «Está hecha» no es un CSV nuevo: su hora es la del toque, no la de la importación
-        if tras.get("hecha_en") and (tras["ejecutada_en"] or "") > d["hecha_en"]:
-            d.update(estado="pendiente", nota="Hay un CSV más nuevo que la última vez")
+        antes = [out[x]["estado"] for r in f["reglas"] if r["regla"] == "falta_antes" for x in r["fases"]]
+        if any(e in ("pendiente", "rehacer") for e in antes):
+            d.update(estado="pendiente", nota="Hay que repetirla después de la anterior")
+        elif tras.get("hecha_en") and (tras["ejecutada_en"] or "") > d["hecha_en"]:
+            d.update(estado="pendiente", nota=f["repetir_nota"])
         elif f.get("repetir_tras") and f.get("al_acabar_el_mes") and d["hecha_en"] < fin <= db.iso(ahora):
             d.update(estado="pendiente", nota="La última vez fue antes de acabar el mes")
     return out
 
 
 # ───────── Bloqueos ─────────
-
-def _revision_abierta(c, proceso: str):
-    from .revisiones import ABREN
-    for origen, d in ABREN.items():
-        if proceso in d["bloquea"]:
-            f = c.execute("SELECT id, titulo FROM revisiones WHERE proceso = ? AND estado IN (?, ?) ORDER BY id DESC",
-                          (origen, *ABIERTAS)).fetchone()
-            if f:
-                return f
-    return None
-
 
 def bloqueos(c, cfg, registro, proceso: str, mes: str | None, ahora) -> list[dict]:
     """Todo lo que impide lanzar esa fase en ese mes: [{regla, motivo, riesgo, saltable}]."""
@@ -248,9 +260,10 @@ def bloqueos(c, cfg, registro, proceso: str, mes: str | None, ahora) -> list[dic
     if mes and mes in cerrados(c, cfg):
         out.append({"regla": "mes_cerrado", "motivo": f"{mayuscula(en_texto(mes))} está cerrado",
                     "riesgo": "Un mes cerrado no se toca. Si hace falta, reábrelo en la guía.", "saltable": False})
-    if rv := _revision_abierta(c, proceso):
-        out.append({"regla": "revision", "motivo": f"Antes hay que cerrar «{rv['titulo']}» (Avisos)",
-                    "riesgo": cfg["riesgo_revision"], "saltable": True, "revision": rv["id"]})
+    if rvs := abiertas(c):  # P16: cualquiera abierta para todo el ciclo. Pueden ser dos: las de ACTUALIZAR
+        cuales = " y ".join(f"«{rv['titulo']}»" for rv in rvs)
+        out.append({"regla": "revision", "motivo": f"Antes hay que cerrar {cuales} (Avisos)",
+                    "riesgo": cfg["riesgo_revision"], "saltable": True, "revision": rvs[0]["id"]})
     if mes is None:
         return out
     est = estado_mes(c, cfg, registro, mes, ahora)
@@ -261,12 +274,24 @@ def bloqueos(c, cfg, registro, proceso: str, mes: str | None, ahora) -> list[dic
             salta = est[f["id"]]["hecha_en"] is not None
         elif r["regla"] == "mes_anterior":
             ant = mueve(mes, -1)
-            salta = (ant > ultimo_cerrado(c, cfg)
-                     and estado_mes(c, cfg, registro, ant, ahora)[r["fase"]]["estado"] != "revisada")
+            if ant > ultimo_cerrado(c, cfg):
+                de_antes = estado_mes(c, cfg, registro, ant, ahora)
+                salta = any(de_antes[x]["estado"] != "revisada" for x in r["fases"])
+        elif r["regla"] == "falta_antes":
+            salta = any(est[x]["estado"] in ("pendiente", "rehacer") for x in r["fases"])
         if salta:
             out.append({"regla": r["regla"], "motivo": r["motivo"].format(**textos), "riesgo": r["riesgo"],
                         "saltable": r.get("saltable", True)})
     return out
+
+
+def otra_en_marcha(c, cfg, registro, proceso: str, ahora) -> str | None:
+    """Las fases van de una en una: el Lanzador v2 rechazaría la segunda; aquí se dice antes de mandarla."""
+    from .lanzar import en_curso
+    if fase_de(cfg, proceso) is None:
+        return None
+    return next((f["nombre"] for f in lanzables(cfg)
+                 if f["proceso"] != proceso and en_curso(c, registro, registro.get(f["proceso"]), ahora)), None)
 
 
 def permiso_vivo(c, proceso: str, mes: str, regla: str, usuario: str, ahora):
@@ -303,25 +328,42 @@ def devolver(c, lanzamiento_id: str) -> None:
 
 # ───────── La frase ─────────
 
+def _que_toca(cfg, quedan: list[dict], van: dict) -> str:
+    """Lo primero que queda, en llano; si esa y las suyas están sin hacer, la orden que las hace seguidas."""
+    if not quedan:
+        return "cerrar el mes"
+    j = cfg["juntas"]
+    if j and quedan[0]["id"] == j["fases"][0] and all(van[x] in ("pendiente", "rehacer") for x in j["fases"]):
+        return j["corto"]
+    return quedan[0]["corto"]
+
+
 def siguiente(cfg, meses: list[dict], ultimo: str) -> dict:
     """{texto, mes, fase, tipo}: el primer mes abierto con algo por hacer, y su primera fase."""
+    juntas = cfg["juntas"]
     for m in meses:
         n = mayuscula(m["nombre"])
-        for i, f in enumerate(cfg["fases"]):
-            d = m["fases"][i]
+        van = {f["id"]: d["estado"] for f, d in zip(cfg["fases"], m["fases"])}
+        por_revisar = [f["nombre"] for f in cfg["fases"] if van[f["id"]] == "por_revisar"]
+        # Lo que corre y lo que espera revisión van por delante: mientras, no deja lanzar nada más
+        for i in sorted(range(len(cfg["fases"])), key=lambda i: {"en_curso": 0, "por_revisar": 1}.get(m["fases"][i]["estado"], 2)):
+            f, d = cfg["fases"][i], m["fases"][i]
             base = {"mes": m["mes"], "fase": f["id"]}
-            resto = [x["corto"] for x in cfg["fases"][i + 1:]] or ["cerrar el mes"]
+            resto = _que_toca(cfg, [x for x in cfg["fases"][i + 1:] if van[x["id"]] in ("pendiente", "rehacer")], van)
             if d["estado"] == "en_curso":
-                return {**base, "tipo": "en_curso", "texto": f"{n}: en marcha «{f['nombre']}»."}
+                que = juntas if juntas and all(van[x] == "en_curso" for x in juntas["fases"]) else f
+                return {**base, "tipo": "en_curso", "texto": f"{n}: en marcha «{que['nombre']}»."}
             if d["estado"] == "por_revisar":
-                sig = f["corto"] if d["nota"] else resto[0]
+                sig = f["corto"] if d["nota"] else resto
                 tras = (f"Próximo paso: {sig} (se desbloquea al cerrar la revisión)." if m["acabado"]
                         else "Hasta que la cierres, no se puede lanzar nada más.")
-                return {**base, "tipo": "revisar", "texto": f"{n}: «{f['nombre']}» pendiente de revisión. {tras}"}
+                cuales = " y ".join(f"«{x}»" for x in por_revisar)
+                return {**base, "tipo": "revisar",
+                        "texto": f"{n}: {cuales} pendiente{'s' if len(por_revisar) > 1 else ''} de revisión. {tras}"}
             if d["estado"] == "rehacer":
                 return {**base, "tipo": "rehacer", "texto": f"{n}: hay que rehacer «{f['nombre']}»."}
             if d["estado"] == "pendiente" and not (f.get("al_acabar_el_mes") and not m["acabado"]):
-                return {**base, "tipo": "lanzar", "texto": f"{n}. Próximo paso: {f['corto']}."}
+                return {**base, "tipo": "lanzar", "texto": f"{n}. Próximo paso: {_que_toca(cfg, [f], van)}."}
         if m["acabado"]:
             return {"mes": m["mes"], "fase": None, "tipo": "cerrar", "texto": f"{n} está completo. Próximo paso: cerrar el mes."}
         return {"mes": m["mes"], "fase": None, "tipo": "esperar",
@@ -333,12 +375,12 @@ def _sin_mes(c, cfg, registro, primero: str) -> list[dict]:
     """Ejecuciones que el Centro no lanzó (Telegram): se enseñan, sin adivinar de qué mes son."""
     desde = db.iso(datetime(int(primero[:4]), int(primero[5:]), 1, tzinfo=MADRID).astimezone(timezone.utc))
     out = []
-    for f in cfg["fases"]:
+    for f in lanzables(cfg):
         p = registro.get(f["proceso"])
         fin = _finales(p)
         for e in c.execute("SELECT * FROM eventos WHERE proceso = ? AND lanzamiento_id IS NULL AND ocurrido_en >= ? "
                            "ORDER BY n DESC LIMIT 5", (p.id, desde)):
-            if e["estado"] in fin and e["estado"] != "rechazado":
+            if e["estado"] in fin and e["estado"] != "rechazado" and not padre_de(c, registro, p, e["ejecucion_id"]):
                 out.append({"fase": f["nombre"], "en": e["ocurrido_en"], "estado": e["estado"]})
     return sorted(out, key=lambda x: x["en"], reverse=True)
 
@@ -352,21 +394,28 @@ def ver():
     c = db.conectar(current_app.config["CENTRO"].db)
     try:
         procesar(c, registro, ahora)  # que un evento recién llegado ya tenga su revisión
-        meses = []
+        meses, juntas = [], cfg["juntas"]
         ab = abiertos(c, cfg, ahora)
+
+        def con_permisos(proceso, mes):
+            bl = bloqueos(c, cfg, registro, proceso, mes, ahora)
+            for b in bl:
+                pv = permiso_vivo(c, proceso, mes, b["regla"], g.usuario, ahora) if b["saltable"] else None
+                b["saltado_hasta"] = pv["caduca"] if pv else None
+            return bl
         for mes in ab:
             est, fases = estado_mes(c, cfg, registro, mes, ahora), []
             for f in cfg["fases"]:
-                bl = bloqueos(c, cfg, registro, f["proceso"], mes, ahora)
-                for b in bl:
-                    pv = permiso_vivo(c, f["proceso"], mes, b["regla"], g.usuario, ahora) if b["saltable"] else None
-                    b["saltado_hasta"] = pv["caduca"] if pv else None
-                fases.append({"id": f["id"], "nombre": f["nombre"], "proceso": f["proceso"], **est[f["id"]], "bloqueos": bl})
+                fases.append({"id": f["id"], "nombre": f["nombre"], "proceso": f["proceso"], **est[f["id"]],
+                              "bloqueos": con_permisos(f["proceso"], mes)})
             meses.append({"mes": mes, "nombre": en_texto(mes), "acabado": fin_de(mes) <= ahora, "fases": fases,
-                          "completo": all(x["estado"] == "revisada" for x in fases)})
+                          "completo": all(x["estado"] == "revisada" for x in fases),
+                          "juntas": {"id": juntas["id"], "nombre": juntas["nombre"], "proceso": juntas["proceso"],
+                                     "fases": juntas["fases"], "bloqueos": con_permisos(juntas["proceso"], mes),
+                                     "en_curso": _lanzandose(c, registro.get(juntas["proceso"]), mes, ahora)} if juntas else None})
         u = ultimo_cerrado(c, cfg)
         sig = siguiente(cfg, meses, u)
-        suelta = c.execute("SELECT id, titulo FROM revisiones WHERE mes IS NULL AND estado IN (?, ?) ORDER BY id DESC",
+        suelta = c.execute("SELECT id, titulo FROM revisiones WHERE mes IS NULL AND estado IN (?, ?) ORDER BY id",
                            ABIERTAS).fetchone()
         datos = {"siguiente": sig, "meses": meses, "ultimo_cerrado": {"mes": u, "nombre": en_texto(u),
                                                                        "reabrible": u > cfg["ultimo_cerrado"]},

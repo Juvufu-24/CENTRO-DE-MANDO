@@ -218,6 +218,11 @@ def cargar(carpeta: str | Path) -> Registro:
             if wf in vistos:
                 errores.append(f"workflow_id {wf} repetido en {vistos[wf]} y {p.id} (una entrada por id, § A6.3)")
             vistos[wf] = p.id
+    ids = {p.id for p in procesos}
+    for p in procesos:
+        padre = (p.get("n8n") or {}).get("dentro_de")
+        if padre and (padre not in ids or padre == p.id):
+            errores.append(f"{p.id}: n8n.dentro_de «{padre}» no es otro proceso")
     if errores:
         raise RegistroInvalido(errores)
     return Registro(procesos)

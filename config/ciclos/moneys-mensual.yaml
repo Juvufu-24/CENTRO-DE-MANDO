@@ -1,8 +1,8 @@
 # El ciclo mensual de MONEYS (C-MON-GUIA, § A11.1). Cambiar una fase, una regla o un texto es cambiar este
 # archivo; solo un tipo de regla nuevo es código (app/centro/ciclo.py).
 #
-# Hoy el ciclo son dos fases, porque así se lanza (§ A25, Q-M13 a): el CSV (fase I) y ACTUALIZAR (II y
-# después III, en una sola orden). La fase IV no existe (Q-M2).
+# Tres fases, cada una con su revisión (§ A28, 11/12/2026): el CSV (I), consolidar (II) y exportar (III).
+# ACTUALIZAR hace la II y la III seguidas en una sola orden: va en `juntas`. La fase IV no existe (Q-M2).
 ciclo: moneys-mensual
 proyecto: moneys
 # El último mes cerrado al arrancar la guía (§ A24.5): lo mismo que ULTIMO_CERRADO del Lanzador v2. De aquí en
@@ -21,16 +21,36 @@ fases:
         motivo: "Ya se importó un CSV de {mes}"
         riesgo: "La fase I avisa de posibles duplicados, pero no se salta ninguno: importar otra vez el mismo fichero duplica los gastos en Splitwise."
       - regla: mes_anterior
-        fase: actualizar
-        motivo: "{mes_anterior} no está terminado: falta ACTUALIZAR, o su revisión"
+        fases: [consolidar, exportar]
+        motivo: "{mes_anterior} no está terminado: falta consolidar o exportar, o su revisión"
         riesgo: "Se mezclan en Splitwise los gastos de un mes nuevo con los de otro que aún no has dado por bueno."
-  - id: actualizar
-    nombre: Fases II y III · Actualizar
-    corto: actualizar el mes
-    proceso: moneys.actualizar
-    repetir_tras: csv             # un CSV posterior obliga a volver a actualizar
-    al_acabar_el_mes: true        # y uno hecho antes de acabar el mes no vale como el último
+  - id: consolidar
+    nombre: Fase II · Consolidar
+    corto: consolidar el mes
+    proceso: moneys.fase2
+    repetir_tras: csv             # un CSV posterior obliga a volver a consolidar (y a exportar)
+    repetir_nota: Hay un CSV más nuevo que la última vez
+    al_acabar_el_mes: true        # y lo hecho antes de acabar el mes no vale como lo último
     reglas: []
+  - id: exportar
+    nombre: Fase III · Exportar
+    corto: exportar el mes
+    proceso: moneys.fase3
+    repetir_tras: consolidar
+    repetir_nota: Se ha consolidado después de la última vez
+    al_acabar_el_mes: true
+    reglas:
+      - regla: falta_antes
+        fases: [consolidar]
+        motivo: "Falta consolidar {mes}"
+        riesgo: "Llevas al Sheet lo que haya ahora en Splitwise. Si falta consolidar, el mes se queda corto y habrá que exportar otra vez."
+# La orden que hace varias fases seguidas: su final cuenta para las dos y deja las dos revisiones a la vez (P-2).
+juntas:
+  id: actualizar
+  nombre: Fases II y III · Actualizar
+  corto: actualizar el mes
+  proceso: moneys.actualizar
+  fases: [consolidar, exportar]
 cierre:
   texto: "Marca la casilla de {mes} en la fila 4 de PRESUPUESTO y sube ULTIMO_CERRADO en el Lanzador v2. Eso lo haces tú: el Centro solo apunta que está cerrado."
 # La revisión abierta (P16, Q-M13) bloquea siempre; aquí solo su riesgo, para poder saltarla (P14).

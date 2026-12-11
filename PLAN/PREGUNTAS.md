@@ -388,3 +388,4 @@ semana»).
   - (c) Desde el Centro no se usa ACTUALIZAR: II y III por separado, con su revisión entre medias.
 - **Recomiendo (a):** es como lo usas ya por Telegram, y deja una sola cosa que mirar.
 - **Respuesta de Nieto (09/12/2026): (a)**, una sola «Revisión actualizar · mes».
+- **Cambiada por Nieto (10/12/2026): (b)**, y además Consolidar y Exportar sueltos, cada uno con la suya (`02` § A28).

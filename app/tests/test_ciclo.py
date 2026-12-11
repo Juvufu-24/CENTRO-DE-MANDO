@@ -11,6 +11,7 @@ from test_lanzar import _csv, _lanzar, huella, puente  # noqa: F401
 
 MAD = ZoneInfo("Europe/Madrid")
 DIC, ENE = "2026-12", "2027-01"
+PROCESO = {"csv": "moneys.fase1", "consolidar": "moneys.fase2", "exportar": "moneys.fase3", "actualizar": "moneys.actualizar"}
 
 
 def mad(*a):
@@ -36,7 +37,7 @@ def mono(cliente, puente, config, reloj):  # noqa: F811
 
         def lanza(self, fase, mes):
             extra = {"ciclo_mes": mes} if fase == "csv" else {}
-            pid = "moneys.fase1" if fase == "csv" else "moneys.actualizar"
+            pid = PROCESO[fase]
             params = _csv() if fase == "csv" else {"mes": int(mes[5:]), "anio": int(mes[:4])}
             r = _lanzar(cliente, pid, params, **extra)
             if r.status_code == 403:
@@ -45,7 +46,7 @@ def mono(cliente, puente, config, reloj):  # noqa: F811
 
         def final(self, fase, r, estado="completado"):
             Mono.n += 1
-            pid = "moneys.fase1" if fase == "csv" else "moneys.actualizar"
+            pid = PROCESO[fase]
             lid = r if isinstance(r, str) or r is None else r.get_json()["lanzamiento_id"]
             x = cliente.post("/api/eventos", headers={"Authorization": f"Bearer {TOKENS_CLARO['n8n']}"}, json={
                 "proceso": pid, "proyecto": "moneys", "estado": estado, "id_evento": f"puente:{Mono.n}:final",
@@ -64,11 +65,16 @@ def mono(cliente, puente, config, reloj):  # noqa: F811
             m = next(m for m in self.guia()["meses"] if m["mes"] == mes)
             return next(f for f in m["fases"] if f["id"] == fase)
 
-        def revisa(self, resultado="buena", nota=None):
-            abiertas = [x for x in cliente.get("/api/revisiones").get_json()["revisiones"] if x["estado"] == "abierta"]
-            assert len(abiertas) == 1
-            assert cliente.post(f"/api/revisiones/{abiertas[0]['id']}/cerrar",
-                                json={"resultado": resultado, "nota": nota}).status_code == 200
+        def abiertas(self):
+            self.guia()
+            return [x for x in cliente.get("/api/revisiones").get_json()["revisiones"] if x["estado"] == "abierta"][::-1]
+
+        def revisa(self, resultado="buena", nota=None, cuantas=1):
+            abiertas = self.abiertas()
+            assert len(abiertas) == cuantas
+            for x in abiertas:
+                assert cliente.post(f"/api/revisiones/{x['id']}/cerrar",
+                                    json={"resultado": resultado, "nota": nota}).status_code == 200
 
         def hecha(self, fase, mes=DIC):
             """El recorrido entero de una fase: lanzar, acabar, mirar y dar por buena."""
@@ -77,7 +83,7 @@ def mono(cliente, puente, config, reloj):  # noqa: F811
             reloj.dt += timedelta(minutes=5)
             self.final(fase, r)
             self.guia()
-            self.revisa()
+            self.revisa(cuantas=2 if fase == "actualizar" else 1)
             reloj.dt += timedelta(minutes=5)
 
         def salta(self, proceso, mes, regla):
@@ -122,7 +128,7 @@ def test_decir_que_el_csv_esta_hecho_despues_de_actualizar_deja_cerrar(mono, cli
     mono.hecha("actualizar", nov)
     reloj.dt += timedelta(hours=4)
     assert cliente.post("/api/ciclo/confirmar", json={"mes": nov, "fase": "csv", "valor": "hecha"}).status_code == 200
-    assert mono.fase("actualizar", nov)["estado"] == "revisada"
+    assert mono.fase("consolidar", nov)["estado"] == mono.fase("exportar", nov)["estado"] == "revisada"
     assert mono.guia()["siguiente"]["tipo"] == "cerrar"
     assert cliente.post("/api/ciclo/cerrar-mes", json={"mes": nov, "cerrado": True}).status_code == 200
 
@@ -132,7 +138,8 @@ def test_un_csv_de_verdad_posterior_sigue_obligando_aunque_se_confirme(mono, cli
     mono.hecha("actualizar")
     mono.hecha("csv")
     assert cliente.post("/api/ciclo/confirmar", json={"mes": DIC, "fase": "csv", "valor": "hecha"}).status_code == 200
-    assert mono.fase("actualizar")["nota"] == "Hay un CSV más nuevo que la última vez"
+    assert mono.fase("consolidar")["nota"] == "Hay un CSV más nuevo que la última vez"
+    assert mono.fase("exportar")["nota"] == "Hay que repetirla después de la anterior"
 
 
 def test_el_mes_entero_paso_a_paso(mono, cliente, reloj):
@@ -194,7 +201,7 @@ def test_el_desbloqueo_caduca_y_vale_para_una_sola_regla(mono, reloj):
     mono.hecha("csv")
     r = mono.lanza("actualizar", DIC)
     mono.final("actualizar", r)
-    mono.guia()  # revisión abierta, y además ya_hecha: dos reglas
+    mono.guia()  # dos revisiones abiertas, y además ya_hecha: dos reglas
     assert [b["regla"] for b in mono.fase("csv")["bloqueos"]] == ["revision", "ya_hecha"]
     assert mono.salta("moneys.fase1", DIC, "ya_hecha").status_code == 200
     assert mono.lanza("csv", DIC).get_json()["bloqueo"]["regla"] == "revision"
@@ -246,13 +253,73 @@ def test_un_fallo_no_cuenta_como_hecha_y_un_rechazo_no_cuenta(mono, reloj):
 def test_actualizar_hay_que_repetirlo_tras_un_csv_o_al_acabar_el_mes(mono, reloj):
     reloj.dt = mad(2026, 12, 15, 10, 0)
     mono.hecha("actualizar")
-    assert mono.fase("actualizar")["estado"] == "revisada" and mono.guia()["siguiente"]["tipo"] == "esperar"
+    assert mono.fase("exportar")["estado"] == "revisada" and mono.guia()["siguiente"]["tipo"] == "esperar"
     reloj.dt = mad(2027, 1, 4, 10, 0)
-    assert mono.fase("actualizar")["nota"] == "La última vez fue antes de acabar el mes"
+    assert mono.fase("consolidar")["nota"] == "La última vez fue antes de acabar el mes"
+    assert mono.fase("exportar")["estado"] == "pendiente"
     mono.hecha("actualizar")
     mono.hecha("csv")
-    f = mono.fase("actualizar")
+    f = mono.fase("consolidar")
     assert f["estado"] == "pendiente" and "CSV más nuevo" in f["nota"]
+    assert mono.frase() == "Diciembre 2026. Próximo paso: actualizar el mes."
+
+
+def test_las_tres_revisiones_paso_a_paso(mono, puente, cliente, reloj):  # noqa: F811
+    """C-1: el CSV, consolidar y exportar, cada uno con la suya. Siete paradas hasta cerrar."""
+    reloj.dt = mad(2027, 1, 4, 10, 0)
+    mono.hecha("csv")
+    b = mono.lanza("exportar", DIC)  # exportar sin consolidar: se dice, y se puede saltar
+    assert b.status_code == 409 and b.get_json()["error"] == "Falta consolidar diciembre 2026"
+    r = mono.lanza("consolidar", DIC)
+    assert r.status_code == 202 and puente.recibido[-1]["accion"] == "moneys.consolida"
+    assert puente.recibido[-1]["parametros"] == {"mes": 12, "anio": 2026}
+    assert mono.fase("consolidar")["estado"] == "en_curso" and mono.fase("exportar")["estado"] == "pendiente"
+    reloj.dt += timedelta(minutes=1)
+    mono.final("consolidar", r)
+    assert [x["titulo"] for x in mono.abiertas()] == ["Revisión fase II · diciembre 2026"]
+    b = mono.lanza("exportar", DIC)  # P16: antes hay que mirar la II
+    assert b.status_code == 409 and b.get_json()["bloqueo"]["regla"] == "revision"
+    mono.revisa()
+    assert mono.frase() == "Diciembre 2026. Próximo paso: exportar el mes."
+    r = mono.lanza("exportar", DIC)
+    assert r.status_code == 202 and puente.recibido[-1]["accion"] == "moneys.exporta"
+    reloj.dt += timedelta(minutes=1)
+    mono.final("exportar", r)
+    assert [x["titulo"] for x in mono.abiertas()] == ["Revisión fase III · diciembre 2026"]
+    mono.revisa()
+    assert mono.guia()["siguiente"]["tipo"] == "cerrar"
+    reloj.dt += timedelta(minutes=5)
+    mono.hecha("consolidar")  # consolidar otra vez obliga a exportar otra vez
+    f = mono.fase("exportar")
+    assert f["estado"] == "pendiente" and f["nota"] == "Se ha consolidado después de la última vez"
+    assert mono.frase().endswith("exportar el mes.")
+
+
+def test_actualizar_deja_dos_revisiones_y_cada_una_decide_lo_suyo(mono, reloj, cliente):
+    reloj.dt = mad(2027, 1, 4, 10, 0)
+    mono.hecha("csv")
+    r = mono.lanza("actualizar", DIC)
+    m = mono.guia()["meses"][0]
+    assert m["juntas"]["en_curso"] and mono.frase() == "Diciembre 2026: en marcha «Fases II y III · Actualizar»."
+    b = mono.lanza("consolidar", DIC)  # de una en una
+    assert b.status_code == 409 and "espera a que acabe" in b.get_json()["error"]
+    reloj.dt += timedelta(minutes=1)
+    mono.final("actualizar", r)
+    dos = mono.abiertas()
+    assert [x["titulo"] for x in dos] == ["Revisión fase II · diciembre 2026", "Revisión fase III · diciembre 2026"]
+    assert mono.frase() == ("Diciembre 2026: «Fase II · Consolidar» y «Fase III · Exportar» pendientes de revisión. "
+                            "Próximo paso: cerrar el mes (se desbloquea al cerrar la revisión).")
+    j = mono.guia()["meses"][0]["juntas"]["bloqueos"]
+    assert [x["regla"] for x in j] == ["revision"] and "fase II ·" in j[0]["motivo"] and "fase III ·" in j[0]["motivo"]
+    cierra = lambda x, como, nota=None: cliente.post(f"/api/revisiones/{x['id']}/cerrar", json={"resultado": como, "nota": nota})
+    assert cierra(dos[0], "rechazada", "falta un grupo").status_code == 200
+    assert mono.fase("consolidar")["estado"] == "rehacer" and mono.fase("exportar")["estado"] == "por_revisar"
+    assert mono.guia()["siguiente"]["tipo"] == "revisar"  # la que queda abierta no deja lanzar nada
+    assert cierra(dos[1], "buena").status_code == 200
+    f = mono.fase("exportar")  # se exportó sobre algo mal consolidado
+    assert f["estado"] == "pendiente" and f["nota"] == "Hay que repetirla después de la anterior"
+    mono.hecha("actualizar")
+    assert mono.guia()["siguiente"]["tipo"] == "cerrar"
 
 
 def test_gana_lo_que_diga_nieto_hasta_que_vuelva_a_lanzar(mono, cliente, reloj):
@@ -275,8 +342,8 @@ def test_lo_de_telegram_se_ve_sin_mes(mono, reloj):
     reloj.dt = mad(2027, 1, 4, 10, 0)
     mono.final("actualizar", None)
     g = mono.guia()
-    assert [x["estado"] for x in g["sin_mes"]] == ["completado"] and g["revision_sin_mes"]["titulo"] == "Revisión actualizar"
-    assert mono.fase("actualizar")["estado"] == "pendiente"
+    assert [x["estado"] for x in g["sin_mes"]] == ["completado"] and g["revision_sin_mes"]["titulo"] == "Revisión fase II"
+    assert mono.fase("consolidar")["estado"] == "pendiente" and len(mono.abiertas()) == 2
 
 
 def test_el_csv_exige_un_mes_abierto(cliente, puente, reloj):  # noqa: F811
@@ -295,11 +362,11 @@ def test_la_ejecucion_que_ya_conto_el_puente_no_reabre_la_revision(mono, config,
     reloj.dt += timedelta(minutes=5)
     mono.final("actualizar", r)
     mono.guia()
-    mono.revisa()
-    wf = R.get("moneys.actualizar")["n8n"]["workflow_id"]
+    mono.revisa(cuantas=2)
     c = db.conectar(config.db)
     try:
-        def ejecucion(eid, a, b):
+        def ejecucion(eid, a, b, pid="moneys.actualizar"):
+            wf = R.get(pid)["n8n"]["workflow_id"]
             c.execute("INSERT INTO ejecuciones (id, workflow_id, estado, empezo_en, acabo_en, leido_en) VALUES (?,?,'success',?,?,?)",
                       (eid, wf, db.iso(mad(2027, 1, 4, 10, a)), db.iso(mad(2027, 1, 4, 10, b)), db.iso(reloj())))
         ejecucion("9001", 1, 4)
@@ -313,17 +380,78 @@ def test_la_ejecucion_que_ya_conto_el_puente_no_reabre_la_revision(mono, config,
         c.close()
 
 
+def _ejecuta(c, R, reloj, pid, eid, a, b, estado="success"):
+    """Una ejecución leída de n8n, con los minutos de las 10."""
+    c.execute("INSERT INTO ejecuciones (id, workflow_id, estado, empezo_en, acabo_en, leido_en) VALUES (?,?,?,?,?,?) "
+              "ON CONFLICT(id) DO UPDATE SET estado = excluded.estado, acabo_en = excluded.acabo_en",
+              (eid, R.get(pid)["n8n"]["workflow_id"], estado, db.iso(mad(2027, 1, 4, 10, a)),
+               db.iso(mad(2027, 1, 4, 10, b)) if b is not None else None, db.iso(reloj())))
+
+
+def test_lo_que_corre_dentro_de_actualizar_no_abre_otra_revision(mono, cliente, config, reloj):
+    """n8n apunta aparte la fase II y la III de cada ACTUALIZAR (visto en producción: 3662, 3663 y 3664)."""
+    from centro.n8n_cliente import ClienteN8n
+    R = reg.cargar(config.procesos)
+    reloj.dt = mad(2027, 1, 4, 10, 0)
+    r = mono.lanza("actualizar", DIC)
+    reloj.dt = mad(2027, 1, 4, 10, 8)
+    mono.final("actualizar", r)
+    assert len(mono.abiertas()) == 2
+    c = db.conectar(config.db)
+    try:
+        _ejecuta(c, R, reloj, "moneys.fase2", "9011", 1, 3)
+        _ejecuta(c, R, reloj, "moneys.fase3", "9012", 3, 7)
+        _ejecuta(c, R, reloj, "moneys.actualizar", "9010", 1, 7)
+        reloj.dt = mad(2027, 1, 4, 10, 20)
+        ClienteN8n._red_de_seguridad(c, R, reloj())
+        antes = [x["id"] for x in mono.abiertas()]
+        assert len(antes) == 2 and mono.guia()["sin_mes"] == [] and mono.guia()["revision_sin_mes"] is None
+        hoy = [x["proceso"] for x in cliente.get("/api/dia?fecha=2027-01-04").get_json()["datos"]["hechas"]]
+        assert hoy == ["moneys.actualizar"]  # una parada, no tres
+        # Control: una consolidación suelta de Telegram, fuera de ACTUALIZAR, sí abre la suya
+        _ejecuta(c, R, reloj, "moneys.fase2", "9013", 12, 13)
+        ClienteN8n._red_de_seguridad(c, R, reloj())
+        g = mono.guia()
+        assert [x["fase"] for x in g["sin_mes"]] == ["Fase II · Consolidar"]
+        assert g["revision_sin_mes"]["titulo"] == "Revisión fase II"
+    finally:
+        c.close()
+
+
+def test_si_una_fase_falla_dentro_de_actualizar_su_revision_lo_dice(mono, config, reloj):
+    """ACTUALIZAR sigue aunque la II falle y acaba «parcial»: el fallo solo se ve en la ejecución de la II."""
+    from centro.n8n_cliente import ClienteN8n
+    R = reg.cargar(config.procesos)
+    reloj.dt = mad(2027, 1, 4, 10, 0)
+    r = mono.lanza("actualizar", DIC)
+    c = db.conectar(config.db)
+    try:
+        _ejecuta(c, R, reloj, "moneys.actualizar", "9020", 1, None, "running")
+        _ejecuta(c, R, reloj, "moneys.fase2", "9021", 1, 2, "error")
+        ClienteN8n._red_de_seguridad(c, R, mad(2027, 1, 4, 10, 6))
+        assert c.execute("SELECT COUNT(*) FROM eventos WHERE proceso = 'moneys.fase2'").fetchone()[0] == 0  # espera al final
+        reloj.dt = mad(2027, 1, 4, 10, 8)
+        mono.final("actualizar", r, "parcial")
+        _ejecuta(c, R, reloj, "moneys.actualizar", "9020", 1, 7)
+        ClienteN8n._red_de_seguridad(c, R, mad(2027, 1, 4, 10, 20))
+    finally:
+        c.close()
+    assert [x["titulo"] for x in mono.abiertas()] == ["Revisión fase III · diciembre 2026",
+                                                      "Revisión del fallo de la fase II · diciembre 2026"]
+    assert mono.fase("consolidar")["nota"] == "La última ejecución falló"
+
+
 def test_una_fase_nueva_es_solo_configuracion(config, tmp_path, reloj):
     """Caso de control de la ficha: con otra fase en el YAML, la frase la pide sin tocar código."""
     import yaml
     R = reg.cargar(config.procesos)
     ruta = RAIZ_REPO / "config" / "ciclos" / "moneys-mensual.yaml"
     d = yaml.safe_load(ruta.read_text(encoding="utf-8"))
-    d["fases"].append({"id": "IV", "nombre": "Report", "corto": "mandar el report", "proceso": "moneys.fase3"})
+    d["fases"].append({"id": "IV", "nombre": "Report", "corto": "mandar el report", "proceso": "moneys.errores"})
     otro = tmp_path / "c.yaml"
     otro.write_text(yaml.safe_dump(d, allow_unicode=True), encoding="utf-8")
     cfg = ciclo.cargar(otro, R)
-    hechas = [{"estado": "revisada", "nota": None}] * 2 + [{"estado": "pendiente", "nota": None}]
+    hechas = [{"estado": "revisada", "nota": None}] * 3 + [{"estado": "pendiente", "nota": None}]
     m = {"mes": DIC, "nombre": "diciembre 2026", "acabado": True, "fases": hechas}
     assert ciclo.siguiente(cfg, [m], "2026-11")["texto"] == "Diciembre 2026. Próximo paso: mandar el report."
     d["fases"][0]["reglas"][0]["regla"] = "inventada"

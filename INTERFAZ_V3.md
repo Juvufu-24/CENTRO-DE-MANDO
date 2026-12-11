@@ -522,8 +522,8 @@ servidor y la API; se rehacen la pantalla, el estilo y la plantilla.
 La v3 crece **al lado** de la actual, en `/v3`, con sus propios archivos. Producción no cambia de cara hasta el
 trozo 9, y volver atrás es volver a la portada de antes. Cada trozo se puede desplegar solo.
 
-**Estado (11/12/2026):** hechos del 1 al 9. Nieto dijo «cambia»: la v3 está en `/`, la de antes en `/clasica` (con enlace en Ajustes) y
-`/v3` lleva a la portada. Quedan el 10 y el 11.
+**Estado (11/12/2026):** hechos del 1 al 10 (el 10, en `PLAN/02_ARQUITECTURA.md` § A28). Nieto dijo «cambia»: la v3 está en `/`, la de antes en `/clasica` (con enlace en Ajustes) y
+`/v3` lleva a la portada. Queda el 11.
 
 | # | Trozo | Hecho cuando |
 |---|---|---|
@@ -649,7 +649,7 @@ una con su flujo. «Dentro» = corre dentro de otro.
 | `cerveza.nucleo-codigo`, `-enriquecer`, `-ficha`, `rama-unidad` | Asignar código, Enriquecer, Generar ficha, Rama unidad | Piezas que usan los demás flujos | Dentro |
 | `moneys.fase1` | CSV de Trade Republic | Lleva los gastos del CSV a Splitwise | Al subirlo |
 | `moneys.actualizar` | Actualizar el mes | Consolida Splitwise y exporta el mes al Sheet | Cuando lo lanzas |
-| `moneys.fase2` / `fase3` | Consolidar / Exportar | Reúne los gastos del mes en Splitwise / los lleva al Sheet | Dentro, hasta C-1 |
+| `moneys.fase2` / `fase3` | Consolidar / Exportar | Reúne los gastos del mes en Splitwise / los lleva al Sheet | Cuando lo lanzas, o dentro de Actualizar |
 | `moneys.lanzador` | Lanzador | La puerta única de MONEYS: por aquí pasan todas las órdenes | Espera órdenes |
 | `moneys.errores` | Errores de MONEYS | Recibe los fallos de las fases | Siempre encendido |
 | `transcripciones.cola` | Entrada de la cola | Apunta en Notion cada link que envías | Recibe links |

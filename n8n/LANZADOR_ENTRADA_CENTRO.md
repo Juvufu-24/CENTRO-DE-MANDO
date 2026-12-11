@@ -94,3 +94,25 @@ Puente (borrador; la versión publicada sigue siendo `b67edfb6…`):
 Centro (`7ee236c`): `moneys.actualizar` con `accion_puente: moneys.actualiza`; `revisiones.py` abre la
 «Revisión actualizar · mes» al terminar (no con un rechazo), bloquea otro ACTUALIZAR y la fase I hasta
 cerrarla, y se cierra «buena» o «rechazada» con nota desde Avisos.
+
+## Consolidar y Exportar sueltos (11/12/2026)
+
+Copias previas en `n8n/copias/2026-12-11/`. Cuatro nodos cambiados, ninguno añadido:
+
+| Flujo | Nodo | Qué cambia |
+|---|---|---|
+| Lanzador v2 | `Adaptar orden del Centro` | Acepta también `consolida` y `exporta`: `/consolida M A` y `/exporta M A` para `Parsear_Orden` |
+| `CM · PUENTE` | `Validar orden` | Acciones `moneys.consolida` → `moneys.fase2` y `moneys.exporta` → `moneys.fase3`, con mes y año |
+| `CM · PUENTE` | `Según la acción` | La salida de `moneys.actualiza` recoge las tres órdenes con mes |
+| `CM · PUENTE` | `Entradas · actualiza` | La orden sale del nombre de la acción |
+
+| Ejecución de prueba | Caso (todo lo de fuera, fijado) | Resultado |
+|---|---|---|
+| 3782 | Lanzador, consolidar noviembre (cerrado) | `rechazado`: «noviembre 2026 está cerrado y no se toca» |
+| 3783, 3784 | Lanzador, consolidar y exportar diciembre, con otra orden en marcha (fijada) | Fase II y fase III bien elegidas; `rechazado` por la orden en marcha |
+| 3785, 3786 | Puente, `consolida` y `exporta` | La orden correcta al Lanzador; evento de `moneys.fase2` y de `moneys.fase3` |
+| 3787, 3789 | Control: `actualiza` y `cerveza.sql` | Igual que antes |
+| 3788 | Mes 13 | 400 «parámetro fuera de rango: mes» |
+
+**Publicado:** Lanzador `4526f202…` (antes `3661f16a…`), puente `dd943aa5…` (antes `9221c2b8…`). Ninguna fase ha
+corrido de verdad: la primera orden real de Consolidar o Exportar la dará Nieto.

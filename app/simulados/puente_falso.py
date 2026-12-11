@@ -72,6 +72,8 @@ class Guion:
                     "cerveza.sql": ("completado", 12, "12 filas sincronizadas con la web"),
                     "cerveza.marcas": ("completado", 5, "5 artículos de marca publicados"),
                     "moneys.csv": ("completado", 14, "14 gastos de ejemplo"),
+                    "moneys.consolida": ("completado", 9, "9 gastos de ejemplo"),
+                    "moneys.exporta": ("completado", 9, "9 filas de ejemplo"),
                     "moneys.actualiza": ("completado", 9, "9 gastos de ejemplo")}.get(
                 accion, ("completado", None, "Hecho"))
 

@@ -10,7 +10,7 @@ from . import acceso, ciclo, db
 from .cron import describir
 from .estados import calcular, cuando, fuente_estado, proxima, situaciones, NOMBRES
 from .interruptores import AMBITOS, estado_maestro
-from .lanzar import bloqueo_guia, entrada
+from .lanzar import entrada
 
 bp = Blueprint("mandos", __name__)
 
@@ -38,7 +38,6 @@ def _horario(p) -> str:
 def item(p, sit, leidos, ahora) -> dict:
     est = calcular(p, sit, ahora)
     accion, motivo = entrada(p)
-    guia = bloqueo_guia(p)
     sig = proxima(p, ahora, sit)
     f = leidos.get(p.workflow_id) if p.workflow_id else None
     return {
@@ -49,7 +48,7 @@ def item(p, sit, leidos, ahora) -> dict:
         "programado": sit.programado,
         "horario": _horario(p), "proxima": db.iso(sig) if sig else None,
         "estado": est, "estado_nombre": NOMBRES[est], "cuando": cuando(p, est, sit, ahora),
-        "lanzable": accion is not None and guia is None, "motivo_no": motivo or guia,
+        "lanzable": accion is not None, "motivo_no": motivo,
         "parametros": p["lanzar"]["parametros"], "pide_huella": p.pide_huella,
         "gasta": p["gasta"], "escribe": p["escribe"], "nota": p.get("nota"), **p.textos,
     }

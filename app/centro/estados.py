@@ -51,9 +51,11 @@ def calcular(p: Proceso, s: Situacion, ahora: datetime) -> str:
         est = s.ultimo["estado"]
         if est in (c.get("fallo") or []):
             return "error"  # sigue en Error hasta que la siguiente termine bien (§ A9)
-        if est in (c.get("parcial") or []):
+        from .revisiones import ABREN
+        a_medias = est in (c.get("parcial") or [])
+        if a_medias and p.id not in ABREN:  # las de MONEYS tienen revisión propia: cerrada, ya está mirada
             return "revision"
-        if est in (c.get("ok") or []) and ahora - db.leer_iso(s.ultimo["ocurrido_en"]) <= VENTANA_CONFIRMADO:
+        if (a_medias or est in (c.get("ok") or [])) and ahora - db.leer_iso(s.ultimo["ocurrido_en"]) <= VENTANA_CONFIRMADO:
             return "confirmado"
     return "programado"
 

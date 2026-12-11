@@ -105,6 +105,7 @@ def iniciar(ruta: str) -> None:
         for m in (acceso, avisos, ciclo, enviar, interruptores, lanzar, llaves, programador, protocolo, revisiones,
                   rutinas, salud):
             c.executescript(m.ESQUEMA)
+        revisiones.migrar(c)
         # Columnas añadidas después de la primera versión (bases ya creadas)
         _anadir(c, "lanzamientos", {"motor": "TEXT", "rutina": "TEXT", "sesion_url": "TEXT"})
         _anadir(c, "sesiones", {"llave_id": "TEXT", "fallos_reauth": "INTEGER NOT NULL DEFAULT 0"})

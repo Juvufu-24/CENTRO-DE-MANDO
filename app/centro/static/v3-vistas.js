@@ -159,7 +159,7 @@ async function reintentaRutina(r, e) {
 
 /* ───────── MONEYS: el ciclo del mes (§ 4.7) ───────── */
 const mesDe = (m) => S.ciclo ? S.ciclo.meses.find((x) => x.mes === m) || S.ciclo.meses[0] || null : null;
-const TFASE = { csv: { t: "Importar el CSV", i: "csv", falta: "el CSV", mal: "Hay que volver a subir el CSV de ", ya: "Importando el CSV de " }, actualizar: { t: "Actualizar", i: "actualizar", falta: "actualizar", mal: "Hay que volver a actualizar ", ya: "Actualizando " } };
+const TFASE = { csv: { t: "Importar el CSV", i: "csv", falta: "el CSV", mal: "Hay que volver a subir el CSV de ", ya: "Importando el CSV de " }, consolidar: { t: "Consolidar", i: "consolidar", falta: "consolidar", mal: "Hay que volver a consolidar ", ya: "Consolidando " }, exportar: { t: "Exportar", i: "exportar", falta: "exportar", mal: "Hay que volver a exportar ", ya: "Exportando " } };
 const tf = (f) => TFASE[f.id] || { t: f.nombre, i: "actualizar", falta: f.nombre.toLowerCase(), mal: "Hay que rehacer «" + f.nombre + "» de ", ya: "En marcha «" + f.nombre + "» de " };
 const ultimoDia = (mes) => new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5)), 0)).getUTCDate();
 // Qué falta para cerrar: sale de las fases que manda el servidor
@@ -172,25 +172,32 @@ function queFalta(m) {
 function titularMes(m) {
   if (!m) return { t: "Todo cerrado", s: "Hasta " + S.ciclo.ultimo_cerrado.nombre + "." };
   const n = nombreMes(m.mes), f = m.fases.find((x) => x.estado !== "revisada"), s = queFalta(m);
-  const curso = m.fases.find((x) => x.estado === "en_curso"), rev = m.fases.find((x) => x.estado === "por_revisar");
-  if (curso) return { t: tf(curso).ya + n, s: "Puedes cerrar la app: sigue sin ella. " + s };
-  if (rev) return { t: mayus(n) + " espera tu revisión", s };
+  const curso = m.fases.find((x) => x.estado === "en_curso"), rev = m.fases.filter((x) => x.estado === "por_revisar").length;
+  if (curso) return { t: (m.juntas && m.juntas.en_curso ? "Actualizando " : tf(curso).ya) + n, s: "Puedes cerrar la app: sigue sin ella. " + s };
+  if (rev) return { t: mayus(n) + (rev > 1 ? " espera tus " + rev + " revisiones" : " espera tu revisión"), s };
   if (!f) return { t: m.acabado ? "Ya puedes cerrar " + n : mayus(n) + " está al día", s };
   if (f.estado === "rehacer") return { t: tf(f).mal + n, s: (f.nota ? punto(f.nota) + " " : "") + s };
   if (!m.acabado) return { t: mayus(n) + " va en marcha", s };
-  return { t: f.id === "csv" ? "Falta el CSV de " + n : f.id === "actualizar" ? "Falta actualizar " + n : "Falta «" + f.nombre + "» de " + n, s };
+  return { t: f.id === "csv" ? "Falta el CSV de " + n : TFASE[f.id] ? "Falta " + (juntasTocan(m) ? "actualizar " : tf(f).falta + " ") + n : "Falta «" + f.nombre + "» de " + n, s };
+}
+// Toca la orden que hace varias fases seguidas cuando lo primero que falta es la primera de ellas y ninguna está hecha
+function juntasTocan(m) {
+  const f = m.fases.find((x) => x.estado !== "revisada"), j = m.juntas;
+  return Boolean(j && f && f.id === j.fases[0] && m.fases.filter((x) => j.fases.includes(x.id)).every((x) => x.estado === "pendiente" || x.estado === "rehacer"));
 }
 const pendientesDe = (f) => f.bloqueos.filter((b) => !b.saltado_hasta);
 function lanzaFase(f, m) {
   const x = X(f.proceso), b = pendientesDe(f)[0];
   if (!x) return avisa("No encuentro ese proceso.", true);
   if (b) return bloqueo(x, b, m.mes);
-  return f.proceso === "moneys.actualizar" ? lanzar(x, { mes: Number(m.mes.slice(5)), anio: Number(m.mes.slice(0, 4)) }) : lanzar(x, null, m.mes);
+  return f.proceso === "moneys.fase1" ? lanzar(x, null, m.mes) : lanzar(x, { mes: Number(m.mes.slice(5)), anio: Number(m.mes.slice(0, 4)) });
 }
 function mesElegido() { return S.ciclo && (S.ciclo.meses.find((x) => x.mes === S.mes) || mesDe(S.ciclo.siguiente.mes)); }
-function actualiza() {
-  const m = mesElegido(), f = m && m.fases.find((x) => x.proceso === "moneys.actualizar");
-  return f ? lanzaFase(f, m) : avisa("No hay ningún mes abierto que actualizar.", true);
+// Lo del ciclo que se lanza con un mes, venga de donde venga: con el mes elegido y sus bloqueos a la vista
+const delCiclo = (id) => { const m = mesElegido(); return m ? m.fases.concat(m.juntas || []).find((x) => x.proceso === id) : null; };
+function lanzaDelCiclo(x) {
+  const f = delCiclo(x.id);
+  return f ? lanzaFase(f, mesElegido()) : avisa("No hay ningún mes abierto.", true);
 }
 async function cicloPost(donde, cuerpo, bien) {
   const r = await api("POST", "/api/ciclo/" + donde, cuerpo);
@@ -223,7 +230,7 @@ function filaFase(f, m, arriba) {
     : !f.hecha_en || f.estado === "pendiente" ? dice("hecha", "Está hecha", "Apuntado: hecha y revisada.") : f.estado === "revisada" ? dice("no_hecha", "No está hecha", "Apuntado: vuelve a estar pendiente.") : null;
   const bloq = pendientesDe(f), lanza = f.id === "csv" || f.proceso === "moneys.fase1" ? "Subir el CSV" : tf(f).t;
   return h("div", { class: "par bl" }, h("span", { class: "hueco" }, ico(tf(f).i)), h("span", { class: "q" }, h("b", { text: tf(f).t }),
-    h("span", { text: FASE[f.estado] + (f.fuente === "confirmado" ? ", lo dijiste tú " + nombreDia(f.en) : f.en ? ", la última vez " + fecha(f.en) : ", sin lanzar desde el Centro") }), f.nota ? h("span", { text: f.nota }) : null,
+    h("span", { text: FASE[f.estado] + (f.fuente === "confirmado" ? ", lo dijiste tú " + nombreDia(f.en) : f.estado === "en_curso" ? "" : f.en ? ", la última vez " + fecha(f.en) : ", sin lanzar desde el Centro") }), f.nota ? h("span", { text: f.nota }) : null,
     f.bloqueos.filter((b) => b.saltado_hasta).map((b) => h("span", { class: "ojo", text: "Desbloqueado hasta las " + fmtH(b.saltado_hasta) + ", una sola vez" }))),
   h("span", { class: "fila" }, f.revision ? boton("Revisar", "revisar", () => revision(f.revision), { clase: "sec" }) : f.estado === "en_curso" || bloq.length || !x || arriba.includes(f) ? null : boton(lanza, null, () => lanzaFase(f, m), { clase: "sec", mas: { disabled: !puedeLanzar() || Boolean(porqueNo(x)), "aria-label": lanza + ", " + n } }), suyos));
 }
@@ -344,13 +351,13 @@ const VISTA = {
   moneys() {
     const d = S.ciclo, t = S.tab.moneys, tabs = pest("moneys", [["ciclo", "El ciclo"], ["flujos", "Flujos"]]);
     if (!d) return cargando();
-    const m = mesElegido(), T = titularMes(m), u = d.ultimo_cerrado, act = m && m.fases.find((f) => f.proceso === "moneys.actualizar"), curso = m && m.fases.some((f) => f.estado === "en_curso");
-    const rev = m && m.fases.find((f) => f.revision), f = m && m.fases.find((x) => x.estado !== "revisada"), g = d.siguiente, rv = rev && (S.revisiones || []).find((x) => x.id === rev.revision);
+    const m = mesElegido(), T = titularMes(m), u = d.ultimo_cerrado, act = m && m.juntas, curso = m && m.fases.some((f) => f.estado === "en_curso");
+    const rev = m && m.fases.find((f) => f.revision), dos = m && m.fases.filter((x) => x.revision).length > 1, f = m && m.fases.find((x) => x.estado !== "revisada"), g = d.siguiente, rv = rev && (S.revisiones || []).find((x) => x.id === rev.revision);
     let b = null;
     if (curso) b = boton("En curso", null, () => {}, { clase: "blanco gr", mas: { disabled: true } });
-    else if (rev) b = boton("Dar por buena", "ok", async (e) => { e.currentTarget.disabled = true; if (!rv) return revision(rev.revision); const mal = await cierraRevision(rv, "buena"); if (mal) { avisa(mal, true); pinta(); } }, { clase: "blanco gr", mas: { disabled: !puedeApuntar() } });
+    else if (rev) b = boton("Dar por buena" + (dos ? ": " + tf(rev).t : ""), "ok", async (e) => { e.currentTarget.disabled = true; if (!rv) return revision(rev.revision); const mal = await cierraRevision(rv, "buena"); if (mal) { avisa(mal, true); pinta(); } }, { clase: "blanco gr", mas: { disabled: !puedeApuntar() } });
     else if (m && m.completo && m.acabado) b = boton("Cerrar " + nombreMes(m.mes), "candado", () => cierraMes(m), { clase: "blanco gr", mas: { disabled: !puedeApuntar() } });
-    else if (f && f.proceso !== "moneys.actualizar" && (m.acabado || f.estado === "rehacer")) b = boton(f.id === "csv" ? "Subir el CSV" : tf(f).t, tf(f).i, () => lanzaFase(f, m), { clase: "blanco gr", mas: { disabled: !puedeLanzar() } });
+    else if (f && !juntasTocan(m) && (m.acabado || f.estado === "rehacer")) b = boton(f.id === "csv" ? "Subir el CSV" : tf(f).t, tf(f).i, () => lanzaFase(f, m), { clase: "blanco gr", mas: { disabled: !puedeLanzar() } });
     const trabado = act && pendientesDe(act).length > 0;
     const bAct = act ? boton("Actualizar" + (b ? "" : " " + nombreMes(m.mes)), trabado ? "candado" : "actualizar", () => lanzaFase(act, m), { clase: (b ? "linea" : "blanco") + " gr", mas: { disabled: curso || !puedeLanzar() } }) : null;
     const c = [cab(T.t, T.s, h("div", { class: "acc" }, b, bAct, DATOS.panel ? enlace(DATOS.panel, "Ver el panel", "linea gr") : null)), m ? h("div", { class: "caja pad" }, rutaMes(m)) : h("div", { class: "caja pad" })];
@@ -358,18 +365,18 @@ const VISTA = {
     // Una línea por fase, con todos sus motivos: las del mes dibujado, o si no tiene ninguna, las de los demás
     const todos = d.meses.flatMap((mm) => mm.fases.filter((x) => x.estado !== "en_curso" && pendientesDe(x).length).map((x) => ({ m: mm, f: x, bs: pendientesDe(x) })));
     const bloqs = todos.some((z) => z.m === m) ? todos.filter((z) => z.m === m) : todos;
-    const mirar = rv ? sec("Qué mirar en la revisión", lista(rv.mirar), h("div", { class: "par bl" }, h("span", { class: "q" }, h("b", { text: "¿Algo no cuadra?" }), h("span", { text: "Se apunta el motivo y toca rehacerlo." })), boton("Rechazar", null, () => hojaRevision(rv, true), { clase: "sec", mas: { disabled: !puedeApuntar() } }))) : null;
+    const mirar = rv ? sec("Qué mirar en la revisión" + (dos ? " de «" + tf(rev).t + "»" : ""), lista(rv.mirar), h("div", { class: "par bl" }, h("span", { class: "q" }, h("b", { text: "¿Algo no cuadra?" }), h("span", { text: "Se apunta el motivo y toca rehacerlo." })), boton("Rechazar", null, () => hojaRevision(rv, true), { clase: "sec", mas: { disabled: !puedeApuntar() } }))) : null;
     return [c, [tabs, h("div", { class: "dos" }, h("div", {},
       d.revision_sin_mes ? h("section", { class: "sec" }, h("h2", { text: "Una revisión sin mes" }), h("div", { class: "par bl" }, h("span", { class: "q" }, h("b", { text: llano(d.revision_sin_mes.titulo) }), h("span", { text: "De algo lanzado por Telegram. No deja lanzar nada hasta que la cierres." })), boton("Revisar", "revisar", () => revision(d.revision_sin_mes.id)))) : null,
       mirar,
-      m ? sec("Las fases de " + nombreMes(m.mes), m.fases.map((x) => filaFase(x, m, [act, b ? f : null]))) : sec("Nada abierto", nota(g.texto)),
-      sec(curso ? "Mientras tanto" : "Bloqueado por ahora", curso ? nota("Al terminar te deja la revisión.") : bloqs.length ? bloqs.map((z) => h("div", { class: "par bl" }, h("span", { class: "hueco" }, ico("candado")), h("span", { class: "q" }, h("b", { text: tf(z.f).t + ", " + nombreMes(z.m.mes) }), h("span", { text: z.bs.map((x) => punto(x.motivo)).join(" ") })),
+      m ? sec("Las fases de " + nombreMes(m.mes), m.fases.map((x) => filaFase(x, m, [b ? f : null]))) : sec("Nada abierto", nota(g.texto)),
+      sec(curso ? "Mientras tanto" : "Bloqueado por ahora", curso ? nota(act && act.en_curso ? "Al terminar te deja dos revisiones: la de consolidar y la de exportar." : "Al terminar te deja la revisión.") : bloqs.length ? bloqs.map((z) => h("div", { class: "par bl" }, h("span", { class: "hueco" }, ico("candado")), h("span", { class: "q" }, h("b", { text: tf(z.f).t + ", " + nombreMes(z.m.mes) }), h("span", { text: z.bs.map((x) => x.regla === "revision" && rev ? (dos ? "Espera tus revisiones." : "Espera tu revisión.") : punto(x.motivo)).join(" ") })),
         boton("Ver el riesgo", null, () => bloqueo(X(z.f.proceso), z.bs[0], z.m.mes), { clase: "sec" }))) : nota("Nada está bloqueado.")),
-      d.sin_mes.length ? sec("Lanzado por Telegram", nota("n8n no dice de qué mes era, así que no cuenta arriba. Si vale, dilo tú con «Está hecha»."), d.sin_mes.map((x) => h("div", { class: "par" }, h("span", { text: (TFASE[x.fase] ? TFASE[x.fase].t : x.fase) + ", " + (EV[x.estado] || x.estado) }), h("span", { class: "nota", text: fecha(x.en) })))) : null),
+      d.sin_mes.length ? sec("Lanzado por Telegram", nota("n8n no dice de qué mes era, así que no cuenta arriba. Si vale, dilo tú con «Está hecha»."), d.sin_mes.map((x) => h("div", { class: "par" }, h("span", { text: x.fase.split(" · ").pop() + ", " + (EV[x.estado] || x.estado) }), h("span", { class: "nota", text: fecha(x.en) })))) : null),
     h("aside", {}, sec("Meses", h("div", { class: "vias uno1" }, d.meses.slice().reverse().map((x) => h("button", { type: "button", "aria-pressed": String(m === x), onclick: () => { S.mes = x.mes; pinta(); scrollTo(0, 0); } }, ico(m === x ? "ok" : "va"), h("span", { class: "q" }, h("b", { text: mayus(x.nombre) }), h("span", { text: titularMes(x).t })), h("span"))),
       h("div", {}, ico("candado"), h("span", { class: "q" }, h("b", { text: mayus(u.nombre) }), h("span", { text: "Cerrado" })), h("span"))),
     u.reabrible ? h("button", { type: "button", class: "enl mt", text: "Reabrir " + u.nombre, disabled: !puedeApuntar(), onclick: () => reabreMes(u) }) : null, h("p", { class: "nota mt", text: "Los meses se cierran en orden, y uno cerrado no se lanza." })),
-    sec("El botón Actualizar", nota("Consolida y exporta de una vez. También sirve con el mes a medias; si después entra un CSV, toca repetirlo.")),
+    sec("El botón Actualizar", nota("Consolida y exporta de una vez, y te deja las dos revisiones juntas. Si prefieres parar en medio, usa Consolidar y luego Exportar. También sirve con el mes a medias; si después entra un CSV, toca repetirlo.")),
     sec("Lo que llega solo", nota("Revolut entra en Splitwise por su cuenta: no tiene parada en la línea. Aquí no se guarda ningún importe ni texto de Splitwise."))))]];
   },
   transcribir() {

@@ -1294,3 +1294,25 @@ Manda sobre § A11 y sobre las fichas C-MON-GUIA, C-MON-BLOQ-DESBLOQ y C-CER-PRO
    interfaz y lo del final. Afecta a cómo se trabaja, no a la aplicación ni al servidor.
 
 El orden completo, en `03_HOJA_DE_RUTA.md`, «Orden vigente».
+
+## A28. MONEYS con tres fases y tres revisiones (11/12/2026)
+
+Nieto lo aprobó al ver la interfaz nueva (`INTERFAZ_V3.md` § 6, C-1; P-1 y P-2). Manda sobre § A25.5, § A26.1 y
+§ A26.3: Q-M13 pasa de (a) a (b), más las dos fases sueltas.
+
+1. **El ciclo son tres fases**, cada una con su revisión: CSV (I), **Consolidar** (II) y **Exportar** (III). La ruta
+   tiene siete pasos, contando el cierre.
+2. **ACTUALIZAR sigue siendo una orden** que hace la II y la III seguidas. Va en `juntas`
+   (`config/ciclos/moneys-mensual.yaml`): su final cuenta para las dos fases y abre **las dos revisiones a la vez**.
+3. **Consolidar y Exportar, sueltos**: acciones `moneys.consolida` y `moneys.exporta` del puente → entrada «Orden del
+   Centro» del Lanzador v2 → las mismas órdenes que `/consolida` y `/exporta` por Telegram, con sus comprobaciones.
+4. **Bloqueos.** Cualquier revisión abierta bloquea todo el ciclo (P16). Regla nueva, `falta_antes`: exportar pide
+   tener el mes consolidado; se salta como las demás. Las fases van de una en una: con otra en marcha, no se lanza.
+5. **Qué obliga a repetir**: un CSV posterior, consolidar; consolidar otra vez, o rechazar su revisión, exportar.
+6. **Lo que corre dentro de ACTUALIZAR.** n8n apunta la II y la III también como ejecuciones propias (medido: 3662,
+   3663 y 3664). `n8n.dentro_de` lo declara y `revisiones.padre_de` lo reconoce por las horas: si salió bien no abre
+   otra revisión ni sale otra vez en Hoy; si falló, ACTUALIZAR solo dice «parcial», así que su revisión pasa a ser
+   «Revisión del fallo de la fase II · mes». Esto último tarda los dos minutos de la red de seguridad.
+7. **La base**: `revisiones` admite ahora dos por evento (único por evento y proceso). Se rehace sola al arrancar,
+   con todas sus filas. Las de antes, de ACTUALIZAR entero, siguen valiendo para sus dos fases.
+

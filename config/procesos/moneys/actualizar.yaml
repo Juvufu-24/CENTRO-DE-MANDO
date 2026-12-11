@@ -42,4 +42,4 @@ avisos_proximos: []
 ciclo: null
 nota: 'Sub-flujo del Lanzador v2 (§ A24): II y después III. El Centro lo lanza por el puente
   (moneys.actualiza) a la entrada «Orden del Centro» del Lanzador, nunca directo. Al terminar abre
-  «Revisión actualizar · mes» (Q-M13), que bloquea otro ACTUALIZAR y la fase I hasta cerrarla.'
+  dos revisiones, la de la fase II y la de la III (§ A28), que bloquean lo siguiente hasta cerrarlas.'

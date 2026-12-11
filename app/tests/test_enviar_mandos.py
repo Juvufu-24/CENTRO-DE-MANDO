@@ -105,7 +105,7 @@ def test_mandos(cliente, config, reloj):
     assert {x["id"] for x in cer["candados"]} == {"cerveza.control"}
     assert "cerveza.nucleo-codigo" in {x["id"] for x in cer["sub"]}
     fase2 = next(x for x in d["proyectos"]["moneys"]["sub"] if x["id"] == "moneys.fase2")
-    assert fase2["lanzable"] is False and "guía" in fase2["motivo_no"]
+    assert fase2["lanzable"] is True and fase2["pide_huella"]  # suelta, por el Lanzador v2 (§ A28)
     assert d["todos"]["cerveza"]["total"] == 10 and d["todos"]["cerveza"]["publicados"] == 1
     claude = {x["id"] for x in cer["claude"]}
     assert "cerveza.identificar-lote" in claude

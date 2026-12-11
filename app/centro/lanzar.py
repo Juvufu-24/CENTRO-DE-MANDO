@@ -131,13 +131,6 @@ def apagado(c, p) -> str | None:
     return None
 
 
-def bloqueo_guia(p) -> str | None:
-    """Las fases II y III no se lanzan sueltas: van dentro de ACTUALIZAR (Q-M13), que sí comprueba la guía."""
-    if p.get("ciclo"):
-        return "no se lanza suelta: va dentro de ACTUALIZAR, desde la guía de MONEYS"
-    return None
-
-
 class PuenteHttp:
     """Llamada al webhook del puente (en n8n). URL y token, en el .env; aquí solo sus nombres."""
 
@@ -220,8 +213,6 @@ def crear_lanzamiento(c, app, p, params: dict, usuario: str, ahora, rutina: str 
     accion, motivo = entrada(p)
     if accion is None:
         return 409, {"error": motivo}
-    if (m := bloqueo_guia(p)) and rutina is None:
-        return 409, {"error": m}
     b, permisos = ciclo.paso_libre(c, app.config["CICLO"], app.config["REGISTRO"], p.id, mes, usuario, ahora)
     if b:  # § A11.3: la misma comprobación que pinta la guía, otra vez y ahora
         return 409, {"error": b["motivo"], "bloqueo": b}
@@ -231,6 +222,8 @@ def crear_lanzamiento(c, app, p, params: dict, usuario: str, ahora, rutina: str 
         return 503, {"error": m}
     if en_curso(c, app.config["REGISTRO"], p, ahora, rutina=rutina):
         return 409, {"error": "ya está en curso: el Centro no lanza dos veces lo mismo"}
+    if otra := ciclo.otra_en_marcha(c, app.config["CICLO"], app.config["REGISTRO"], p.id, ahora):
+        return 409, {"error": f"espera a que acabe «{otra}»: las fases van de una en una"}
     lid = secrets.token_urlsafe(16)  # 128 bits
     if not ciclo.gastar(c, permisos, lid):
         return 409, {"error": "ese desbloqueo ya se ha usado"}
@@ -279,8 +272,6 @@ def lanzar(proceso_id):
     accion, motivo = entrada(p)
     if accion is None:
         return jsonify(error=motivo), 409
-    if m := bloqueo_guia(p):
-        return jsonify(error=m), 409
     cuerpo = request.get_json(silent=True) or {}
     try:
         params = validar_parametros(p, cuerpo.get("parametros"))

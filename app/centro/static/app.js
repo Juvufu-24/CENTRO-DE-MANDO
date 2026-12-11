@@ -688,7 +688,7 @@ function vMandos() {
       cols.append(h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Flujos de n8n · " + PROY[k].n }), h("i")),
         h("p", { class: "prosa", text: "Interruptor a la izquierda; «play» a la derecha para lanzarlo ya. Todo cambio de interruptor pide confirmación (la huella en el móvil, la contraseña en el ordenador)." }),
         flujos.map(flujoFila), d.candados.map(candadoFila), d.sub.filter((x) => x.lanzable && filtraQ(x.nombre)).map(subFila),
-        d.sub.some((x) => !x.lanzable) ? h("p", { class: "motivo mt2", text: "Sin interruptor aquí: " + d.sub.filter((x) => !x.lanzable).map((x) => x.nombre).join(", ") + ". Son sub-flujos; entrarían en «todos» solo si H0-a lo exige." + (k === "moneys" ? " Las fases II y III van dentro de ACTUALIZAR." : "") }) : null));
+        d.sub.some((x) => !x.lanzable) ? h("p", { class: "motivo mt2", text: "Sin interruptor aquí: " + d.sub.filter((x) => !x.lanzable).map((x) => x.nombre).join(", ") + ". Son sub-flujos; entrarían en «todos» solo si H0-a lo exige." + "" }) : null));
     }
     const cl = d.claude.filter((x) => filtraQ(x.nombre));
     if (cl.length) cols.append(h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Claude · " + PROY[k].n }), h("i")),
@@ -1210,6 +1210,7 @@ function vGuia() {
     h("button", { class: "btn btn--sec", type: "button", text: "Abrirla", onclick: () => abreRevisionDe(d.revision_sin_mes.id) })));
   for (const m of d.meses) out.push(h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: m.nombre }), h("i"), h("span", { class: "lab", text: m.acabado ? m.completo ? "completo" : "abierto" : "en marcha" })),
     m.fases.map((f, i) => guiaFase(f, m, i, g)),
+    m.juntas ? h("div", { class: "f__a" }, h("button", { class: "btn btn--sec", type: "button", disabled: m.juntas.bloqueos.some((b) => !b.saltado_hasta) || m.fases.some((f) => f.estado === "en_curso"), text: "Actualizar " + m.nombre.split(" ")[0] + " (consolidar y exportar)", onclick: () => lanzaFase(m.juntas, m.mes) })) : null,
     m.completo && m.acabado ? h("p", { class: "prosa mt2", text: d.cierre.replace("{mes}", m.nombre) }) : null));
   if (!d.meses.length) out.push(h("div", { class: "vacio" }, h("b", { text: "Ningún mes abierto" }), h("p", { text: "Todo está cerrado hasta " + d.ultimo_cerrado.nombre + "." })));
   if (d.sin_mes.length) out.push(h("div", { class: "blo" }, h("div", { class: "blo__h" }, h("h2", { text: "Lanzado por Telegram" }), h("i")),
@@ -1227,7 +1228,7 @@ function guiaFase(f, m, i, g) {
   const pendientes = f.bloqueos.filter((b) => !b.saltado_hasta), saltados = f.bloqueos.filter((b) => b.saltado_hasta);
   const toca = g.tipo !== "revisar" && g.mes === m.mes && g.fase === f.id;
   const proc = item(f.proceso), acc = h("div", { class: "f__a" });
-  const etiqueta = f.proceso === "moneys.fase1" ? "Subir el CSV" : "Actualizar " + m.nombre.split(" ")[0];
+  const etiqueta = f.proceso === "moneys.fase1" ? "Subir el CSV" : f.nombre.split(" · ").pop() + " " + m.nombre.split(" ")[0];
   if (f.estado === "en_curso") acc.append(h("button", { class: "btn btn--sec", type: "button", disabled: true, text: "En marcha" }));
   else if (f.revision) acc.append(h("button", { class: "btn btn--lanzar", type: "button", text: "Abrir la revisión", onclick: () => abreRevisionDe(f.revision) }));
   else acc.append(h("button", { class: "btn " + (toca ? "btn--lanzar" : "btn--sec"), type: "button", disabled: pendientes.length > 0, text: etiqueta, onclick: () => lanzaFase(f, m.mes) }));

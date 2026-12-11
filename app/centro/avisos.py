@@ -129,7 +129,7 @@ def procesar(c: sqlite3.Connection, registro, ahora: datetime) -> int:
             detalle = None if p.sin_detalle else e["resumen"]
             claude = p.motor.startswith("claude")
             from .revisiones import ABREN, abrir_si_toca
-            abrir_si_toca(c, p, e, cuando, crear)
+            abrir_si_toca(c, registro, p, e, cuando, crear)
             if e["estado"] == "rechazado":
                 crear(c, tipo="Rechazado", regla="rech", titulo=f"Rechazado: {nombre}", ahora=cuando,
                       proyecto=p.proyecto, proceso=p.id, grave=False, detalle=e["resumen"] or "Sin motivo",

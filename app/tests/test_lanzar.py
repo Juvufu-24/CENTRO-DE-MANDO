@@ -79,12 +79,14 @@ def test_verificar_exige_token_del_puente_y_lo_mismo_que_se_creo(cliente, anonim
     assert _verificar(anonimo, lid, "cerveza.importar", params).status_code == 200
 
 
-def test_las_fases_de_moneys_solo_desde_la_guia(cliente, puente, huella):
-    """§ A11.3: la guía comprueba el bloqueo justo antes de lanzar; sin guía, no se lanza la fase."""
-    params = {"mes": 10, "anio": 2026}
+def test_las_fases_de_moneys_pasan_por_la_guia_se_lancen_desde_donde_se_lancen(cliente, puente, huella):
+    """§ A11.3: la guía comprueba el bloqueo justo antes de lanzar, también desde Mandos."""
+    params = {"mes": 12, "anio": 2026}
     r = _lanzar(cliente, "moneys.fase3", params, huella({"id": "moneys.fase3", **params}))
-    assert r.status_code == 409 and "guía" in r.get_json()["error"]
+    assert r.status_code == 409 and r.get_json()["bloqueo"]["regla"] == "falta_antes"
     assert puente.recibido == []
+    r = _lanzar(cliente, "moneys.fase2", params, huella({"id": "moneys.fase2", **params}))
+    assert r.status_code == 202 and puente.recibido[0]["accion"] == "moneys.consolida"
 
 
 def test_el_lanzamiento_caduca(cliente, anonimo, puente, huella, reloj):

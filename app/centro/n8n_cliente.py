@@ -82,6 +82,7 @@ class ClienteN8n:
     @staticmethod
     def _red_de_seguridad(c, registro, ahora):
         """Una ejecución terminada sin su evento genera uno mínimo, sin detalle (§ A4.3, § A19.4)."""
+        from .revisiones import padre_de
         limite = db.iso(ahora - ESPERA_EVENTO)
         for e in c.execute("SELECT * FROM ejecuciones WHERE acabo_en IS NOT NULL AND acabo_en <= ?", (limite,)).fetchall():
             estado = TERMINADOS.get(e["estado"])
@@ -92,21 +93,32 @@ class ClienteN8n:
                            (p.id, e["id"], f"{e['id']}:%")).fetchone()
             if ya or _la_conto_el_puente(c, p.id, e):
                 continue
+            padre = padre_de(c, registro, p, e["id"])
+            if padre is not None and not padre["acabo_en"]:
+                continue  # corre dentro de otra que aún no ha acabado: se espera a su final
+            # La que sale mal dentro de otra se apunta al mes de esa otra (§ A28): es la única forma de saberlo
+            lid = _lanzamiento_de(c, (p.get("n8n") or {}).get("dentro_de"), padre) if padre and estado != "completado" else None
             guardar(c, "centro", {
                 "id_evento": f"ejecucion:{e['id']}", "proceso": p.id, "proyecto": p.proyecto, "estado": estado,
                 "ocurrido_en": e["acabo_en"], "recibido_en": db.iso(ahora), "origen": "lectura de ejecuciones",
                 "resumen": None if estado == "completado" else "Sin detalle: ver la ejecución en n8n",
-                "ejecucion_id": e["id"],
+                "ejecucion_id": e["id"], "lanzamiento_id": lid,
             })
+
+
+def _lanzamiento_de(c, proceso: str, e) -> str | None:
+    """El lanzamiento del Centro dentro del que cayó esa ejecución, si lo hubo."""
+    f = c.execute("SELECT l.id FROM eventos v JOIN lanzamientos l ON l.id = v.lanzamiento_id "
+                  "WHERE v.proceso = ? AND v.estado NOT IN ('iniciado', 'esperando') "
+                  "AND l.creado <= ? AND v.ocurrido_en >= ? ORDER BY v.n LIMIT 1",
+                  (proceso, e["empezo_en"] or e["acabo_en"], e["acabo_en"])).fetchone()
+    return f["id"] if f else None
 
 
 def _la_conto_el_puente(c, proceso: str, e) -> bool:
     """El puente avisa con SU id de ejecución, no con el del flujo al que llama. Si esta ejecución cae dentro de
     un lanzamiento del Centro que ya tuvo su final, es la misma: un segundo evento reabriría su revisión."""
-    return c.execute("SELECT 1 FROM eventos v JOIN lanzamientos l ON l.id = v.lanzamiento_id "
-                     "WHERE v.proceso = ? AND v.estado NOT IN ('iniciado', 'esperando') "
-                     "AND l.creado <= ? AND v.ocurrido_en >= ? LIMIT 1",
-                     (proceso, e["empezo_en"] or e["acabo_en"], e["acabo_en"])).fetchone() is not None
+    return _lanzamiento_de(c, proceso, e) is not None
 
 
 def _iso_o_none(v):
