@@ -35,8 +35,9 @@ class ClienteN8n:
     def flujos(self):
         return self._ok("GET", "/flujos")["datos"]
 
-    def encender(self, wf, aceptar_borrador=False):
-        return self._pedir("POST", f"/flujos/{wf}/encender", json={"aceptar_borrador": aceptar_borrador})
+    def encender(self, wf, aceptar_borrador=False, protocolo=False):
+        return self._pedir("POST", f"/flujos/{wf}/encender",
+                           json={"aceptar_borrador": aceptar_borrador, "protocolo": protocolo})
 
     def apagar(self, wf):
         return self._pedir("POST", f"/flujos/{wf}/apagar")

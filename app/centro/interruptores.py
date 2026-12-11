@@ -1,7 +1,8 @@
 """Interruptores de n8n: uno por flujo (C-SW-FLUJO) y el de «todos» (C-SW-TODOS, § A6.3).
 
 - Todo cambio pide un permiso de reconfirmación (huella) atado a la acción y a sus parámetros (§ A20.7).
-- Nunca se aplica nada solo (P10): ni reintentos automáticos ni deshacer a medias.
+- Nunca se aplica nada solo (P10): ni reintentos automáticos ni deshacer a medias. La única excepción son los
+  protocolos, que encienden lo que necesitan y lo devuelven (P17, `rutinas.py`).
 - El estado que se enseña es el que se relee de n8n, no lo último que se pulsó.
 - En el encendido en bloque, un flujo con borrador distinto del publicado queda fuera (§ A6.2, Q-N1).
 """
@@ -12,7 +13,7 @@ import time
 
 from flask import Blueprint, current_app, g, jsonify, request
 
-from . import acceso, db
+from . import acceso, db, rutinas
 
 bp = Blueprint("interruptores", __name__)
 AMBITOS = {"cerveza", "moneys", "transcripciones", "global"}
@@ -115,6 +116,7 @@ def cambiar_uno(proceso_id):
         _anotar(c, accion, params, resultado)
         if codigo == 200 and r and "workflow_id" in r:
             guardar_lectura([r], current_app.config["RELOJ"]())
+            rutinas.olvidar(c, [p.workflow_id])  # manda lo último que toca Nieto
     finally:
         c.close()
     if codigo == 409:
@@ -162,6 +164,8 @@ def cambiar_todos(ambito):
             except Exception as ex:  # sigue con los demás, sin deshacer nada (P10)
                 codigo, r = 0, {"error": type(ex).__name__}
             ok = codigo == 200
+            if ok:
+                rutinas.olvidar(c, [p.workflow_id])
             resultados.append({"id": p.id, "ok": ok, "motivo": None if ok else (r or {}).get("error") or f"código {codigo}"})
         maestro = estado_maestro(grupo, _lectura())  # se relee: el estado es el real
         _anotar(c, accion, params, {"maestro": maestro, "flujos": resultados})

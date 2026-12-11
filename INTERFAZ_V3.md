@@ -135,7 +135,7 @@ De Nieto, entre el 20/11 y el 10/12/2026:
 - **P3** App propia en Oracle. El formulario de Transcripciones es una pestaña que envía al mismo webhook.
 - **P5** Solo entra Nieto. **P8** Tres proyectos.
 - **P6** Los avisos suenan **desde la app**; Telegram se puede silenciar sin perder nada.
-- **P10** Los interruptores se quedan como Nieto los deje: ninguna rutina ni botón los cambia por su cuenta.
+- **P10** Los interruptores se quedan como Nieto los deje: ninguna rutina ni botón los cambia por su cuenta, salvo P17: un protocolo enciende lo que necesita y después lo deja como estaba (`02` § A29).
 - **P11** Android con Chrome. **La huella, solo en el Android**; en el ordenador se confirma con la contraseña.
 - **P12 a P14** Los bloqueos de MONEYS viven en el Centro; se saltan con un desbloqueo confirmado que dice el
   riesgo, vale una vez y queda en el Registro.
@@ -242,7 +242,7 @@ pantalla. Sus procesos están todos en **Mandos** (por proyecto) y en **Buscar**
 
 | Momento | Qué se ve |
 |---|---|
-| Al tocar Publicar | La comprobación previa (`/comprobar`): verde, aviso o rojo por paso. Con un rojo no se puede empezar, y dice cuál encender y ofrece ir. **No lo enciende solo** (P10) |
+| Al tocar Publicar | La comprobación previa (`/comprobar`): verde, aviso o rojo por paso. Con un rojo (algo sin conectar) no se puede empezar. Lo apagado no bloquea: dice que lo encenderá y que después lo deja como estaba (P17) |
 | En marcha | El paso en curso, con el texto del servidor («Enriqueciendo · tanda 2 · 14 hechas»). Se puede salir y volver. Botón Cancelar |
 | Parada | El paso en rojo con su motivo, «Reintentar desde aquí» y «Ver en n8n» |
 | Terminada | Las sumas. Si hubo algo `parcial`, «Terminada con avisos», y cuáles |

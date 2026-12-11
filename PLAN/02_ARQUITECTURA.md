@@ -1316,3 +1316,24 @@ Nieto lo aprobó al ver la interfaz nueva (`INTERFAZ_V3.md` § 6, C-1; P-1 y P-2
 7. **La base**: `revisiones` admite ahora dos por evento (único por evento y proceso). Se rehace sola al arrancar,
    con todas sus filas. Las de antes, de ACTUALIZAR entero, siguen valiendo para sus dos fases.
 
+## A29. El protocolo manda sobre el interruptor (Nieto, 11/12/2026)
+
+«Si necesitan algo que está apagado para ejecutarse, que lo encienda. Sin excepciones.» Al acabar, «volver a
+apagarlo». Es P17, la única excepción a P10. Manda sobre § A8, § A19.11, C-RUT y C-RUT-PLAYA donde decían que la
+rutina se para y pide encender.
+
+1. **A quién alcanza**: a los protocolos de `config/rutinas/`. Lanzar un flujo suelto apagado sigue pidiendo
+   encenderlo, y la identificación apagada ya se podía lanzar.
+2. **Cuándo enciende**: justo antes de lanzar cada paso (y cada tanda), el flujo del paso y los que él llama
+   (`necesita`). Leído en n8n el 11/12: RAMA LOTE llama a 0.1; el barrido, a 0.2 y 0.3; Fotos web, a 6. SQL; y los
+   cuatro, al 10.
+3. **Sin excepciones** incluye un flujo con cambios sin publicar (se publica lo guardado en n8n) y uno con candado.
+   La comprobación previa lo dice antes de la confirmación; ya no bloquea.
+4. **Cuándo lo apaga**: en cuanto no lo necesita ningún paso que quede ni nada que siga corriendo. También si el
+   protocolo se para o se cancela; al reintentar, lo vuelve a encender. Lo de candado se queda encendido.
+5. **Memoria**: `rutinas_encendidos`, escrita antes de encender, para que un reinicio no deje nada olvidado. Si n8n
+   no deja apagarlo, se reintenta en cada vuelta, y a la quinta sale un aviso.
+6. **Si Nieto toca ese interruptor a mitad** desde el Centro, se queda como él lo deje. Si lo apaga y otro paso lo
+   necesita, el protocolo lo vuelve a encender.
+7. `centro-n8n` solo enciende algo con candado si la orden dice `protocolo`; apagarlo, nunca. Lo ajeno al registro,
+   tampoco.

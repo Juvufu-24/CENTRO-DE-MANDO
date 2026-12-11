@@ -3,7 +3,7 @@
 Lista cerrada de lo que hace, y nada más:
 - leer el estado de los flujos **del registro** (no devuelve nada de los demás);
 - publicar o despublicar esos ids, nunca los que tienen candado (`interruptor: siempre`) ni los que
-  no tienen interruptor; al publicar pasa el `versionId` publicado (M-18), para no subir un borrador;
+  no tienen interruptor (salvo encenderlos, y solo para un protocolo: P17, § A29); al publicar pasa el `versionId` publicado (M-18), para no subir un borrador;
 - leer ejecuciones **siempre sin `includeData`** (P15) de los flujos del registro;
 - parar una ejecución de un flujo del registro (M-19).
 
@@ -114,14 +114,16 @@ def crear_app(registro, transporte, token_interno: str, solo_lectura: bool = Fal
 
     @app.post("/flujos/<wf>/encender")
     def encender(wf):
-        if (r := _cambiable(wf)) is not None:
+        cuerpo = request.get_json(silent=True) or {}
+        # P17: un protocolo enciende lo que necesita, también lo que no tiene interruptor. Nunca lo ajeno
+        if (r := _cambiable(wf)) is not None and not (wf in flujos and cuerpo.get("protocolo") is True):
             return r
         f = n8n("GET", f"/api/v1/workflows/{wf}")
         estado = _estado(f)
         if estado["publicado"]:
             return jsonify(estado)
         version = estado["version_publicada"]
-        aceptar = bool((request.get_json(silent=True) or {}).get("aceptar_borrador"))
+        aceptar = bool(cuerpo.get("aceptar_borrador"))
         if version is None or estado["borrador_distinto"]:
             # § A6.2 / Q-N1: encender publicaría cambios sin publicar. Solo con permiso expreso.
             if not aceptar:

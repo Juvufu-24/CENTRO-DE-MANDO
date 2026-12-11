@@ -858,7 +858,7 @@ function rutinaBloque(r) {
     h("div", {}, h("span", { class: "rut__n", text: r.nombre }), h("p", { class: "rut__p", text: r.descripcion })),
     pasosBarra(r), h("div", {}, est, e && e.parametros.coleccion ? h("span", { class: "motivo", text: " · " + e.parametros.coleccion }) : null),
     h("button", { class: "btn btn--lanzar btn--grande", type: "button", onclick: () => abreRutina(r.id), text: e && e.estado === "curso" ? "Ver cómo va" : e && e.estado === "fin" ? "Ver el resultado" : (!e || e.estado === "cancelada") ? conCol ? "Publicar fotos de una colección" : "Lanzar RAMA LOTE completa" : "Abrir la rutina" }),
-    h("p", { class: "motivo", text: "Un toque y una confirmación. No toca ningún interruptor." + (conCol ? " Tarda de 40 a 90 min: estimación sin medir (H0 y H2)." : "") })));
+    h("p", { class: "motivo", text: "Un toque y una confirmación. Enciende lo que necesite y después lo deja como estaba." + (conCol ? " Tarda de 40 a 90 min: estimación sin medir (H0 y H2)." : "") })));
 }
 let rutC = null;
 function abreRutina(id) {
@@ -939,7 +939,7 @@ async function empezarRutina() {
   const r = rutina();
   const params = paramsRutina(r);
   const x = await conHuella((permiso) => api("POST", "/api/rutinas/" + r.id + "/empezar", { parametros: params }, permiso ? { "X-Permiso": permiso } : {}),
-    params.coleccion ? "Publicar las fotos de " + params.coleccion : r.nombre, { lista: [r.pasos.map((p) => p.nombre).join(" → ") + ".", "Una sola confirmación para toda la rutina. No toca ningún interruptor."] });
+    params.coleccion ? "Publicar las fotos de " + params.coleccion : r.nombre, { lista: [r.pasos.map((p) => p.nombre).join(" → ") + ".", "Una sola confirmación para toda la rutina. Enciende lo que necesite y después lo deja como estaba."] });
   if (!x) { abreRutina(r.id); return; }
   if (x.status !== 202) { toast(x.json.error || "No se pudo empezar", true); return; }
   await refrescar(); pinta();

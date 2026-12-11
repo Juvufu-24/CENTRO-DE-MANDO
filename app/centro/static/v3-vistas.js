@@ -132,14 +132,14 @@ async function compruebaRutina(r, params) {
   const c = await api("POST", "/api/rutinas/" + r.id + "/comprobar", { parametros: params });
   if (!dentro.isConnected) return;
   if (c.status !== 200) return vacia(dentro, ojo("No se pudo comprobar.", motivoDe(c, "El servidor no ha contestado")));
-  const l = c.json.datos.comprobaciones, puede = c.json.datos.puede_empezar, apagados = new Set(r.pasos.map((p) => X(p.proceso)).filter((x) => x && x.motor === "n8n" && x.publicado === false));
-  vacia(dentro, puede ? h("p", { text: "Todo listo para empezar." }) : ojo("No se puede empezar.", "Hay algo por encender o conectar. La rutina no toca los interruptores."),
+  const l = c.json.datos.comprobaciones, puede = c.json.datos.puede_empezar;
+  vacia(dentro, puede ? h("p", { text: "Todo listo para empezar." }) : ojo("No se puede empezar.", "Falta algo por conectar."),
     h("div", {}, l.map((k) => h("div", { class: "par bl" }, h("span", { class: "hueco " + (k.nivel === "ko" ? "mal" : "") }, ico(k.nivel === "ok" ? "ok" : "falla")), h("span", { class: "q" }, h("b", { text: llano(k.titulo) }), h("span", { class: k.nivel === "ko" ? "mal" : "", text: mayus(punto(llano(k.texto))) }))))),
-    h("div", { class: "fila" }, puede ? boton("Empezar", "play", () => empiezaRutina(r, params), { clase: "gr", mas: { autofocus: true } }) : [...apagados].slice(0, 3).map((x) => boton("Ver " + x.corto, null, () => ficha(x.id), { clase: "sec" })), boton("Cancelar", null, () => cierra(), { clase: "sec gr" })));
+    h("div", { class: "fila" }, puede ? boton("Empezar", "play", () => empiezaRutina(r, params), { clase: "gr", mas: { autofocus: true } }) : null, boton("Cancelar", null, () => cierra(), { clase: "sec gr" })));
 }
 async function empiezaRutina(r, params) {
   const x = await conHuella((p) => api("POST", "/api/rutinas/" + r.id + "/empezar", { parametros: params }, conPermiso(p)), "Publicar " + nombreTanda(r, params), { proyecto: r.proyecto,
-    lista: [r.pasos.map((p) => p.corto).join(", ") + ": todo seguido.", "Usa Claude en la nube para identificar: gasta cuota de tu suscripción.", "No cambia ningún interruptor."] });
+    lista: [r.pasos.map((p) => p.corto).join(", ") + ": todo seguido.", "Usa Claude en la nube para identificar: gasta cuota de tu suscripción.", "Enciende lo que necesite, aunque esté apagado, y después lo deja como estaba."] });
   if (!x) return;
   if (x.status === 202) { cierra(); avisa("Rutina empezada."); } else avisa(motivoDe(x, "No se pudo empezar"), true);
   await ponAlDia(true);
@@ -151,7 +151,7 @@ async function cancelaRutina(r, e) {
   await ponAlDia(true);
 }
 async function reintentaRutina(r, e) {
-  const x = await conHuella((p) => api("POST", "/api/rutinas/ejecuciones/" + e.id + "/reintentar", {}, conPermiso(p)), "Seguir desde «" + r.pasos[e.paso].corto + "»", { proyecto: r.proyecto, lista: ["Repite este paso y sigue con los demás.", "No cambia ningún interruptor."] });
+  const x = await conHuella((p) => api("POST", "/api/rutinas/ejecuciones/" + e.id + "/reintentar", {}, conPermiso(p)), "Seguir desde «" + r.pasos[e.paso].corto + "»", { proyecto: r.proyecto, lista: ["Repite este paso y sigue con los demás.", "Enciende lo que necesite, aunque esté apagado, y después lo deja como estaba."] });
   if (!x) return;
   avisa(x.status === 202 ? "Sigue desde «" + r.pasos[e.paso].corto + "»." : motivoDe(x, "No se pudo reintentar"), x.status !== 202);
   await ponAlDia(true);
@@ -295,7 +295,7 @@ const VISTA = {
   },
   mandos() {
     const g = S.mandos.todos.global, pruebas = S.mandos.proyectos.centro, l = pruebas ? pruebas.flujos.concat(pruebas.sub, pruebas.claude, pruebas.candados) : [];
-    return [modulos().map(moduloRutina), [h("div", { class: "h2l todosf" }, h("div", {}, h("h2", { text: "Interruptores" }), nota(g.publicados + " de " + g.total + " flujos encendidos. Se quedan como tú los dejes.")),
+    return [modulos().map(moduloRutina), [h("div", { class: "h2l todosf" }, h("div", {}, h("h2", { text: "Interruptores" }), nota(g.publicados + " de " + g.total + " flujos encendidos. Se quedan como tú los dejes; un protocolo enciende lo que necesita y luego lo deja como estaba.")),
       h("button", { type: "button", class: "btn sec", disabled: !puedeEncender(), text: g.estado === "encendido" ? "Apagar todos" : "Encender todos", onclick: () => cambiaTodos("global") })),
     h("div", { class: "cols" }, h("div", {}, grupoFlujos("cerveza")), h("div", {}, grupoFlujos("moneys"), grupoFlujos("transcripciones"))),
     l.length ? plegado("pruebas", "Pruebas del propio Centro (" + l.length + ")", h("div", { class: "rej" }, l.map((x) => filaMando(X(x.id))))) : null]];

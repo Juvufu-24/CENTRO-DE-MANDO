@@ -77,6 +77,17 @@ def test_no_toca_candados_ni_ajenos(cliente, n8n):
     assert codigo == 404 and est.flujos["zzOTROFLUJOajeno1"]["active"] is True
 
 
+def test_un_protocolo_enciende_un_candado_pero_no_lo_apaga_ni_toca_lo_ajeno(cliente, n8n):
+    """P17 (§ A29)."""
+    est, _ = n8n
+    est.flujos[CONTROL]["active"] = False
+    assert cliente.encender(CONTROL, aceptar_borrador=True)[0] == 403  # caso de control: sin protocolo, no
+    assert cliente.encender(CONTROL, aceptar_borrador=True, protocolo=True)[0] == 200
+    assert est.flujos[CONTROL]["active"] is True
+    assert cliente.apagar(CONTROL)[0] == 403
+    assert cliente.encender("zzOTROFLUJOajeno1", aceptar_borrador=True, protocolo=True)[0] == 404
+
+
 def test_apagar_y_encender_con_la_version_publicada(cliente, n8n):
     """M-18: encender pasa el versionId publicado; el estado leído es el real."""
     est, _ = n8n

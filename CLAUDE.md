@@ -24,11 +24,13 @@ vuelven a preguntar. Si algo de aquí choca con un documento del plan, manda est
 - **P5** Solo entra Nieto, con el acceso preparado para más usuarios.
 - **P6** Los avisos suenan **desde la app** (push); Telegram se puede silenciar sin perder nada.
 - **P7** Este repositorio, con su git. **P8** Cerveza, MONEYS y Transcripciones; la maqueta D, más adelante. **P9** Esta fase fue solo plan.
-- **P10** **Los interruptores se quedan como Nieto los deje.** Ninguna rutina ni ningún botón los cambia por su cuenta.
+- **P10** **Los interruptores se quedan como Nieto los deje.** Ninguna rutina ni ningún botón los cambia por su cuenta, salvo P17.
 - **P11** Android con Chrome.
 - **P12–P14** Guía de MONEYS: los bloqueos viven en el Centro; la fase se deduce, se corrige con los avisos y la confirma Nieto; desbloqueo confirmado, con su riesgo y en el registro.
 - **P15** **Ningún dato de Splitwise se guarda en el servidor**: ni base, ni logs, ni caché, ni disco temporal.
 - **P16** Cada ejecución de una fase abre una «Revisión fase X» que hay que cerrar antes de la siguiente.
+- **P17** (11/12/2026) **El protocolo manda sobre el interruptor, sin excepciones**: «Publicar las fotos de una colección»
+  y «RAMA LOTE completa» encienden lo apagado que necesiten y después lo dejan apagado como estaba (`02` § A29).
 - **Arquitectura aprobada en la parada 1** (20/11/2026): `PLAN/02_ARQUITECTURA.md`.
 - **Huella solo en el Android** (25/11/2026): en el ordenador no hay Windows Hello; se entra y se reconfirma con la contraseña. En el Android, la llave de acceso con la huella (`PLAN/02_ARQUITECTURA.md` § A22).
 - **Respuestas a las 39 preguntas** (25/11/2026): `PLAN/PREGUNTAS.md`, «Respuestas de Nieto», y lo que

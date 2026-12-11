@@ -1,6 +1,6 @@
 # Rutina de «la playa» (§ A8, § A19.11, C-RUT-PLAYA). La ejecuta centro-tareas como una máquina de
 # estados guardada en la base: sobrevive a un reinicio. Huella una vez para toda la rutina.
-# Nunca toca un interruptor (P10).
+# Manda sobre los interruptores (P17): enciende lo que necesite y lo deja como estaba.
 id: cerveza.publicar-coleccion
 proyecto: cerveza
 nombre: Publicar las fotos de una colección
@@ -8,8 +8,7 @@ descripcion: importar → identificar → dar de alta → enriquecer → subir y
 parametros:
   - {nombre: coleccion, tipo: lista, valores: [EDU, NACHO TALONA, JORGE, A.NIETO]}
 reconfirmar: true
-# Medido (M-43): un flujo apagado no se puede ejecutar. Si falta alguno, la rutina no empieza y dice cuál.
-si_flujo_apagado: parar
+# Medido (M-43): un flujo apagado no se puede ejecutar. `necesita`: los flujos que llama el del paso.
 si_falla: parar
 pasos:
   - nombre: Importar la colección
@@ -19,6 +18,7 @@ pasos:
     con: {coleccion: "{coleccion}"}
     repetir_hasta: sin_pendientes      # el importador mueve como mucho 17 (EDU) o 20 por vez
     max_repeticiones: 5                # 40 fotos en el peor caso: 3 tandas y la de «sin pendientes»
+    necesita: [cerveza.control]
     texto: "Importando · tanda {tanda} · {suma} movidas"
   - nombre: Identificar PDT LISTAR
     corto: Identificar
@@ -30,6 +30,7 @@ pasos:
     corto: Dar de alta
     icono: alta
     proceso: cerveza.rama-lote         # necesita su entrada invocable (Q-C1)
+    necesita: [cerveza.nucleo-codigo, cerveza.control]
     texto: "Dando de alta"
   - nombre: Enriquecer
     corto: Enriquecer
@@ -37,10 +38,11 @@ pasos:
     proceso: cerveza.barrido
     repetir_hasta: sin_pendientes      # lote de 10: hipótesis, se lee en H0
     max_repeticiones: 8
+    necesita: [cerveza.nucleo-enriquecer, cerveza.nucleo-ficha, cerveza.control]
     texto: "Enriqueciendo · tanda {tanda} · {suma} hechas"
   - nombre: Subir y sincronizar
     corto: Publicar
     icono: publicar
     proceso: cerveza.fotos-web         # llama a 6. SQL al terminar
-    necesita: [cerveza.sql]
+    necesita: [cerveza.sql, cerveza.control]
     texto: "Publicando en la web"

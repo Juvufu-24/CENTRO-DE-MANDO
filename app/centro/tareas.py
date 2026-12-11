@@ -14,11 +14,13 @@ from .config import Config
 log = logging.getLogger("centro-tareas")
 
 
-def contexto(config: Config, registro) -> SimpleNamespace:
+def contexto(config: Config, registro, n8n=None) -> SimpleNamespace:
     """Lo que necesitan las rutinas para lanzar sus pasos, igual que en centro-web."""
     from . import ciclo as guia, lanzar, rutinas
+    from .n8n_cliente import ClienteN8n
     return SimpleNamespace(config={"REGISTRO": registro, "RUTINAS": rutinas.cargar(config.rutinas, registro),
                                    "CICLO": guia.cargar(config.ciclo, registro),
+                                   "N8N": n8n or ClienteN8n(config.n8n_servicio_url, config.n8n_servicio_token),
                                    "PUENTE": lanzar.puente_por_defecto(), "CLAUDE_NUBE": lanzar.nube_por_defecto(registro)})
 
 
@@ -68,7 +70,7 @@ def main() -> None:
     from .n8n_cliente import ClienteN8n
     n8n = ClienteN8n(config.n8n_servicio_url, config.n8n_servicio_token)
     sondas = salud.cargar_config(config.salud)
-    ctx = contexto(config, registro)
+    ctx = contexto(config, registro, n8n)
     proto = (protocolo.cargar(config.protocolo), sheets.lector_por_defecto())
     if proto[1] is None:
         log.info("sin lector del Sheet de Cerveza: Protocolo queda sin datos (poner_sheets.sh)")

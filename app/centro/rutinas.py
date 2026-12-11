@@ -6,13 +6,15 @@ tras empezarla, para que el primer paso salga sin esperar). El estado vive en la
 - `parada`: un paso falló o no se confirmó en su `tiempo_max_min`. «Reintentar desde este paso».
 - `fin`: todos los pasos confirmados (si alguno fue `parcial`, «terminada con avisos»).
 - `cancelada`: no lanza el paso siguiente; lo que ya corre termina solo.
-Reglas: huella una vez (al empezar y al reintentar); nunca toca un interruptor (P10); un paso cuyo
+Reglas: huella una vez (al empezar y al reintentar); el protocolo manda sobre los interruptores (P17, § A29):
+enciende lo que cada paso necesite y, en cuanto nadie lo usa, lo deja apagado como estaba; un paso cuyo
 proceso ya está en curso espera a que termine y, si acaba bien, cuenta como el paso (§ A20.14). El fin
 suena aunque salga bien (§ A19.11). Lo que enseña cada paso es la suma de `procesados` (§ A21).
 """
 from __future__ import annotations
 
 import json
+import logging
 import secrets
 from datetime import timedelta
 from pathlib import Path
@@ -25,6 +27,7 @@ from . import acceso, db
 from .lanzar import crear_lanzamiento, en_curso, entrada, sin_conectar, validar_parametros
 
 bp = Blueprint("rutinas", __name__)
+log = logging.getLogger("centro-rutinas")
 MAD = ZoneInfo("Europe/Madrid")
 
 ESQUEMA = """
@@ -34,6 +37,11 @@ CREATE TABLE IF NOT EXISTS rutinas_ejecuciones (
     lanzamiento_id TEXT, lanzando INTEGER NOT NULL DEFAULT 0, esperando_ajeno INTEGER NOT NULL DEFAULT 0,
     textos TEXT NOT NULL, sumas TEXT NOT NULL, parciales TEXT NOT NULL, desde TEXT NOT NULL,
     actualizado TEXT NOT NULL, paso_desde TEXT, motivo TEXT
+);
+-- Lo que un protocolo ha encendido y tiene que volver a apagar (§ A29). Se apunta antes de encender.
+CREATE TABLE IF NOT EXISTS rutinas_encendidos (
+    workflow_id TEXT PRIMARY KEY, proceso TEXT NOT NULL, ejecucion TEXT NOT NULL, rutina TEXT NOT NULL,
+    usuario TEXT NOT NULL, en TEXT NOT NULL, fallos INTEGER NOT NULL DEFAULT 0
 );
 """
 
@@ -74,11 +82,98 @@ def _texto(paso, tanda, suma) -> str:
     return (paso.get("texto") or paso["nombre"]).format(tanda=tanda, suma=suma)
 
 
+def _usa(registro, paso) -> list:
+    """Los flujos de n8n que un paso necesita encendidos: el suyo y los que él llama (`necesita`)."""
+    return [q for q in (registro.get(paso["proceso"]), *(registro.get(x) for x in paso.get("necesita") or []))
+            if q.workflow_id]
+
+
+def _leer_flujo(c, wf):
+    return c.execute("SELECT publicado, borrador_distinto FROM flujos WHERE workflow_id = ?", (wf,)).fetchone()
+
+
+def _apuntar_estado(c, r, ahora) -> None:
+    """Lo que devuelve n8n tras el cambio, sin esperar a la lectura de cada minuto."""
+    if r and "workflow_id" in r:
+        c.execute("UPDATE flujos SET publicado = ?, borrador_distinto = ?, leido_en = ? WHERE workflow_id = ?",
+                  (int(bool(r["publicado"])), None if r.get("borrador_distinto") is None else int(r["borrador_distinto"]),
+                   db.iso(ahora), r["workflow_id"]))
+
+
+def _encender_para(c, app, e, paso, ahora) -> str | None:
+    """P17: el protocolo manda sobre el interruptor. Enciende lo apagado que este paso necesita, también con
+    cambios sin publicar o con candado. Devuelve el motivo si n8n no lo aplica."""
+    from .interruptores import anotar
+    for q in _usa(app.config["REGISTRO"], paso):
+        f = _leer_flujo(c, q.workflow_id)
+        if f is None or f["publicado"]:
+            continue  # encendido, o sin lectura: el puente dirá si falla
+        normal = q.interruptor == "normal"  # lo de candado debería estar siempre encendido: no se vuelve a apagar
+        if normal:
+            c.execute("INSERT OR IGNORE INTO rutinas_encendidos (workflow_id, proceso, ejecucion, rutina, usuario, en) "
+                      "VALUES (?,?,?,?,?,?)", (q.workflow_id, q.id, e["id"], e["rutina"], e["usuario"], db.iso(ahora)))
+        try:
+            codigo, r = app.config["N8N"].encender(q.workflow_id, aceptar_borrador=True, protocolo=True)
+        except Exception as ex:
+            codigo, r = 0, {"error": type(ex).__name__}
+        ok = codigo == 200 and bool((r or {}).get("publicado"))
+        anotar(c, e["usuario"], "protocolo.encender", {"id": q.id, "ejecucion": e["id"]}, {"codigo": codigo, "ok": ok}, ahora)
+        if not ok:
+            # Si n8n no contestó (codigo 0 o 5xx) pudo encenderse igual: se deja apuntado y `devolver` lo apaga
+            if normal and 400 <= codigo < 500:
+                olvidar(c, [q.workflow_id])
+            return f"No se pudo encender {q['nombre']}: n8n no aplicó el cambio"
+        _apuntar_estado(c, r, ahora)
+    return None
+
+
+def olvidar(c, workflow_ids) -> None:
+    """Nieto ha tocado ese interruptor: queda como lo acaba de dejar, y el protocolo ya no lo cambia al acabar."""
+    c.executemany("DELETE FROM rutinas_encendidos WHERE workflow_id = ?", [(w,) for w in workflow_ids])
+
+
+def devolver(c, app, ahora) -> None:
+    """Apaga lo que encendió un protocolo cuando ya nadie lo necesita: ni un paso de los que quedan en una
+    rutina en curso, ni algo que siga corriendo (un flujo apagado a medias dejaría sin hacer lo que le llaman)."""
+    filas = c.execute("SELECT * FROM rutinas_encendidos").fetchall()
+    if not filas:
+        return
+    from .interruptores import anotar
+    registro, rutinas = app.config["REGISTRO"], app.config["RUTINAS"]
+    quedan = set()
+    for f in c.execute("SELECT rutina, paso FROM rutinas_ejecuciones WHERE estado = 'curso'"):
+        for paso in (rutinas.get(f["rutina"]) or {"pasos": []})["pasos"][f["paso"]:]:
+            quedan |= {q.workflow_id for q in _usa(registro, paso)}
+    for f in filas:
+        wf, p = f["workflow_id"], registro.get(f["proceso"])
+        if wf in quedan or p is None:
+            continue
+        usan = {p.id} | {paso["proceso"] for r in rutinas.values() for paso in r["pasos"]
+                         if wf in {q.workflow_id for q in _usa(registro, paso)}}
+        if any(en_curso(c, registro, registro.get(x), ahora) for x in usan):
+            continue
+        try:
+            codigo, r = app.config["N8N"].apagar(wf)
+        except Exception as ex:
+            codigo, r = 0, {"error": type(ex).__name__}
+        if codigo == 200:
+            olvidar(c, [wf])
+            _apuntar_estado(c, r, ahora)
+            anotar(c, f["usuario"], "protocolo.apagar", {"id": p.id, "ejecucion": f["ejecucion"]}, {"codigo": codigo}, ahora)
+            continue
+        log.warning("no se pudo volver a apagar %s: %s", p.id, codigo)  # se reintenta en la vuelta siguiente
+        c.execute("UPDATE rutinas_encendidos SET fallos = fallos + 1 WHERE workflow_id = ?", (wf,))
+        if f["fallos"] + 1 == 5:
+            from .avisos import crear
+            crear(c, tipo="Rutina", regla="rut", titulo=f"Sigue encendido: {p['nombre']}", ahora=ahora, proyecto=p.proyecto,
+                  proceso=p.id, grave=True, boton="interruptor", clave=f"encendido:{wf}:{f['en']}",
+                  detalle="Lo encendió un protocolo y n8n no deja volver a apagarlo. El Centro lo sigue intentando.")
+
+
 def comprobar(rutina: dict, params: dict, app, c, ahora) -> list[dict]:
     """Comprobación previa (§ A19.11). `bloquea: true` impide empezar."""
     registro = app.config["REGISTRO"]
-    publicados = {f["workflow_id"]: bool(f["publicado"]) for f in c.execute("SELECT * FROM flujos")}
-    out = []
+    out, dichos = [], set()
     for i, paso in enumerate(rutina["pasos"]):
         p = registro.get(paso["proceso"])
         accion, motivo = entrada(p)
@@ -99,14 +194,20 @@ def comprobar(rutina: dict, params: dict, app, c, ahora) -> list[dict]:
             texto = "ahora está en curso: el paso esperará a que termine"
             nivel = "av"
         out.append({"paso": i + 1, "nivel": nivel, "bloquea": False, "titulo": paso["nombre"], "texto": texto})
-        # M-43: un flujo apagado no se puede ejecutar. Cuentan el del paso y los que él llama (`necesita`)
-        for q in [p, *(registro.get(x) for x in paso.get("necesita") or [])]:
-            if q.workflow_id and publicados.get(q.workflow_id) is False:
-                bloquea = rutina.get("si_flujo_apagado") == "parar"
-                out.append({"paso": i + 1, "nivel": "ko" if bloquea else "av", "bloquea": bloquea,
-                            "titulo": f"{q['nombre']} está apagado",
-                            "texto": "Enciéndelo en Mandos antes de empezar: apagado no se puede ejecutar, y la rutina "
-                                     "no toca los interruptores."})
+        # M-43: un flujo apagado no se puede ejecutar. P17: no bloquea; el protocolo lo enciende y lo dice aquí
+        for q in _usa(registro, paso):
+            f = _leer_flujo(c, q.workflow_id)
+            if f is None or f["publicado"] or q.workflow_id in dichos:
+                continue
+            dichos.add(q.workflow_id)
+            texto = ("se enciende para usarlo y después vuelve a quedar apagado" if q.interruptor == "normal"
+                     else "se enciende y se queda encendido: siempre debería estarlo")
+            if f["borrador_distinto"] is None:
+                texto += ". No se sabe qué versión estaba en marcha: se usará la guardada en n8n"
+            elif f["borrador_distinto"]:
+                texto += ". Tiene cambios sin publicar en n8n: se usará esa versión"
+            out.append({"paso": i + 1, "nivel": "av", "bloquea": False, "titulo": f"{q['nombre']} está apagado",
+                        "texto": texto})
         if "anthropic_api" in (p["gasta"] or []):
             out.append({"paso": i + 1, "nivel": "av", "bloquea": False, "titulo": f"{paso['nombre']} gasta la API de pago",
                         "texto": "la misma que ya usa por su cuenta: no es un gasto nuevo"})
@@ -147,7 +248,8 @@ def _parar(c, rutina, e, ahora, motivo):
 def avanzar(c, app, ahora, _vuelta: int = 0) -> None:
     """Avanza todas las rutinas en curso. Si un paso termina, el siguiente se lanza en la misma llamada."""
     if _avanzar(c, app, ahora) and _vuelta < 10:
-        avanzar(c, app, ahora, _vuelta + 1)
+        return avanzar(c, app, ahora, _vuelta + 1)
+    devolver(c, app, ahora)
 
 
 def _avanzar(c, app, ahora) -> bool:
@@ -186,6 +288,9 @@ def _avanzar(c, app, ahora) -> bool:
             cur = c.execute("UPDATE rutinas_ejecuciones SET lanzando = 1 WHERE id = ? AND lanzando = 0 "
                             "AND lanzamiento_id IS NULL AND estado = 'curso'", (e["id"],))
             if not cur.rowcount:
+                continue
+            if m := _encender_para(c, app, e, paso, ahora):
+                _parar(c, rutina, e, ahora, m)
                 continue
             params = _params_paso(paso, e["parametros"])
             codigo, r = crear_lanzamiento(c, app, p, params, e["usuario"], ahora, rutina=e["id"])

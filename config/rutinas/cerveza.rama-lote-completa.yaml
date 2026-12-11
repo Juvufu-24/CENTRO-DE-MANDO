@@ -1,12 +1,11 @@
 # RAMA LOTE de principio a fin (Nieto, 10/12/2026): como publicar una colección, pero con las fotos ya en
-# PDT LISTAR, así que no importa nada. Mismas reglas: huella una vez y nunca toca un interruptor (P10).
+# PDT LISTAR, así que no importa nada. Mismas reglas: huella una vez y manda sobre los interruptores (P17).
 id: cerveza.rama-lote-completa
 proyecto: cerveza
 nombre: RAMA LOTE completa
 descripcion: "con las fotos que ya están en PDT LISTAR: identificar → dar de alta → enriquecer → subir y sincronizar"
 parametros: []
 reconfirmar: true
-si_flujo_apagado: parar
 si_falla: parar
 pasos:
   - nombre: Identificar PDT LISTAR
@@ -19,6 +18,7 @@ pasos:
     corto: Dar de alta
     icono: alta
     proceso: cerveza.rama-lote
+    necesita: [cerveza.nucleo-codigo, cerveza.control]
     texto: "Dando de alta"
   - nombre: Enriquecer
     corto: Enriquecer
@@ -26,10 +26,11 @@ pasos:
     proceso: cerveza.barrido
     repetir_hasta: sin_pendientes
     max_repeticiones: 8
+    necesita: [cerveza.nucleo-enriquecer, cerveza.nucleo-ficha, cerveza.control]
     texto: "Enriqueciendo · tanda {tanda} · {suma} hechas"
   - nombre: Subir y sincronizar
     corto: Publicar
     icono: publicar
     proceso: cerveza.fotos-web
-    necesita: [cerveza.sql]
+    necesita: [cerveza.sql, cerveza.control]
     texto: "Publicando en la web"

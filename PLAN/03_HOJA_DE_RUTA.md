@@ -35,6 +35,10 @@ entregue el documento.
 **Hecho cuando** Nieto hace con ella, en producción, desde el ordenador y desde el Android, lo mismo que
 con la actual: entrar, ver, encender, lanzar, revisar y seguir la guía.
 
+**Dado por bueno por Nieto el 11/12/2026**, en el ordenador y en el Android. Quedan dos cosas que no frenan el tramo 3:
+el ciclo completo de MONEYS con las tres revisiones, que hará en unos días, y retirar `/clasica` (trozo 11) desde el
+25/12/2026, con su visto bueno.
+
 ### Tramo 3 · Mover este proyecto a la nueva versión de Claude para proyectos
 
 Añadido por Nieto el 10/12/2026. Va justo después de la interfaz y antes de todo lo del final.
@@ -58,6 +62,18 @@ arriba es lo publicado en septiembre y puede haber cambiado.
 
 **Hecho cuando** un cambio real se hace, se prueba y se sube desde el proyecto nuevo. *Caso de control:* la
 sesión nueva conoce las decisiones firmes sin que Nieto se las repita.
+
+**Mirado el 11/12/2026:** esta versión de Claude ya trae `/send-to-project`, que crea el proyecto con el repositorio de
+GitHub; solo lo puede lanzar Nieto. Lo que **no** viaja con el repositorio y hoy solo está en el portátil:
+
+| Qué | Sin ello, desde la nube no se puede |
+|---|---|
+| La llave SSH y `conectar.sh` (`SERVIDOR ORACLE/`) | Desplegar ni mirar el servidor |
+| El acceso de Claude a n8n (OAuth, ámbito local de esta carpeta) y su guardia | Ver ni cambiar flujos |
+| `n8n/copias/` y las exportaciones de n8n | Volver a una copia de un flujo |
+| Los documentos de otras carpetas (`fuentes/INDICE.md`) | Leer las fuentes de Cerveza, MONEYS y Transcripciones |
+
+Propuesta: en el proyecto nuevo, código, pruebas y documentos; en el portátil, desplegar y n8n, hasta la línea L.
 
 **Por confirmar:** si hace falta GitHub, si valen los conectores propios como el de n8n, cuánta cuota gasta
 (el anuncio avisa de que más que un chat) y si la rutina de identificar fotos sigue igual.
