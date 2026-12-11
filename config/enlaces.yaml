@@ -1,5 +1,5 @@
 # Direcciones de fuera que enseña la interfaz v3. Una vacía (null): su botón no sale.
 coleccion: https://coleccion-cerveza.duckdns.org
 panel_moneys: https://moneys-juvufu.duckdns.org
-# La cola de Transcripciones en Notion (P-7 de INTERFAZ_V3.md): falta que Nieto pegue su enlace.
-cola_notion: null
+# La cola de Transcripciones en Notion (P-7 de INTERFAZ_V3.md). La pegó Nieto el 11/12/2026.
+cola_notion: https://app.notion.com/p/ea7f2b405fe946f591ad7694528cd12a?v=6c5c967dfbe94d099e6f21ab847b951a
