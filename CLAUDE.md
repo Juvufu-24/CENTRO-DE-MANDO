@@ -9,6 +9,7 @@ vuelven a preguntar. Si algo de aquí choca con un documento del plan, manda est
 | Qué | Dónde |
 |---|---|
 | Lo que Nieto quiere (manda sobre la maqueta) | `REQUISITOS_NIETO.md` |
+| Si trabajas en la nube: lo que no viaja con el repositorio y el mapa de Notion | `TRABAJAR_DESDE_LA_NUBE.md` |
 | Mapa de las fuentes de cada proyecto | `fuentes/INDICE.md` (los originales en su sitio: no se copian) |
 | El plan | `PLAN/`: `RESUMEN.md` primero; arquitectura en `02_ARQUITECTURA.md` (§ A19 y § A20 mandan sobre lo anterior); una ficha por elemento en `fichas/` |
 | Preguntas abiertas | `PLAN/PREGUNTAS.md`. Mientras Nieto no conteste, vale la recomendación, y se dice |
