@@ -50,7 +50,9 @@ function eligeParametros(x, mes) {
     const id = "par" + i;
     const el = p.tipo === "lista" ? h("select", { class: "bus", id }, p.valores.map((v) => h("option", { value: v, text: v })))
       : p.tipo === "entero" ? h("input", { class: "bus", id, type: "number", inputmode: "numeric", min: p.min, max: p.max, step: 1 })
-        : h("input", { class: "bus", id, type: "file", accept: p.extension });
+        // Sin `accept`: Android filtra por el tipo que cada app le pone al archivo y puede dejar un .csv en gris.
+        // La extensión se comprueba al seguir, aquí y en el servidor.
+        : h("input", { class: "bus", id, type: "file" });
     return { p, el, id };
   });
   // El CSV no dice de qué mes es: lo dice Nieto, entre los meses abiertos de la guía

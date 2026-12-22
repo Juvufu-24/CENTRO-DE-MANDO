@@ -122,3 +122,12 @@ def test_v3_usa_sus_propias_fuentes_y_abre_en_claro(anonimo):
     assert 'data-tema="light"' in anonimo.get("/").get_data(as_text=True)
     r = anonimo.get("/v3")  # la dirección de cuando crecía al lado
     assert r.status_code == 302 and r.headers["Location"] == "/"
+
+
+@pytest.mark.parametrize("archivo", ["v3-hojas.js", "app.js"])
+def test_el_selector_de_archivo_no_filtra_por_tipo(anonimo, archivo):
+    """En el Android, `accept=".csv"` puede dejar en gris un CSV bueno. La extensión se comprueba al seguir."""
+    texto = anonimo.get(f"/static/{archivo}").get_data(as_text=True)
+    assert 'type: "file"' in texto
+    assert "accept:" not in texto
+    assert ".toLowerCase().endsWith(p.extension.toLowerCase())" in texto
