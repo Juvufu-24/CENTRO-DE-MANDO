@@ -1,108 +1,153 @@
 # 06 · Tramo 4, bloques 1 y 2: paso a paso
 
-Pedido por Nieto el 22/12/2026: «Moneys se queda para fin de mes. Vamos a establecer un paso a paso para 1 y 2».
-Hasta ahora había fichas y una lista en `03_HOJA_DE_RUTA.md`, pero no un orden de trabajo. **Es una propuesta
-hasta que Nieto la dé por buena.** El detalle de cada pieza sigue en su ficha; donde choquen, manda esto.
+Pedido por Nieto el 22/12/2026. **El orden y el cómo son una propuesta hasta que Nieto los dé por buenos**; nada está
+construido. El detalle de cada pieza sigue en su ficha; donde choquen, manda esto.
 
-## Tres cambios respecto a la lista de `03`
+**Lo que Nieto decidió el 22/12/2026:**
 
-1. **Todo lo de MONEYS, al final** (pasos 7 a 9): su ciclo completo de fin de mes, las cifras y Splitwise.
-2. **La cola del portátil no se construye ahora.** Era para marcas y para la puerta 2 de armonización, y Nieto ya
-   aceptó que corran en la nube (Q-C4). Si alguna no puede, se recupera (`C-CMD.md`, § A19.9).
-3. **«Dar formato» espera al bloque 3.** Es de Transcripciones, que no se toca hasta que Nieto repase ese proyecto.
+- **MONEYS se queda para fin de mes.**
+- **Armonización, fuera.** No se construye ni la puerta 1 ni la 2.
+- **Marcas se lleva entero desde el Centro**, por fases, como la guía de MONEYS: leer los candidatos por su enlace,
+  contestar, subirlos y verlos llegar. Nieto no tiene que tocar nada más.
+- **Subir un artículo ya**, desde el Centro: «el artículo de la ET-00084 lo quiero en la web ya».
+- **Cambiar la foto insignia de una marca.** El artículo y su foto dejan de ir atados a la misma pieza.
+
+## Cómo funciona marcas hoy
+
+Leído el 22/12/2026 en Notion (`PROTOCOLO DE MARCAS`, `LOG DE MARCAS`, `BIBLIOTECA CERVEZA` y el Frente 8), en las tareas
+programadas de claude.ai y en este repositorio.
+
+| Fase | Qué pasa | Quién | Cuándo |
+|---|---|---|---|
+| 0. Pulir | Deja los artículos nuevos bien escritos (`PULIDO`) | **Claude, en la nube** («BIBLIOTECA CERVEZA») | Cada día, 06:00. Encendida; el 22/12 acabó bien |
+| 1. Proponer | Unifica nombres de marca en el Sheet y deja candidatos en el LOG | **Claude, en el portátil** (`protocolo-marcas-semanal`) | Martes, 10:00. **Apagada** el 20/11; última pasada, el 17/11, a medias |
+| 2. Decidir | Lee, contesta en el LOG y marca `¿ARTÍCULO WEB?` en la BIBLIOTECA | **Nieto, en Notion** | Entre martes y viernes |
+| 3. Publicar | Sube lo marcado y pone `¿PUBLICADO?` | **n8n**, flujo 8 | Viernes, 12:00, o desde el Centro |
+
+**Dónde se atasca:**
+
+- La fase 2 pide **dos gestos en dos bases**. Aceptar en el LOG no publica: Kronenbourg lleva desde octubre con «Aceptada,
+  es perfecta» y sin marcar.
+- La fase 1 depende de que el portátil esté abierto, y si no corre nadie se entera.
+- «Aceptado» y «en la recámara» se escriben igual (Carlsberg). Falta un estado «Más adelante».
+- La foto insignia sale del código del artículo. Estrella Damm, Guinness y Stella Artois se cambiaron a mano en la base de
+  la web, y **volverían a la antigua si el artículo se reenvía**. En Paulaner, Nieto también pidió otra.
+
+**Sin comprobar desde la nube:** si el flujo 8 está encendido hoy, si sigue con su límite de 2 por vez y si la tarea del
+portátil sigue apagada.
+
+## Cómo quedaría
+
+Una pestaña «Marcas» en Cerveza, con la semana en cuatro fases y siempre el siguiente paso arriba:
+
+1. **Proponer.** Claude, en la nube, los martes o con un botón.
+2. **Decidir.** Cada candidato, con el enlace al artículo, el motivo y la foto. Botones: **Subir ya**, **Aceptar** (sale el
+   viernes), **Más adelante** y **Rechazar**, con un comentario opcional. El Centro escribe en el LOG y en la BIBLIOTECA.
+3. **Publicar.** n8n, los viernes o al momento.
+4. **Comprobar.** Cada artículo, con su enlace en la web. Si uno no llega, avisa.
+
+Aparte, siempre a mano: **Subir un artículo** (por código) y **Cambiar la foto insignia** (por marca).
+
+**Marcar y subir no necesitan a Claude**: es cambiar una casilla y lanzar n8n, que tarda menos y no gasta cuota. Claude
+solo propone. El flujo 8 sigue usando la API de pago que ya usaba (Q-C6).
 
 ## El orden
 
-| Paso | Qué | Bloque | Depende de |
-|---|---|---|---|
-| 1 | Traer las instrucciones que solo están en el portátil | 1 | — |
-| 2 | Armonización: proponer | 1 | 1 |
-| 3 | Armonización: aplicar lo aceptado | 1 | 2 |
-| 4 | Protocolo de marcas | 1 | 3 |
-| 5 | Cambiar la foto de una pieza | 2 | 1 |
-| 6 | Editar una pieza | 2 | 5 |
-| 7 | Cifras de MONEYS | 2 | Fin de mes |
-| 8 | Canal de consultas, con una de prueba | 1 | Fin de mes |
-| 9 | Primera consulta de Splitwise | 1 | 8 |
+| Paso | Qué | Depende de |
+|---|---|---|
+| 1 | Comprobar y traer lo del portátil | — |
+| 2 | Subir un artículo ya | 1 |
+| 3 | Pestaña «Marcas»: ver las fases y los candidatos | 1 |
+| 4 | Contestar a los candidatos desde el Centro | 2 y 3 |
+| 5 | Claude propone, desde la nube | 3 |
+| 6 | Foto insignia de una marca | 1 |
+| 7 | Cambiar la foto de una pieza | 1 |
+| 8 | Editar una pieza | 7 |
+| 9 a 11 | MONEYS | Fin de mes |
 
-Los pasos 5 y 6 no dependen de los 2 a 4: se pueden adelantar.
+**En todos:** código y pruebas en la nube, en una rama. Desplegar, n8n, la web y el servidor, desde el portátil, con copia
+previa. Crear rutinas en claude.ai y poner secretos es de Nieto.
 
-**En todos los pasos:** el código y las pruebas se hacen en la nube, en una rama. Desplegar, n8n y el servidor, desde
-el portátil, con su copia previa. Crear rutinas en claude.ai y poner secretos es de Nieto. No se empieza un paso hasta
-cerrar el anterior de su columna «Depende de».
+### Paso 1 · Comprobar y traer
 
-## Paso 1 · Traer las instrucciones
+- El flujo 8 de verdad: si está encendido, su límite y cómo recibir **un solo código**.
+- El texto de `prompt_protocolo_marcas_v1.md`, sin secretos, a la rama.
+- Cómo guarda la web la foto de cada marca (`biblioteca.db`).
+- Los campos de los formularios 9A y 9C, y las cuatro solicitudes atascadas de 9B (CP-01321, CP-00138, CP-01148 y
+  CP-00567, vistas el 09/12). Qué se hace con ellas **lo decide Nieto**.
+- **Hecho cuando** está todo en `MEDICIONES.md`.
 
-- **Portátil:** copiar a la rama, revisados y sin secretos, los textos de marcas y de armonización
-  (`CERVEZA\CERVEZAS CODE\5. PROMPTS\`) y los `SKILL.md` de sus tres tareas. No la copia de
-  `Desktop\CLAUDE CODE\CERVEZAS CODE`, que no los tiene (M-12, Q-C11).
-- **Portátil:** leer en n8n los campos exactos de los formularios 9A y 9C, y si 9D conserva la URL de la foto.
-- **Portátil:** repasar las solicitudes atascadas de 9B (CP-01321, CP-00138, CP-01148 y CP-00567; vistas el
-  09/12/2026). Retienen cualquier cambio posterior de esas piezas. **Decide Nieto** qué se hace con ellas.
-- **Hecho cuando** los textos están en la rama y los campos, en `MEDICIONES.md`.
+### Paso 2 · Subir un artículo ya
 
-## Paso 2 · Armonización: proponer
+- Se escribe un código, el Centro enseña qué artículo es y de qué marca, y pide la huella. n8n lo marca y publica
+  **solo ese**, aunque haya otros marcados.
+- Lo que no se puede, se dice antes: artículo sin pulir, pieza que no está en la web o marca que ya tiene artículo (la web
+  admite uno por marca).
+- **Hecho cuando** un artículo elegido por Nieto se lee en la web, lanzado desde el móvil. *Caso de control:* un código de una
+  marca con artículo se rechaza, y el que había no cambia.
 
-Va primero porque no escribe en el Sheet: solo deja propuestas en Notion.
+### Paso 3 · Pestaña «Marcas»
 
-- **Nube:** el texto de la rutina en `rutinas-claude/`, como el de identificar fotos; `cerveza.armonizacion-1` pasa a
-  `claude-nube`; un script para conectarla, como `poner_rutina_identificar.sh`; pruebas.
-- **Nieto:** crear la rutina con los conectores de Sheets y Notion, y lanzar el script.
-- **Portátil:** desplegar.
-- **Hecho cuando** el botón deja propuestas nuevas en el LOG y llega el aviso. *Caso de control:* ninguna celda del
-  Sheet cambia. De paso se mide el conector de Notion en una rutina, que sigue sin medir (M-34).
+- Solo lectura de Notion. **Nieto crea una integración de lectura** para el LOG y la BIBLIOTECA.
+- Salen también las propuestas de nombres y los conflictos pendientes, que hoy solo están en el LOG.
+- La guía de MONEYS va por meses y esta por semanas: se reutilizan sus pantallas y su idea, no se fuerza su código.
+- **Hecho cuando** los candidatos pendientes coinciden con los del LOG. *Caso de control:* un cambio hecho en Notion se ve
+  en la pestaña en menos de 10 minutos.
 
-## Paso 3 · Armonización: aplicar lo aceptado
+### Paso 4 · Contestar desde el Centro
 
-- **Primero, medir:** si la rutina puede escribir en una **copia** del Sheet con el conector de Sheets. Si puede, la
-  clave de Cerveza no sale del portátil. Si no, va como secreto del entorno de la rutina (Q-C4), y lo pone Nieto.
-- **Nube:** el texto de la rutina, con copia previa del Sheet; `cerveza.armonizacion-2` pasa a `claude-nube`; el Centro
-  no la lanza a las horas en que n8n toca el Sheet, y dice a qué hora se podrá. Esa lista se revisa: la antigua no
-  recoge las 00:00 y 12:00 de 9B y 9D ni las 06:00 y 08:00 del importador y RAMA LOTE.
-- **Prueba real:** una sola propuesta aceptada, con Nieto delante.
-- **Hecho cuando** esa propuesta pasa a `Aplicado` y existe la copia. *Caso de control:* una rechazada no cambia nada.
+- Los cuatro botones y el comentario. Escribe n8n, que ya tiene acceso a Notion: el Centro no guarda otra clave.
+- «Más adelante» es un estado nuevo en el LOG. Claude lo tiene que respetar al proponer.
+- **Hecho cuando** una semana entera se lleva sin abrir Notion más que para leer. *Caso de control:* «Aceptar» deja marcada la
+  BIBLIOTECA además del LOG.
 
-## Paso 4 · Protocolo de marcas
+### Paso 5 · Claude propone, desde la nube
 
-- Lo mismo que el paso 3, con `cerveza.protocolo-marcas`. Va después porque cambia más cosas: Sheet, Biblioteca y LOG.
-- **Hecho cuando** hay una fila nueva en el LOG DE MARCAS con la fecha de esa pasada. *Caso de control:* un «completado»
-  sin esa fila es un fallo.
-- **Horario:** las tres rutinas empiezan solo con botón. Con las tres probadas, se les puede poner hora con un interruptor
-  que nace apagado (P10), como la de identificar fotos.
+- La rutina, con botón y con horario del Centro, como la de identificar fotos. El interruptor nace apagado (P10).
+- **Primera versión, sin tocar el Sheet:** propone candidatos y, si ve nombres por unificar, los deja como propuesta. En
+  las pasadas del 10 y del 17 de noviembre no hubo ninguno por unificar solo.
+- **Después**, que aplique los nombres aceptados. Se mide antes si vale el conector de Sheets, sobre una copia; si no, la
+  clave va como secreto de la rutina (Q-C4). Hace falta: la web une cada pieza con su artículo por el nombre de la marca.
+- La tarea del portátil se queda apagada: nunca las dos.
+- **Hecho cuando** hay candidatos nuevos en la pestaña con el portátil apagado. *Caso de control:* no repite uno rechazado.
 
-## Paso 5 · Cambiar la foto de una pieza
+### Paso 6 · Foto insignia de una marca
 
-- **Nube:** pantalla propia en Cerveza: código, foto y «Enviar». El servidor lo reenvía a 9C (M-27) y después lanza 9D,
-  sin esperar a las 00:00 o las 12:00. Pide la huella, porque escribe en el Sheet y rehace la ficha con la API de pago que
-  9D ya usaba (Q-C6).
-- **Pantalla propia y no el formulario de n8n**, porque con el de n8n el Centro no sabe cuándo se ha enviado.
-- **Portátil:** probar antes el reenvío contra un formulario de prueba; desplegar.
-- **Prueba real:** una pieza elegida por Nieto, con su misma foto. 9D la saca y la vuelve a publicar.
+- Se elige la marca, se escribe el código y se ven la foto de ahora y la nueva. La foto se guarda **aparte** del código del
+  artículo, para que reenviarlo no la cambie.
+- Si la pieza es de otra marca, avisa y pide confirmarlo. La ET-00084, por ejemplo, consta como Mercadona, no como Mahou.
+- Toca la web de la colección, que está en otro repositorio. Dónde se guarda se decide con lo que salga del paso 1.
+- De paso se pasan al sistema nuevo las tres cambiadas a mano: Estrella Damm (ET-00003), Guinness (ET-00043) y Stella Artois
+  (ET-00076).
+- **Hecho cuando** Nieto cambia la de Paulaner desde el móvil. *Caso de control:* se reenvía el artículo y la foto elegida sigue.
+
+### Paso 7 · Cambiar la foto de una pieza
+
+- Pantalla propia: código, foto y «Enviar». El servidor lo manda a 9C (M-27) y lanza 9D, sin esperar a las 00:00 o las 12:00.
+  Pide la huella. Propia y no la de n8n, porque con la de n8n el Centro no sabe cuándo se ha enviado.
 - **Hecho cuando** la foto llega a la web desde el móvil. *Caso de control:* un código que no existe se rechaza y lo dice.
-- «Compartir» desde la galería es del bloque 4.
 
-## Paso 6 · Editar una pieza
+### Paso 8 · Editar una pieza
 
-- Igual que el 5, con 9A y 9B. La pantalla enseña lo que hay hoy en el Sheet y deja cambiar solo los campos de 9A.
-- **Hecho cuando** un campo cambia en el Sheet sin esperar a medianoche. *Caso de control:* una pieza con una solicitud
-  atascada avisa, en vez de decir «guardado».
-- Al cerrar, 9B y 9D dejan de ser botones sueltos.
+- Igual, con 9A y 9B: enseña lo que hay en el Sheet y deja cambiar los campos de 9A. Al cerrar, 9B y 9D dejan de ser botones
+  sueltos.
+- **Hecho cuando** un campo cambia en el Sheet sin esperar a medianoche. *Caso de control:* una pieza con una solicitud atascada
+  avisa, en vez de decir «guardado».
 
-## Pasos 7 a 9 · Con MONEYS, desde fin de mes
+### Pasos 9 a 11 · MONEYS, desde fin de mes
 
-Después del ciclo completo de MONEYS de Nieto, y sin ninguna ejecución real de MONEYS sin su orden (§ A24.9).
+Después del ciclo completo de Nieto y sin ninguna ejecución real de MONEYS sin su orden (§ A24.9).
 
-- **7. Cifras:** tesorería y último cierre. MONEYS da un acceso de solo lectura a `/api/moneys` (Q-M8), que en noviembre
-  respondía 503 a propósito: se comprueba antes. Las cifras no se guardan. *Caso de control:* coinciden con el panel a la
-  misma hora.
-- **8. Canal de consultas:** pantalla «Preguntar» con una consulta inventada. *Caso de control:* la cifra inventada no
-  aparece en ningún sitio del servidor (P15).
-- **9. Splitwise:** una consulta de solo lectura. **Nieto dice cuál quiere primero.** El mismo control, con un importe real.
+- **9. Cifras:** tesorería y último cierre, con un acceso de solo lectura que da MONEYS (Q-M8). *Caso de control:* coinciden
+  con el panel a la misma hora.
+- **10. Canal de consultas**, con una inventada. *Caso de control:* la cifra inventada no aparece en el servidor (P15).
+- **11. Primera consulta de Splitwise.** Nieto dice cuál.
 
-## Lo que se queda fuera de estos bloques
+## Lo que se queda fuera
 
 | Qué | Cuándo |
 |---|---|
+| Armonización | Fuera (Nieto, 22/12/2026) |
 | Dar formato a lo transcrito | Bloque 3, tras el repaso de Nieto |
-| Cola del portátil | Solo si una rutina no puede correr en la nube; si no, bloque 5 |
+| Cola del portátil | No hace falta mientras marcas corra en la nube |
 | «Compartir» una foto desde la galería | Bloque 4 |
