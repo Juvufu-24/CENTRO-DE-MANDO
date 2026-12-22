@@ -1,7 +1,10 @@
 # 06 · Tramo 4, bloques 1 y 2: paso a paso
 
-Pedido por Nieto el 22/12/2026. **El orden y el cómo son una propuesta hasta que Nieto los dé por buenos**; nada está
-construido. El detalle de cada pieza sigue en su ficha; donde choquen, manda esto.
+Pedido por Nieto el 22/12/2026, que **aprobó el orden ese mismo día**. El detalle de cada pieza sigue en su ficha; donde
+choquen, manda esto.
+
+**Hecho desde la nube (22/12), sin desplegar:** la parte del Centro de los pasos 2, 3 y 4. Lo que falta para que funcione
+está en «Lo que toca desde el portátil».
 
 **Lo que Nieto decidió el 22/12/2026:**
 
@@ -9,7 +12,9 @@ construido. El detalle de cada pieza sigue en su ficha; donde choquen, manda est
 - **Armonización, fuera.** No se construye ni la puerta 1 ni la 2.
 - **Marcas se lleva entero desde el Centro**, por fases, como la guía de MONEYS: leer los candidatos por su enlace,
   contestar, subirlos y verlos llegar. Nieto no tiene que tocar nada más.
-- **Subir un artículo ya**, desde el Centro: «el artículo de la ET-00084 lo quiero en la web ya».
+- **Una sola respuesta** contesta al candidato en el LOG, para que Claude aprenda, y marca la BIBLIOTECA.
+- **Subir un artículo ya**, desde el Centro, por su código.
+- **El pulido de artículos pasa a semanal**, los martes a las 02:00, y **no sale en el Centro**. Cambiado el 22/12.
 - **Cambiar la foto insignia de una marca.** El artículo y su foto dejan de ir atados a la misma pieza.
 
 ## Cómo funciona marcas hoy
@@ -19,7 +24,7 @@ programadas de claude.ai y en este repositorio.
 
 | Fase | Qué pasa | Quién | Cuándo |
 |---|---|---|---|
-| 0. Pulir | Deja los artículos nuevos bien escritos (`PULIDO`) | **Claude, en la nube** («BIBLIOTECA CERVEZA») | Cada día, 06:00. Encendida; el 22/12 acabó bien |
+| 0. Pulir (fuera del Centro) | Deja los artículos nuevos bien escritos (`PULIDO`) | **Claude, en la nube** («BIBLIOTECA CERVEZA») | Martes, 02:00, desde el 22/12 (antes, cada día a las 06:00) |
 | 1. Proponer | Unifica nombres de marca en el Sheet y deja candidatos en el LOG | **Claude, en el portátil** (`protocolo-marcas-semanal`) | Martes, 10:00. **Apagada** el 20/11; última pasada, el 17/11, a medias |
 | 2. Decidir | Lee, contesta en el LOG y marca `¿ARTÍCULO WEB?` en la BIBLIOTECA | **Nieto, en Notion** | Entre martes y viernes |
 | 3. Publicar | Sube lo marcado y pone `¿PUBLICADO?` | **n8n**, flujo 8 | Viernes, 12:00, o desde el Centro |
@@ -33,6 +38,10 @@ programadas de claude.ai y en este repositorio.
 - La foto insignia sale del código del artículo. Estrella Damm, Guinness y Stella Artois se cambiaron a mano en la base de
   la web, y **volverían a la antigua si el artículo se reenvía**. En Paulaner, Nieto también pidió otra.
 
+**Lo que trae el pulido semanal:** un artículo nuevo puede esperar hasta una semana para poder subirse. «Aceptar» sí se
+puede antes: sale cuando esté pulido. El BARRIDO también corre a las 02:00, así que lo que cree esa noche puede quedar para
+el martes siguiente.
+
 **Sin comprobar desde la nube:** si el flujo 8 está encendido hoy, si sigue con su límite de 2 por vez y si la tarea del
 portátil sigue apagada.
 
@@ -41,7 +50,7 @@ portátil sigue apagada.
 Una pestaña «Marcas» en Cerveza, con la semana en cuatro fases y siempre el siguiente paso arriba:
 
 1. **Proponer.** Claude, en la nube, los martes o con un botón.
-2. **Decidir.** Cada candidato, con el enlace al artículo, el motivo y la foto. Botones: **Subir ya**, **Aceptar** (sale el
+2. **Decidir.** Cada candidato, con el enlace al artículo, y el motivo. Botones: **Subir ya**, **Aceptar** (sale el
    viernes), **Más adelante** y **Rechazar**, con un comentario opcional. El Centro escribe en el LOG y en la BIBLIOTECA.
 3. **Publicar.** n8n, los viernes o al momento.
 4. **Comprobar.** Cada artículo, con su enlace en la web. Si uno no llega, avisa.
@@ -115,7 +124,7 @@ previa. Crear rutinas en claude.ai y poner secretos es de Nieto.
 
 - Se elige la marca, se escribe el código y se ven la foto de ahora y la nueva. La foto se guarda **aparte** del código del
   artículo, para que reenviarlo no la cambie.
-- Si la pieza es de otra marca, avisa y pide confirmarlo. La ET-00084, por ejemplo, consta como Mercadona, no como Mahou.
+- Si la pieza es de otra marca, avisa y pide confirmarlo.
 - Toca la web de la colección, que está en otro repositorio. Dónde se guarda se decide con lo que salga del paso 1.
 - De paso se pasan al sistema nuevo las tres cambiadas a mano: Estrella Damm (ET-00003), Guinness (ET-00043) y Stella Artois
   (ET-00076).
@@ -142,6 +151,49 @@ Después del ciclo completo de Nieto y sin ninguna ejecución real de MONEYS sin
   con el panel a la misma hora.
 - **10. Canal de consultas**, con una inventada. *Caso de control:* la cifra inventada no aparece en el servidor (P15).
 - **11. Primera consulta de Splitwise.** Nieto dice cuál.
+
+## Lo que ya está construido
+
+- `app/centro/marcas.py`, `app/centro/notion.py`, `config/marcas.yaml` y la pestaña «Marcas» de Cerveza
+  (`v3-marcas.js`). En local funciona entera contra un Notion y un puente simulados.
+- Lee las dos bases cada 10 minutos, y cada minuto con una respuesta en camino.
+- **Una respuesta se da por hecha cuando se ve escrita en Notion, en las dos bases**, no cuando el puente la acepta. Si en 30
+  minutos no aparece, avisa.
+- No deja subir: un artículo sin pulir, uno que ya está, una marca que ya tiene artículo (o ya tiene otro marcado), con el
+  flujo 8 apagado o en marcha, ni con una lectura vieja de Notion.
+- **Los botones salen apagados** hasta que `conectado` sea `true` en `config/marcas.yaml`.
+- No enseña la foto del candidato: Notion no la tiene y el Centro no la lee del Sheet. Va con el paso 6.
+
+## Lo que toca desde el portátil
+
+1. **Notion (Nieto):** crear una integración con permiso de **solo lectura** y compartir con ella el LOG DE MARCAS y la
+   BIBLIOTECA CERVEZA. Añadir el estado **«Más adelante»** al LOG.
+2. **La clave de esa integración:** falta un `despliegue/poner_notion.sh`, calcado de `poner_sheets.sh`. La entrega systemd
+   solo a `centro-tareas`, con el nombre `notion` (`LoadCredential`). Lo lanza Nieto.
+3. **El puente**, con copia previa de los flujos que se toquen. `CM · PUENTE` recibe la acción `cerveza.marcas-responder` y la
+   verifica como todas. Sus `parametros`:
+
+   | Campo | Qué es |
+   |---|---|
+   | `codigo` | El CODE ITEM |
+   | `respuesta` | `subir`, `aceptar`, `mas_adelante` o `rechazar` |
+   | `comentario` | Texto de Nieto, hasta 300 letras. Vacío: se deja el que haya |
+   | `pagina_log` | Página del LOG. Vacía si nadie lo había propuesto: solo se marca la BIBLIOTECA |
+   | `pagina_biblioteca` | Página de la BIBLIOTECA. Vacía si el código no está en ella: solo se toca el LOG |
+
+   | Respuesta | Estado en el LOG | `¿ARTÍCULO WEB?` | Además |
+   |---|---|---|---|
+   | `subir` | Aceptado | Sí | Publica **solo ese código** y pone `¿PUBLICADO?` |
+   | `aceptar` | Aceptado | Sí | — |
+   | `mas_adelante` | Más adelante | No | — |
+   | `rechazar` | Rechazado | No | — |
+
+   El comentario solo va a su propiedad de Notion: nunca a una expresión, a una consulta ni a un modelo.
+4. **El flujo 8**, que acepte un solo código, sin tocar los demás marcados. Es lo primero que hay que mirar: **no se sabe cómo
+   recibe hoy la orden** (paso 1).
+5. Probarlo con un flujo de prueba (`CM · PRUEBA`). Después, `conectado: true`, un commit y desplegar.
+6. **Casos de control:** los candidatos de la pestaña son los del LOG; «Aceptar» deja las dos bases cambiadas; «Subir ya»
+   con otro artículo marcado publica solo el elegido; una marca con artículo se rechaza.
 
 ## Lo que se queda fuera
 

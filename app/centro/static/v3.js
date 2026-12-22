@@ -1,5 +1,5 @@
 // Centro de mando · interfaz v3 (INTERFAZ_V3.md): la base. Utilidades, datos, armazón y pintado.
-// Orden de carga: v3-iconos, v3, v3-acceso, v3-dia, v3-hojas, v3-vistas. Arranca al final, en v3-vistas.
+// Orden de carga: v3-iconos, v3, v3-acceso, v3-dia, v3-hojas, v3-marcas, v3-vistas. Arranca al final, en v3-vistas.
 // Todo texto que llega del servidor se pinta como texto (textContent), nunca como HTML (§ A20.10).
 "use strict";
 
@@ -101,7 +101,7 @@ const S = {
   tab: { cerveza: "errores", moneys: "ciclo", transcribir: "links" },
   x: new Map(),  // cada proceso: lo de Mandos y su estado
   procesos: null, mandos: null, avisos: null, salud: null, rutinas: null, dia: null, ciclo: null, revisiones: null,
-  protocolo: null, protoLeido: null, protoFuente: null, actividad: null, enviados: null, reglas: null, llaves: null,
+  marcas: null, marcasLeido: null, marcasFuente: null, protocolo: null, protoLeido: null, protoFuente: null, actividad: null, enviados: null, reglas: null, llaves: null,
   confirmaCon: null, desfase: 0, fuente: null, leido: null, buena: null, corte: "cargando",
   ocupado: new Set(), entero: false, avVer: "sin", avTipo: "todos", grupo: "todas", mes: null,
   rut: {}, envio: { link: "", forzar: false, estado: "reposo", msg: "", en: null }, sucio: false,
@@ -194,7 +194,7 @@ async function refrescar(todo) {
   const pide = { procesos: "/api/procesos", mandos: "/api/mandos", avisos: "/api/avisos?ver=" + S.avVer, dia: "/api/dia", rutinas: "/api/rutinas" };
   if (esLento || !S.salud) pide.salud = "/api/salud";
   if (esLento || V === "moneys" || V === "mandos") pide.ciclo = "/api/ciclo";
-  if (esLento || V === "cerveza") pide.protocolo = "/api/protocolo";
+  if (esLento || V === "cerveza") { pide.protocolo = "/api/protocolo"; pide.marcas = "/api/marcas"; }
   if (V === "moneys") pide.revisiones = "/api/revisiones";
   if (V === "registro" && (esLento || !S.actividad)) pide.actividad = "/api/actividad";
   if (V === "transcribir" && (esLento || !S.enviados)) pide.enviados = "/api/enviar/ultimos";
@@ -206,6 +206,7 @@ async function refrescar(todo) {
   for (const k of ["mandos", "avisos", "rutinas", "salud", "ciclo", "actividad", "enviados", "reglas"]) if (bien(k)) S[k] = r[k].json.datos;
   if (bien("revisiones")) S.revisiones = r.revisiones.json.revisiones;
   if (bien("protocolo")) { S.protocolo = r.protocolo.json.datos; S.protoLeido = r.protocolo.json.leido_en; S.protoFuente = r.protocolo.json.fuente_estado; }
+  if (bien("marcas")) { S.marcas = r.marcas.json.datos; S.marcasLeido = r.marcas.json.leido_en; S.marcasFuente = r.marcas.json.fuente_estado; }
   if (bien("dia")) { S.dia = r.dia.json.datos; S.desfase = new Date(S.dia.ahora) - Date.now(); if (Math.abs(S.desfase) < 2e3) S.desfase = 0; }
   if (bien("procesos")) {
     S.procesos = r.procesos.json.datos.procesos;
@@ -220,7 +221,7 @@ async function refrescar(todo) {
   return true;
 }
 // Lo que se ve, en una cadena: si no cambia, no se repinta (ni se pierde el foco ni lo que se está escribiendo)
-const firma = () => JSON.stringify([S.procesos, S.mandos, S.avisos, S.rutinas, S.dia && [S.dia.hechas, S.dia.futuras], S.ciclo, S.protocolo, S.revisiones,
+const firma = () => JSON.stringify([S.procesos, S.mandos, S.avisos, S.rutinas, S.dia && [S.dia.hechas, S.dia.futuras], S.ciclo, S.protocolo, S.marcas, S.marcasLeido, S.marcasFuente, S.revisiones,
   S.actividad, S.enviados, S.salud && [S.salud.motores.map((m) => m.estado), S.salud.ultimo_claude], S.reglas, S.corte, S.v, Math.floor(ahora() / 6e4)]);
 let pintado = "";
 const escribiendo = () => { const a = document.activeElement; return a && $("cuerpo").parentElement.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox"; };

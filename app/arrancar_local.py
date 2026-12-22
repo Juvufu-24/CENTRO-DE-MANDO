@@ -51,6 +51,14 @@ def ocupado(puerto: int) -> bool:
         return s.connect_ex(("127.0.0.1", puerto)) == 0
 
 
+def ejemplo_notion() -> Path:
+    """Una copia del ejemplo de Notion para esta sesión: el puente falso la cambia al contestar en Marcas."""
+    destino = APP / "local" / "notion_marcas.json"
+    destino.parent.mkdir(exist_ok=True)
+    destino.write_bytes((APP / "simulados" / "notion_marcas.json").read_bytes())
+    return destino
+
+
 def main() -> int:
     sys.stdout.reconfigure(line_buffering=True, encoding="utf-8")
     prueba = "--autenticador-prueba" in sys.argv
@@ -77,6 +85,7 @@ def main() -> int:
         "CENTRO_MODO_LOCAL": "1", "CENTRO_CICLO_S": "5",
         "CENTRO_N8N_URL": f"http://127.0.0.1:{servicio}", "CENTRO_N8N_TOKEN_INTERNO": t["interno"],
         "CENTRO_HOJA_EJEMPLO": str(APP / "simulados" / "hoja_cerveza.json"),
+        "CENTRO_NOTION_EJEMPLO": str(ejemplo_notion()),
         "CENTRO_SALUD": str(APP.parent / "config" / "salud.local.yaml"),
         "CENTRO_TOKEN_N8N_SHA256": sha(t["emisor_n8n"]),
         "CENTRO_TOKEN_RUTINA_IDENTIFICAR_LOTE_SHA256": sha(t["emisor_rutina_lote"]),

@@ -1,0 +1,16 @@
+# Marcas desde el Centro: qué se lee de Notion y cómo se contesta (PLAN/06_TRAMO_4_PASO_A_PASO.md).
+# Las propiedades se buscan por su nombre, leído en Notion el 22/12/2026. El Centro solo lee: escribe n8n, por el puente.
+cada_min: 10
+proceso_publicar: cerveza.marcas            # el flujo 8
+proceso_proponer: cerveza.protocolo-marcas  # hoy, en el portátil
+# false hasta que CM · PUENTE tenga la acción: mientras, los botones salen apagados y lo dicen. En local, siempre true.
+conectado: false
+accion_puente: cerveza.marcas-responder
+espera_min: 30        # lo que se espera a ver la respuesta escrita en Notion
+log:
+  id: 8ad5f123-f99b-4bd0-88bd-7ae5d8f106b7
+  propiedades: {titulo: Registro, tipo: Tipo, estado: Estado, codigo: CODE ITEM, motivo: Motivo, alternativa: Después,
+                enlace: Enlace, fecha: Fecha, piezas: Piezas, comentario: Comentario de Nieto}
+biblioteca:
+  id: 01e04cb9-cc94-41aa-976f-15bfeae00538
+  propiedades: {codigo: CODE ITEM, nombre: ITEM, marca: MARCA, pulido: PULIDO, marcado: "¿ARTÍCULO WEB?", publicado: "¿PUBLICADO?"}

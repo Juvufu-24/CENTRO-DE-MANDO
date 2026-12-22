@@ -29,6 +29,7 @@ from centro.enviar import origen  # noqa: E402  la misma clasificación que el f
 
 FOTOS = 40
 PIEZAS = 31
+RESPONDER = "cerveza.marcas-responder"  # config/marcas.yaml
 
 
 def _iso():
@@ -106,6 +107,8 @@ def crear_app(entorno: dict, registro) -> Flask:
         if r.status_code != 200 or not r.json().get("valido"):
             app.logger.warning("lanzamiento no verificado: no se ejecuta nada")
             return
+        if accion == RESPONDER:
+            return contestar(params)
         p = por_accion[accion]
         estado, procesados, resumen = guion.resultado(accion, params)
         final = "error" if estado == "fallido" else "success"
@@ -115,6 +118,31 @@ def crear_app(entorno: dict, registro) -> Flask:
         evento(tok, p, "iniciado", f"{e['id']}:iniciado", lid)
         time.sleep(dura)
         evento(tok, p, estado, f"{e['id']}:{estado}", lid, procesados, resumen, int(dura))
+
+    def contestar(params):
+        """Marcas: lo que hará n8n con una respuesta. La escribe en las DOS bases, y si es «subir», publica solo ese."""
+        ruta = Path(entorno["CENTRO_NOTION_EJEMPLO"])
+
+        def cambia(**bib):
+            with guion.cerrojo:
+                d = json.loads(ruta.read_text(encoding="utf-8"))
+                for f in d["log"]:
+                    if f["pagina"] == params["pagina_log"]:
+                        f["estado"] = "Publicado" if bib.get("publicado") else {
+                            "mas_adelante": "Más adelante", "rechazar": "Rechazado"}.get(params["respuesta"], "Aceptado")
+                        f["comentario"] = params["comentario"] or f["comentario"]
+                for f in d["biblioteca"]:
+                    if f["pagina"] == params["pagina_biblioteca"]:
+                        f.update(bib)
+                nuevo = ruta.with_suffix(".tmp")
+                nuevo.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+                nuevo.replace(ruta)
+
+        time.sleep(dura)
+        cambia(marcado=params["respuesta"] in ("subir", "aceptar"))
+        if params["respuesta"] == "subir":
+            time.sleep(dura)
+            cambia(publicado=True)
 
     def rutina(tarea, params, lid):
         p = por_tarea[tarea]
@@ -131,7 +159,7 @@ def crear_app(entorno: dict, registro) -> Flask:
             return jsonify(error="no autorizado"), 401
         d = request.get_json(silent=True) or {}
         accion, params, lid = d.get("accion"), d.get("parametros") or {}, d.get("lanzamiento_id")
-        if accion not in por_accion or not isinstance(lid, str):
+        if accion not in {RESPONDER, *por_accion} or not isinstance(lid, str):
             return jsonify(error="acción fuera del catálogo"), 400  # catálogo cerrado, como el de 11.
         threading.Thread(target=ejecutar, args=(accion, params, lid), daemon=True).start()
         return jsonify(aceptado=True, accion=accion), 202

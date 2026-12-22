@@ -95,11 +95,11 @@ def api_salud():
         f = filas.get(m)
         motores.append({"motor": m, "nombre": s["nombre"], "estado": f["estado"] if f else "sin_dato",
                         "ultimo_ok": f["ultimo_ok"] if f else None, "comprobado_en": f["comprobado_en"] if f else None})
-    from .protocolo import MOTOR, NOMBRE_MOTOR
-    if MOTOR in filas:  # solo si centro-tareas lee ya el Sheet (poner_sheets.sh)
-        f = filas[MOTOR]
-        motores.append({"motor": MOTOR, "nombre": NOMBRE_MOTOR, "estado": f["estado"], "ultimo_ok": f["ultimo_ok"],
-                        "comprobado_en": f["comprobado_en"]})
+    from . import marcas, protocolo
+    for m in (protocolo, marcas):  # solo si centro-tareas los lee ya (poner_sheets.sh y la clave de Notion)
+        if f := filas.get(m.MOTOR):
+            motores.append({"motor": m.MOTOR, "nombre": m.NOMBRE_MOTOR, "estado": f["estado"],
+                            "ultimo_ok": f["ultimo_ok"], "comprobado_en": f["comprobado_en"]})
     vigilante_vivo = latido is not None and ahora - latido <= LATIDO_MAX
     peor = "rojo" if not vigilante_vivo or any(x["estado"] == "rojo" for x in motores) else \
         "ambar" if any(x["estado"] in ("ambar", "sin_dato") for x in motores) else "verde"

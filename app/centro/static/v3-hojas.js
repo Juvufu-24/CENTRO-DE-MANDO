@@ -240,6 +240,7 @@ function botonAviso(a) {
   if (a.boton === "interruptor" && x) return x.estado === "sin_senal" && tieneBoton(x) ? boton("Lanzar ahora", "play", () => lanzar(x), { mas: { disabled: !puedeLanzar() || Boolean(porqueNo(x)) } }) : boton("Ver el flujo", null, () => ficha(x.id), { clase: "sec" });
   if (a.boton === "salud") return boton("Ver los motores", null, () => ajustes(), { clase: "sec" });
   if (a.boton === "rutina") return boton("Ver la rutina", null, () => ir("mandos"), { clase: "sec" });
+  if (a.boton === "marcas") return boton("Ver marcas", null, () => { S.tab.cerveza = "marcas"; ir("cerveza"); }, { clase: "sec" });
   if (a.boton === "protocolo") return boton("Ver las piezas", null, () => { S.tab.cerveza = "errores"; ir("cerveza"); }, { clase: "sec" });
   if (x) return boton("Ver el flujo", null, () => ficha(x.id), { clase: "sec" });
   return a.tipo === "Acceso" ? boton("Ver las llaves", null, () => ajustes(), { clase: "sec" }) : null;
@@ -266,7 +267,7 @@ function abreAviso(a) {
 }
 
 /* Qué suena: las diez reglas, en tres grupos (P-5) */
-const GRUPOS_REGLAS = [["Fallos", FALLOS], ["Te toca", ["rev", "rech", "tra"]], ["Informativos", ["rut", "lan", "prot"]]];
+const GRUPOS_REGLAS = [["Fallos", FALLOS], ["Te toca", ["rev", "marc", "rech", "tra"]], ["Informativos", ["rut", "lan", "prot"]]];
 const VALORES_REGLA = [["suena", "Suena"], ["silencio", "En silencio"], ["registro", "Solo registro"]];
 function queSuena() {
   const caja = h("div", {}), d = S.reglas;

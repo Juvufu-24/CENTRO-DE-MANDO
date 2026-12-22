@@ -1,0 +1,21 @@
+{
+ "log": [
+  {"pagina": "log-1", "url": "https://www.notion.so/ejemplo-log-1", "titulo": "Marca Alba: artículo de ET-90001", "tipo": "Candidato artículo", "estado": "Pendiente", "codigo": "ET-90001", "motivo": "25 piezas y 4 artículos pulidos. Se elige este porque cuenta la fundación de la casa.", "alternativa": "Alternativa: CP-90011", "enlace": "https://www.notion.so/ejemplo-1", "fecha": "2026-10-27", "piezas": 25, "comentario": ""},
+  {"pagina": "log-2", "url": "https://www.notion.so/ejemplo-log-2", "titulo": "Marca Brisa: artículo de CP-90002", "tipo": "Candidato artículo", "estado": "Aceptado", "codigo": "CP-90002", "motivo": "19 piezas. Artículo de marca, desde 1664.", "alternativa": "", "enlace": "https://www.notion.so/ejemplo-2", "fecha": "2026-10-20", "piezas": 19, "comentario": "Aceptada, es perfecta"},
+  {"pagina": "log-3", "url": "https://www.notion.so/ejemplo-log-3", "titulo": "Marca Cierzo: artículo de ET-90003", "tipo": "Candidato artículo", "estado": "Más adelante", "codigo": "ET-90003", "motivo": "15 piezas.", "alternativa": "", "enlace": "https://www.notion.so/ejemplo-3", "fecha": "2026-10-20", "piezas": 15, "comentario": "En la recámara"},
+  {"pagina": "log-4", "url": "https://www.notion.so/ejemplo-log-4", "titulo": "Marca Duna: artículo de CP-90004", "tipo": "Candidato artículo", "estado": "Aceptado", "codigo": "CP-90004", "motivo": "12 piezas.", "alternativa": "", "enlace": "https://www.notion.so/ejemplo-4", "fecha": "2026-11-17", "piezas": 12, "comentario": ""},
+  {"pagina": "log-5", "url": "https://www.notion.so/ejemplo-log-5", "titulo": "CP-90020: la foto y el nombre no coinciden", "tipo": "Conflicto", "estado": "Pendiente", "codigo": "CP-90020", "motivo": "La etiqueta dice una marca y el Sheet otra.", "alternativa": "", "enlace": null, "fecha": "2026-11-17", "piezas": 1, "comentario": ""},
+  {"pagina": "log-6", "url": "https://www.notion.so/ejemplo-log-6", "titulo": "Marca Erial: sin artículo de marca", "tipo": "Candidato artículo", "estado": "Rechazado", "codigo": "CP-90005", "motivo": "Es un artículo de producto, no de marca.", "alternativa": "", "enlace": "https://www.notion.so/ejemplo-5", "fecha": "2026-10-27", "piezas": 13, "comentario": ""}
+ ],
+ "biblioteca": [
+  {"pagina": "bib-1", "url": "https://www.notion.so/ejemplo-1", "codigo": "ET-90001", "nombre": "Alba Selecta", "marca": "Marca Alba", "pulido": true, "marcado": false, "publicado": false},
+  {"pagina": "bib-2", "url": "https://www.notion.so/ejemplo-2", "codigo": "CP-90002", "nombre": "Brisa 1664", "marca": "Marca Brisa", "pulido": true, "marcado": false, "publicado": false},
+  {"pagina": "bib-3", "url": "https://www.notion.so/ejemplo-3", "codigo": "ET-90003", "nombre": "Cierzo Pilsner", "marca": "Marca Cierzo", "pulido": true, "marcado": false, "publicado": false},
+  {"pagina": "bib-4", "url": "https://www.notion.so/ejemplo-4", "codigo": "CP-90004", "nombre": "Duna Lager", "marca": "Marca Duna", "pulido": true, "marcado": true, "publicado": false},
+  {"pagina": "bib-5", "url": "https://www.notion.so/ejemplo-5", "codigo": "CP-90005", "nombre": "Erial Doble", "marca": "Marca Erial", "pulido": true, "marcado": false, "publicado": false},
+  {"pagina": "bib-6", "url": "https://www.notion.so/ejemplo-6", "codigo": "CP-90006", "nombre": "Faro Rubia", "marca": "Marca Faro", "pulido": true, "marcado": true, "publicado": true},
+  {"pagina": "bib-7", "url": "https://www.notion.so/ejemplo-7", "codigo": "ET-90007", "nombre": "Faro Tostada", "marca": "Marca Faro", "pulido": true, "marcado": false, "publicado": false},
+  {"pagina": "bib-8", "url": "https://www.notion.so/ejemplo-8", "codigo": "ET-90008", "nombre": "Garúa Negra", "marca": "Marca Garúa", "pulido": false, "marcado": false, "publicado": false},
+  {"pagina": "bib-9", "url": "https://www.notion.so/ejemplo-9", "codigo": "ET-90009", "nombre": "Halo Blanca", "marca": "Marca Halo", "pulido": true, "marcado": false, "publicado": false}
+ ]
+}

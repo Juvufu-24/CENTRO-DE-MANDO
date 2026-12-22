@@ -49,6 +49,7 @@ REGLAS = [
     {"k": "tra", "n": "Transcripción rechazada", "def": "suena", "grave": False},
     {"k": "lan", "n": "Lanzado desde el Centro", "def": "registro", "grave": False},
     {"k": "rech", "n": "Orden rechazada por su flujo", "def": "suena", "grave": False},
+    {"k": "marc", "n": "Marcas: te esperan o no han llegado", "def": "suena", "grave": False},
     {"k": "prot", "n": "Código nuevo en protocolo", "def": "silencio", "grave": False},
 ]
 VALORES = {"suena", "silencio", "registro"}
