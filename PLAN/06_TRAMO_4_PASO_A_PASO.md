@@ -161,7 +161,7 @@ Después del ciclo completo de Nieto y sin ninguna ejecución real de MONEYS sin
   minutos no aparece, avisa.
 - No deja subir: un artículo sin pulir, uno que ya está, una marca que ya tiene artículo (o ya tiene otro marcado), con el
   flujo 8 apagado o en marcha, ni con una lectura vieja de Notion.
-- **Los botones salen apagados** hasta que `conectado` sea `true` en `config/marcas.yaml`.
+- Los botones se encienden con `conectado: true` en `config/marcas.yaml` (23/12, con el puente y el flujo 8 ya publicados).
 - No enseña la foto del candidato: Notion no la tiene y el Centro no la lee del Sheet. Va con el paso 6.
 
 ## Lo que toca desde el portátil

@@ -3,8 +3,8 @@
 cada_min: 10
 proceso_publicar: cerveza.marcas            # el flujo 8
 proceso_proponer: cerveza.protocolo-marcas  # hoy, en el portátil
-# false hasta que CM · PUENTE tenga la acción: mientras, los botones salen apagados y lo dicen. En local, siempre true.
-conectado: false
+# CM · PUENTE tiene la acción desde el 23/12/2026. Con false, los botones salen apagados y lo dicen.
+conectado: true
 accion_puente: cerveza.marcas-responder
 espera_min: 30        # lo que se espera a ver la respuesta escrita en Notion
 log:
