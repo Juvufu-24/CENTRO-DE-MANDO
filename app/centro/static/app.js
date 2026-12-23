@@ -629,7 +629,8 @@ function eligeParametros(m, re, mes) {
     let el;
     if (p.tipo === "lista") el = h("select", { "aria-label": p.nombre }, p.valores.map((v) => h("option", { value: v, text: v })));
     else if (p.tipo === "entero") el = h("input", { type: "number", inputmode: "numeric", min: p.min, max: p.max, step: 1, "aria-label": p.nombre, required: true });
-    else el = h("input", { type: "file", accept: p.extension, "aria-label": p.nombre, required: true });
+    // Sin `accept`: en Android puede dejar un .csv en gris (ver v3-hojas.js)
+    else el = h("input", { type: "file", "aria-label": p.nombre, required: true });
     return { p, el };
   });
   // El CSV no dice de qué mes es: lo dice Nieto, entre los meses abiertos de la guía
