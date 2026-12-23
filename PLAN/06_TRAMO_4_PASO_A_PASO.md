@@ -42,8 +42,8 @@ programadas de claude.ai y en este repositorio.
 puede antes: sale cuando esté pulido. El BARRIDO también corre a las 02:00, así que lo que cree esa noche puede quedar para
 el martes siguiente.
 
-**Sin comprobar desde la nube:** si el flujo 8 está encendido hoy, si sigue con su límite de 2 por vez y si la tarea del
-portátil sigue apagada.
+**Comprobado desde el portátil el 23/12:** el flujo 8 está apagado, con su límite de 2 por vez, y la tarea del portátil sigue
+apagada.
 
 ## Cómo quedaría
 
@@ -168,7 +168,7 @@ Después del ciclo completo de Nieto y sin ninguna ejecución real de MONEYS sin
 
 1. **Notion (Nieto):** crear una integración con permiso de **solo lectura** y compartir con ella el LOG DE MARCAS y la
    BIBLIOTECA CERVEZA. Añadir el estado **«Más adelante»** al LOG.
-2. **La clave de esa integración:** falta un `despliegue/poner_notion.sh`, calcado de `poner_sheets.sh`. La entrega systemd
+2. **La clave de esa integración:** `bash despliegue/poner_notion.sh`, después de desplegar. La entrega systemd
    solo a `centro-tareas`, con el nombre `notion` (`LoadCredential`). Lo lanza Nieto.
 3. **El puente**, con copia previa de los flujos que se toquen. `CM · PUENTE` recibe la acción `cerveza.marcas-responder` y la
    verifica como todas. Sus `parametros`:
@@ -189,8 +189,9 @@ Después del ciclo completo de Nieto y sin ninguna ejecución real de MONEYS sin
    | `rechazar` | Rechazado | No | — |
 
    El comentario solo va a su propiedad de Notion: nunca a una expresión, a una consulta ni a un modelo.
-4. **El flujo 8**, que acepte un solo código, sin tocar los demás marcados. Es lo primero que hay que mirar: **no se sabe cómo
-   recibe hoy la orden** (paso 1).
+   Hoy el puente solo admite listas cerradas, números y el CSV: hay que añadir texto validado para estos campos.
+4. **El flujo 8**, que acepte un solo código, sin tocar los demás marcados. Leído en n8n el 23/12: está **apagado**; de la
+   llamada solo usa `origen`; coge los 2 primeros marcados, pulidos y sin publicar; en Notion solo escribe `¿PUBLICADO?`.
 5. Probarlo con un flujo de prueba (`CM · PRUEBA`). Después, `conectado: true`, un commit y desplegar.
 6. **Casos de control:** los candidatos de la pestaña son los del LOG; «Aceptar» deja las dos bases cambiadas; «Subir ya»
    con otro artículo marcado publica solo el elegido; una marca con artículo se rechaza.
