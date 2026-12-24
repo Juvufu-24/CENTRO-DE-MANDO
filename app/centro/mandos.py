@@ -19,7 +19,7 @@ ACCIONES = {
     "todos.apagar": "Apagaste todos", "horario.encender": "Encendiste el horario de",
     "horario.apagar": "Apagaste el horario de", "lanzamiento": "Lanzaste", "rutina.empezada": "Empezaste la rutina",
     "protocolo.encender": "El protocolo encendió", "protocolo.apagar": "El protocolo volvió a apagar",
-    "rutina.cancelada": "Cancelaste la rutina", "enviar": "Enviaste a la cola", "llave.registrada": "Registraste una llave",
+    "rutina.cancelada": "Cancelaste la rutina", "enviar": "Enviaste a la cola", "marcas.responder": "Contestaste en marcas", "llave.registrada": "Registraste una llave",
     "llave.revocada": "Revocaste una llave", "aviso.resuelto_a_mano": "Resolviste un aviso a mano",
     "aviso.reabierto": "Reabriste un aviso", "ajuste": "Cambiaste qué suena",
     "revision": "Cerraste una revisión", "desbloqueo": "Saltaste un bloqueo", "ciclo.confirmar": "Corregiste la guía",

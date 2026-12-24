@@ -73,6 +73,8 @@ cinco hijos siguen vivos y hay que pararlos a mano.
   bloqueada una y cómo saltarlo, y el cierre del mes.
 - **Protocolo** (pestaña Cerveza): los códigos pendientes de identificar o revisar, con su historia. En
   local lee `simulados/hoja_cerveza.json`.
+- **Marcas** (pestaña Cerveza): la semana por fases, los candidatos y contestarlos. En local usa una copia de
+  `simulados/notion_marcas.json`, que el puente falso cambia al contestar.
 
 ## Pruebas
 
@@ -111,6 +113,7 @@ Las variables, sin valores, están en `.env.example` (raíz del repositorio). `C
 | `centro/ciclo.py`, `../config/ciclos/moneys-mensual.yaml` | La guía del ciclo: estado, bloqueos, desbloqueo y cierre | C-MON-GUIA, C-MON-BLOQ, C-MON-DESBLOQ, A26 |
 | `centro/revisiones.py` | Revisiones de Nieto | C-REV, A11.5 |
 | `centro/protocolo.py`, `centro/sheets.py`, `../config/protocolo.yaml` | Protocolo de Cerveza y la lectura del Sheet | C-CER-PROT, C-CAB-CER, A26 |
+| `centro/marcas.py`, `centro/notion.py`, `../config/marcas.yaml` | Marcas: la lectura de Notion y la respuesta única | `PLAN/06` |
 | `centro/mandos.py` | Lo que pintan Mandos y Registro | interfaz v2 |
 | `centro/salud.py`, `../config/salud.yaml` | Sondas y pie de salud | C-ARM-PIE, A12 |
 | `centro/mantenimiento.py` | Retención y copias | A4, A20.12 |

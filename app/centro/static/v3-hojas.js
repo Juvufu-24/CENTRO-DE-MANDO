@@ -50,7 +50,9 @@ function eligeParametros(x, mes) {
     const id = "par" + i;
     const el = p.tipo === "lista" ? h("select", { class: "bus", id }, p.valores.map((v) => h("option", { value: v, text: v })))
       : p.tipo === "entero" ? h("input", { class: "bus", id, type: "number", inputmode: "numeric", min: p.min, max: p.max, step: 1 })
-        : h("input", { class: "bus", id, type: "file", accept: p.extension });
+        // Sin `accept`: Android filtra por el tipo que cada app le pone al archivo y puede dejar un .csv en gris.
+        // La extensión se comprueba al seguir, aquí y en el servidor.
+        : h("input", { class: "bus", id, type: "file" });
     return { p, el, id };
   });
   // El CSV no dice de qué mes es: lo dice Nieto, entre los meses abiertos de la guía
@@ -240,6 +242,7 @@ function botonAviso(a) {
   if (a.boton === "interruptor" && x) return x.estado === "sin_senal" && tieneBoton(x) ? boton("Lanzar ahora", "play", () => lanzar(x), { mas: { disabled: !puedeLanzar() || Boolean(porqueNo(x)) } }) : boton("Ver el flujo", null, () => ficha(x.id), { clase: "sec" });
   if (a.boton === "salud") return boton("Ver los motores", null, () => ajustes(), { clase: "sec" });
   if (a.boton === "rutina") return boton("Ver la rutina", null, () => ir("mandos"), { clase: "sec" });
+  if (a.boton === "marcas") return boton("Ver marcas", null, () => { S.tab.cerveza = "marcas"; ir("cerveza"); }, { clase: "sec" });
   if (a.boton === "protocolo") return boton("Ver las piezas", null, () => { S.tab.cerveza = "errores"; ir("cerveza"); }, { clase: "sec" });
   if (x) return boton("Ver el flujo", null, () => ficha(x.id), { clase: "sec" });
   return a.tipo === "Acceso" ? boton("Ver las llaves", null, () => ajustes(), { clase: "sec" }) : null;
@@ -266,7 +269,7 @@ function abreAviso(a) {
 }
 
 /* Qué suena: las diez reglas, en tres grupos (P-5) */
-const GRUPOS_REGLAS = [["Fallos", FALLOS], ["Te toca", ["rev", "rech", "tra"]], ["Informativos", ["rut", "lan", "prot"]]];
+const GRUPOS_REGLAS = [["Fallos", FALLOS], ["Te toca", ["rev", "marc", "rech", "tra"]], ["Informativos", ["rut", "lan", "prot"]]];
 const VALORES_REGLA = [["suena", "Suena"], ["silencio", "En silencio"], ["registro", "Solo registro"]];
 function queSuena() {
   const caja = h("div", {}), d = S.reglas;

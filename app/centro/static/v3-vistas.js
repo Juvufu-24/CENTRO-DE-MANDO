@@ -328,7 +328,8 @@ const VISTA = {
     const partes = [a.length ? pl(a.length, "flujo", "flujos") : "", n ? pl(n, "pieza", "piezas") : ""].filter(Boolean);
     const c = [cab(partes.length ? partes.join(" y ") + (a.length + n === 1 ? " pide atención" : " piden atención") : "Cerveza va bien", (a.length ? "Los flujos se relanzan desde aquí." : "Los flujos van bien.") + (n ? " Las piezas se arreglan en el Sheet maestro." : ""),
       h("div", { class: "acc" }, boton("Publicar fotos", "publicar", () => ir("mandos"), { clase: "blanco gr" }), DATOS.coleccion ? enlace(DATOS.coleccion, "Ver la web", "linea gr") : null)), fig(true)];
-    const tabs = pest("cerveza", [["errores", "Errores", a.length + n], ["dia", "Su día"], ["flujos", "Flujos"]]);
+    const tabs = pest("cerveza", [["errores", "Errores", a.length + n], ["marcas", "Marcas", porDecidir()], ["dia", "Su día"], ["flujos", "Flujos"]]);
+    if (t === "marcas") return vistaMarcas(tabs);
     if (t === "dia") return [c, [tabs, h("div", { class: "uno" }, jornada("cerveza"))]];
     if (t === "flujos") return [c, [tabs, h("div", { class: "uno" }, grupoFlujos("cerveza"))]];
     if (!d) return [c, [tabs, cargando()[1]]];

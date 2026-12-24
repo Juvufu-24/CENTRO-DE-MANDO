@@ -80,6 +80,8 @@ Propuesta: en el proyecto nuevo, código, pruebas y documentos; en el portátil,
 
 ### Tramo 4 · Al final
 
+Paso a paso propuesto para los bloques 1 y 2 (22/12/2026): `06_TRAMO_4_PASO_A_PASO.md`.
+
 1. **Claude en la nube y en el portátil**, lo que queda del hito 6: marcas, armonización, formato, cola del
    portátil y consultas.
 2. **Formularios de Cerveza** (sección «Al final», más abajo) y las **cifras de MONEYS** (C-CAB-MON).
