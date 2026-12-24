@@ -323,6 +323,11 @@ def test_proponer_es_una_rutina_de_la_nube_que_solo_escribe_en_notion(app, clien
     assert "no está conectada" in x["sin_conectar"]                         # y sin su clave, no se ofrece
 
 
+# El texto de las rutinas no se sube al servidor: allí no hay nada que comparar
+con_textos = pytest.mark.skipif(not (RAIZ_REPO / "rutinas-claude").is_dir(), reason="sin rutinas-claude/")
+
+
+@con_textos
 @pytest.mark.parametrize("tarea, proceso", [("proponer-marcas", "cerveza.protocolo-marcas"),
                                             ("identificar-lote-cerveza", "cerveza.identificar-lote")])
 def test_el_texto_de_la_rutina_y_el_registro_dicen_lo_mismo(app, tarea, proceso):
@@ -336,6 +341,7 @@ def test_el_texto_de_la_rutina_y_el_registro_dicen_lo_mismo(app, tarea, proceso)
     assert re.search(rf"TAREA={tarea}; EMISOR=([\w-]+)\s+VAR={var};", script)
 
 
+@con_textos
 def test_la_rutina_lee_las_mismas_bases_que_el_centro(cfg):
     texto = (RAIZ_REPO / "rutinas-claude" / "proponer-marcas.md").read_text(encoding="utf-8")
     assert cfg["log"]["id"] in texto and cfg["biblioteca"]["id"] in texto

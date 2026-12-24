@@ -121,12 +121,12 @@ previa. Crear rutinas en claude.ai y poner secretos es de Nieto.
 - La tarea del portátil se queda apagada: nunca las dos.
 - **Hecho cuando** hay candidatos nuevos en la pestaña con el portátil apagado. *Caso de control:* no repite uno rechazado.
 
-**Construido el 24/12/2026, sin desplegar.** El texto de la rutina, en `rutinas-claude/proponer-marcas.md`; el botón «Pedir
+**En producción desde el 24/12/2026** (c50a88b), con el botón apagado hasta conectar la rutina. El texto de la rutina, en `rutinas-claude/proponer-marcas.md`; el botón «Pedir
 candidatos», en la pestaña. Lee por los conectores de Notion y Drive, sin la clave de Cerveza. No escribe en el Sheet ni en la
 Biblioteca. Nunca deja más de 5 sin contestar, y una marca en «Más adelante» se queda quieta hasta que Nieto la recupere.
 Ensayado a mano con los datos reales, sin escribir: con Kronenbourg pendiente, saldrían Leffe (ET-00018), Żywiec (ET-00044),
 Bavaria (CP-00048) y El Águila (CP-01703); Cruzcampo, Voll-Damm y Super Bock se saltan, porque no tienen artículo de marca.
-Para encenderlo: desplegar, crear la rutina en claude.ai y `bash despliegue/poner_rutina.sh marcas` (los dos últimos, Nieto).
+Falta, de Nieto: crear la rutina en claude.ai y `bash despliegue/poner_rutina.sh marcas` (`GUIA_TAREAS_NIETO.md`, T10 bis).
 
 ### Paso 6 · Foto insignia de una marca
 

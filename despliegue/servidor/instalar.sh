@@ -71,8 +71,14 @@ codigo)
   timeout 600 /opt/centro/.venv/bin/pip install -q -r /opt/centro/codigo/app/requirements.txt && ok "dependencias instaladas" || para "pip falló"
   echo "== Tests en el servidor (copia temporal, base temporal)"
   T=$(mktemp -d); cp -a /opt/centro/codigo/. "$T/"
-  ( cd "$T" && timeout 900 /opt/centro/.venv/bin/python -m pytest app -q -p no:anyio -p no:cacheprovider 2>&1 | tail -3 )
+  ( cd "$T" && timeout 900 /opt/centro/.venv/bin/python -m pytest app -q -p no:anyio -p no:cacheprovider 2>&1 | tail -3; exit "${PIPESTATUS[0]}" ); PRUEBAS=$?
   rm -rf "$T"
+  if [ $PRUEBAS -ne 0 ]; then  # los servicios no se han reiniciado: se vuelve al código de antes y se para
+    if [ -d "/opt/centro/codigo.viejo-$F" ]; then
+      rm -rf /opt/centro/codigo && mv "/opt/centro/codigo.viejo-$F" /opt/centro/codigo && ok "vuelve el código de antes"
+    fi
+    para "fallan pruebas en el servidor: no se despliega $SHA"
+  fi
   ;;
 servicios)
   if [ ! -f /etc/centro/comun.env ]; then
