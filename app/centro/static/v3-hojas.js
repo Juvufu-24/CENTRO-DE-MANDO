@@ -121,7 +121,7 @@ async function cambiaHorario(x) {
   const on = !x.programado;
   const r = await conHuella((p) => api("POST", "/api/horarios/" + encodeURIComponent(x.id) + "/interruptor", { encender: on }, conPermiso(p)),
     (on ? "Encender" : "Apagar") + " el horario de " + x.corto, { proyecto: x.proyecto, riesgo: on ? x.ojo_encender : x.ojo_apagar,
-      lista: on ? ["La lanzará el Centro " + x.horario + ".", "Se queda así hasta que lo cambies tú."] : ["Dejará de salir sola. A mano y dentro de «Publicar fotos» sigue funcionando."] });
+      lista: on ? ["La lanzará el Centro " + x.horario + ".", "Se queda así hasta que lo cambies tú."] : [x.id === "cerveza.identificar-lote" ? "Dejará de salir sola. A mano y dentro de «Publicar fotos» sigue funcionando." : "Dejará de salir sola. A mano sigue funcionando."] });
   if (!r) return;
   avisa(r.status === 200 ? x.corto + ": horario " + (r.json.programado ? "encendido." : "apagado.") : x.corto + ": " + motivoDe(r, "no se pudo cambiar el horario"), r.status !== 200);
   await refrescar(true); pinta();

@@ -144,11 +144,32 @@ def crear_app(entorno: dict, registro) -> Flask:
             time.sleep(dura)
             cambia(publicado=True)
 
+    def proponer():
+        """Marcas: lo que hará la rutina de Claude, una fila pendiente en el LOG por cada marca sin artículo."""
+        ruta = Path(entorno["CENTRO_NOTION_EJEMPLO"])
+        with guion.cerrojo:
+            d = json.loads(ruta.read_text(encoding="utf-8"))
+            usadas = {b["marca"] for b in d["biblioteca"] if b["marcado"] or b["publicado"]
+                      or any(f["codigo"] == b["codigo"] for f in d["log"])}
+            nuevos = [b for b in d["biblioteca"] if b["pulido"] and b["marca"] not in usadas][:5]
+            for b in nuevos:
+                d["log"].append({"pagina": f"log-{b['codigo']}", "url": b["url"], "titulo": f"{b['marca']}: artículo de {b['codigo']}",
+                                 "tipo": "Candidato artículo", "estado": "Pendiente", "codigo": b["codigo"], "alternativa": "",
+                                 "motivo": "12 piezas. Cuenta la historia de la casa.", "enlace": b["url"], "fecha": _iso()[:10],
+                                 "piezas": 12, "comentario": ""})
+            nuevo = ruta.with_suffix(".tmp")
+            nuevo.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+            nuevo.replace(ruta)
+        return len(nuevos)
+
     def rutina(tarea, params, lid):
         p = por_tarea[tarea]
         tok = tokens_rutina.get(tarea, "")
         evento(tok, p, "iniciado", f"{lid}:iniciado", lid)
         time.sleep(dura * 1.5)
+        if tarea == "proponer-marcas":
+            n = proponer()
+            return evento(tok, p, "completado" if n else "sin_pendientes", f"{lid}:fin", lid, n, f"{n} candidatos nuevos", int(dura * 1.5))
         res = {"identificar-lote-cerveza": (FOTOS, "40 fotos · 6 sin identificar · 2 grupos repetidos"),
                "transcripciones": (2, "2 transcripciones con formato")}.get(tarea, (None, "Hecho"))
         evento(tok, p, "completado", f"{lid}:completado", lid, res[0], res[1], int(dura * 1.5))

@@ -70,7 +70,8 @@ def main() -> int:
         print(f"Puertos ocupados: {en_uso}. ¿Hay otro arranque local en marcha? Páralo o usa --desplazar 100.")
         return 2
     t = {k: secrets.token_urlsafe(32) for k in
-         ("n8n_api", "interno", "emisor_n8n", "emisor_rutina_lote", "emisor_rutina_formato", "puente", "nube")}
+         ("n8n_api", "interno", "emisor_n8n", "emisor_rutina_lote", "emisor_rutina_marcas",
+          "emisor_rutina_formato", "puente", "nube")}
     contrasena = secrets.token_urlsafe(18)
     sys.path.insert(0, str(APP))
     from centro.acceso import hash_clave
@@ -89,11 +90,14 @@ def main() -> int:
         "CENTRO_SALUD": str(APP.parent / "config" / "salud.local.yaml"),
         "CENTRO_TOKEN_N8N_SHA256": sha(t["emisor_n8n"]),
         "CENTRO_TOKEN_RUTINA_IDENTIFICAR_LOTE_SHA256": sha(t["emisor_rutina_lote"]),
+        "CENTRO_TOKEN_RUTINA_PROPONER_MARCAS_SHA256": sha(t["emisor_rutina_marcas"]),
         "CENTRO_TOKEN_RUTINA_FORMATO_SHA256": sha(t["emisor_rutina_formato"]),
         "CENTRO_PUENTE_URL": f"http://127.0.0.1:{puente_p}/webhook/centro-mando", "CENTRO_PUENTE_TOKEN": t["puente"],
         "CENTRO_TOKEN_PUENTE_SHA256": sha(t["puente"]),
         **{f"CENTRO_RUTINA_{n}_URL": f"http://127.0.0.1:{puente_p}/v1/claude_code/routines/{r}/fire"
-           for n, r in (("IDENTIFICAR_LOTE_CERVEZA", "identificar-lote-cerveza"), ("TRANSCRIPCIONES", "transcripciones"))},
+           for n, r in (("IDENTIFICAR_LOTE_CERVEZA", "identificar-lote-cerveza"), ("PROPONER_MARCAS", "proponer-marcas"),
+                        ("TRANSCRIPCIONES", "transcripciones"))},
+        "CENTRO_RUTINA_PROPONER_MARCAS_TOKEN": t["nube"],
         "CENTRO_RUTINA_IDENTIFICAR_LOTE_CERVEZA_TOKEN": t["nube"], "CENTRO_RUTINA_TRANSCRIPCIONES_TOKEN": t["nube"],
         "CENTRO_COLA_WEBHOOK": f"http://127.0.0.1:{puente_p}/webhook/cola-transcripcion",
     })
@@ -102,6 +106,7 @@ def main() -> int:
     puente = {"CENTRO_URL": f"http://127.0.0.1:{web}", "N8N_URL": f"http://127.0.0.1:{n8n}", "N8N_API_KEY": t["n8n_api"],
               "PUENTE_TOKEN": t["puente"], "EMISOR_N8N_TOKEN": t["emisor_n8n"], "CLAUDE_NUBE_TOKEN": t["nube"],
               "TOKENS_RUTINA": json.dumps({"identificar-lote-cerveza": t["emisor_rutina_lote"],
+                                           "proponer-marcas": t["emisor_rutina_marcas"],
                                            "transcripciones": t["emisor_rutina_formato"]})}
     piezas = [
         ("n8n-simulado", [sys.executable, str(APP / "simulados" / "n8n_falso.py")], {"N8N_API_KEY": t["n8n_api"]}),

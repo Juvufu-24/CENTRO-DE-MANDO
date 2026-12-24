@@ -144,6 +144,7 @@ const puedeApuntar = () => S.corte !== "red" && S.corte !== "centro" && S.corte 
 function porqueNo(x) {
   if (x.motor === "claude-portatil") return "Corre en el portátil, y hoy no hay nada que recoja esa cola. Se lanza desde el portátil.";
   if (!x.lanzable) return mayus(punto(x.motivo_no || "No se lanza desde aquí"));
+  if (x.sin_conectar) return mayus(punto(x.sin_conectar));
   if (x.estado === "en_curso") return "Ya está en curso.";
   if (x.publicado === false) return "Está apagado. Enciéndelo para poder lanzarlo.";
   return null;

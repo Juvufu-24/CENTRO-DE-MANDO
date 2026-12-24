@@ -83,6 +83,11 @@ def toca(c, cfg: dict, ahora: datetime) -> bool:
     intento = db.leer_iso(f["intentado_en"])
     if f["pedido_en"] and db.leer_iso(f["pedido_en"]) > intento:
         return True
+    # Claude acaba de proponer: se lee ya, sin esperar a la siguiente vuelta
+    propuso = c.execute("SELECT MAX(recibido_en) FROM eventos WHERE proceso = ? AND estado IN ('completado', 'parcial')",
+                        (cfg["proceso_proponer"],)).fetchone()[0]
+    if propuso and db.leer_iso(propuso) > intento:
+        return True
     # Con una respuesta en camino se mira cada minuto, para enseñarla hecha cuanto antes
     en_vuelo = c.execute("SELECT 1 FROM marcas_respuestas WHERE estado = 'enviada'").fetchone()
     espera = timedelta(minutes=1) if f["error"] or en_vuelo else timedelta(minutes=cfg["cada_min"])
