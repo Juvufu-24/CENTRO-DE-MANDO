@@ -1,5 +1,8 @@
 # C-CMD-MARCAS — Cerveza · Protocolo de marcas
 
+> **Sustituida el 24/12/2026** por el paso 5 de `PLAN/06_TRAMO_4_PASO_A_PASO.md`: propone Claude en la nube, sin tocar el
+> Sheet. Lo de abajo describe la tarea del portátil, que sigue apagada.
+
 **Cubre:** C-CMD-MARCAS. Recorrido común en `C-CMD.md`.
 
 **Qué ve y qué hace Nieto.** Un botón «Protocolo de marcas» (etiqueta «portátil»); lo toca, confirma

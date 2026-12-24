@@ -10,7 +10,7 @@ from . import acceso, ciclo, db
 from .cron import describir
 from .estados import calcular, cuando, fuente_estado, proxima, situaciones, NOMBRES
 from .interruptores import AMBITOS, estado_maestro
-from .lanzar import entrada
+from .lanzar import entrada, sin_conectar
 
 bp = Blueprint("mandos", __name__)
 
@@ -72,6 +72,7 @@ def mandos():
     for p in registro:
         d = proyectos.setdefault(p.proyecto, {"flujos": [], "candados": [], "sub": [], "claude": []})
         it = item(p, sit[p.id], leidos, ahora)
+        it["sin_conectar"] = sin_conectar(app, p)
         if p.motor == "n8n":
             grupo = {"normal": "flujos", "siempre": "candados", "ninguno": "sub"}[p.interruptor]
             d[grupo].append(it)

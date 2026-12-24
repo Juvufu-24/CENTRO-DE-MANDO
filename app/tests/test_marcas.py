@@ -1,12 +1,15 @@
 """Marcas: qué se deduce de Notion, la respuesta única y lo que nunca debe pasar."""
 import json
+import re
 from datetime import timedelta
 
 import pytest
 
 from centro import acceso, db, marcas, vigilante
+from centro.eventos import guardar
 from centro.notion import VERSION, LectorNotion
 from centro.sheets import ErrorLectura
+from conftest import RAIZ_REPO
 from test_lanzar import _verificar, puente  # noqa: F401 (fixture)
 
 
@@ -284,6 +287,59 @@ class Sesion:
 
 
 BASE = {"id": "abc", "propiedades": {"codigo": "CODE ITEM", "estado": "Estado", "ok": "PULIDO", "dia": "Fecha", "n": "Piezas"}}
+
+
+# ───────── Claude propone, desde la nube ─────────
+
+def _propuso(config, reloj, estado):
+    c = db.conectar(config.db)
+    guardar(c, "rutina-proponer-marcas", {"id_evento": f"{estado}:{reloj.dt}", "proceso": "cerveza.protocolo-marcas",
+            "proyecto": "cerveza", "estado": estado, "ocurrido_en": db.iso(reloj.dt), "recibido_en": db.iso(reloj.dt)})
+    c.close()
+
+
+def test_al_acabar_de_proponer_se_lee_notion_sin_esperar(config, pasa, notion, reloj, cliente):
+    pasa()
+    reloj.dt += timedelta(seconds=30)
+    _propuso(config, reloj, "completado")
+    notion.log.append(log("ET-00009", "Pendiente"))
+    assert pasa(1) == ["ET-00009"]
+    assert "ET-00009" in {a["codigo"] for a in cliente.get("/api/marcas").get_json()["datos"]["decidir"]}
+    assert pasa(1) is None  # ya leído: vuelve a su ritmo
+
+
+def test_si_no_ha_propuesto_nada_no_hay_prisa(config, pasa, reloj):
+    pasa()
+    reloj.dt += timedelta(seconds=30)
+    _propuso(config, reloj, "sin_pendientes")
+    assert pasa(1) is None
+
+
+def test_proponer_es_una_rutina_de_la_nube_que_solo_escribe_en_notion(app, cliente):
+    p = app.config["REGISTRO"].get("cerveza.protocolo-marcas")
+    assert p.motor == "claude-nube" and p["escribe"] == ["notion"] and p["gasta"] == ["cuota_claude"]
+    x = next(x for x in cliente.get("/api/mandos").get_json()["datos"]["proyectos"]["cerveza"]["claude"] if x["id"] == p.id)
+    assert x["programado"] is False and x["pide_huella"]                    # el horario nace apagado (P10)
+    assert "no está conectada" in x["sin_conectar"]                         # y sin su clave, no se ofrece
+
+
+@pytest.mark.parametrize("tarea, proceso", [("proponer-marcas", "cerveza.protocolo-marcas"),
+                                            ("identificar-lote-cerveza", "cerveza.identificar-lote")])
+def test_el_texto_de_la_rutina_y_el_registro_dicen_lo_mismo(app, tarea, proceso):
+    texto = (RAIZ_REPO / "rutinas-claude" / f"{tarea}.md").read_text(encoding="utf-8").split("---8<---")[1]
+    p = app.config["REGISTRO"].get(proceso)
+    assert p["claude"]["tarea"] == tarea and f'"proceso": "{proceso}"' in texto
+    for estado in p["confirma"]["ok"] + p["confirma"]["parcial"] + p["confirma"]["fallo"]:
+        assert f"- `{estado}`:" in texto
+    script = (RAIZ_REPO / "despliegue" / "poner_rutina.sh").read_text(encoding="utf-8")
+    var = re.search(r'os\.environ\["(\w+)"\]', texto)[1]
+    assert re.search(rf"TAREA={tarea}; EMISOR=([\w-]+)\s+VAR={var};", script)
+
+
+def test_la_rutina_lee_las_mismas_bases_que_el_centro(cfg):
+    texto = (RAIZ_REPO / "rutinas-claude" / "proponer-marcas.md").read_text(encoding="utf-8")
+    assert cfg["log"]["id"] in texto and cfg["biblioteca"]["id"] in texto
+    assert marcas.CANDIDATO in texto
 
 
 def pagina(cod):

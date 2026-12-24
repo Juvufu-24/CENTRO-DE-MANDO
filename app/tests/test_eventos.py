@@ -55,7 +55,7 @@ def test_token_atado_a_sus_procesos(cliente, config):
 
 
 def test_mismo_id_de_dos_emisores_no_choca(cliente, config):
-    _post(cliente, _ev(proceso="cerveza.protocolo-marcas", id_evento="x:completado"), emisor="portatil")
+    _post(cliente, _ev(proceso="cerveza.armonizacion-1", id_evento="x:completado"), emisor="portatil")
     _post(cliente, _ev(id_evento="x:completado"), emisor="n8n")
     assert len(_filas(config)) == 2
 
