@@ -3,8 +3,9 @@
 Pedido por Nieto el 22/12/2026, que **aprobó el orden ese mismo día**. El detalle de cada pieza sigue en su ficha; donde
 choquen, manda esto.
 
-**Hecho desde la nube (22/12), sin desplegar:** la parte del Centro de los pasos 2, 3 y 4. Lo que falta para que funcione
-está en «Lo que toca desde el portátil».
+**En producción desde el 24/12/2026** (00cce4e): los pasos 2, 3 y 4. Nieto publicó San Miguel (ET-00015) desde el Centro
+ese día; en Notion quedó aceptado en el LOG, y marcado y publicado en la BIBLIOTECA. Lo siguiente es el paso 5. Sin probar
+con un caso real: «Aceptar», «Más adelante», «Rechazar» y los rechazos del Centro.
 
 **Lo que Nieto decidió el 22/12/2026:**
 
@@ -165,6 +166,8 @@ Después del ciclo completo de Nieto y sin ninguna ejecución real de MONEYS sin
 - No enseña la foto del candidato: Notion no la tiene y el Centro no la lee del Sheet. Va con el paso 6.
 
 ## Lo que toca desde el portátil
+
+**Hecho el 23 y el 24/12/2026.** Queda como referencia del contrato con n8n. Copias de los flujos, en `n8n/copias/2026-12-23/`.
 
 1. **Notion (Nieto):** crear una integración con permiso de **solo lectura** y compartir con ella el LOG DE MARCAS y la
    BIBLIOTECA CERVEZA. Añadir el estado **«Más adelante»** al LOG.
