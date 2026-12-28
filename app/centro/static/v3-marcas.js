@@ -24,7 +24,7 @@ function campoMarcas(d) {
   const n = porDecidir(), sale = saleSolo8(), x = X(M_FLUJO) || {};
   const t = n ? pl(n, "artículo espera", "artículos esperan") + " tu respuesta" : d.listo.length ? pl(d.listo.length, "artículo listo", "artículos listos") + " para la web" : "Marcas al día";
   const s = n ? "Léelos en Notion y contesta aquí: una respuesta vale para todo." : d.listo.length ? (x.publicado === false ? "El flujo que los sube está apagado: enciéndelo en Flujos." : sale ? "Salen " + sale + "." : "Salen cuando lances Marcas y artículos.") : "No hay nada que contestar.";
-  return [cab(t, s, h("div", { class: "fila" }, propone("blanco gr"), boton("Subir un artículo", "publicar", () => buscaArticulo(), { clase: "blanco gr" }))), h("div", { class: "caja pad" }, ruta(fasesMarcas(d), "c", "ci"))];
+  return [cab(t, s, h("div", { class: "fila" }, propone("blanco gr"), boton("Subir un artículo", "publicar", () => buscaArticulo(), { clase: "blanco gr" }), boton("Cambiar una foto", "pieza", () => fotosMarcas(), { clase: "blanco gr" }))), h("div", { class: "caja pad" }, ruta(fasesMarcas(d), "c", "ci"))];
 }
 
 /* ───────── Contestar ───────── */
@@ -48,6 +48,7 @@ function contesta(a) {
   const porque = web ? null : noSubir;
   abre(deMarca(a), [bola("cerveza"), a.codigo], [
     a.nombre ? h("p", { text: punto(a.nombre) }) : null,
+    fotoDe(a.codigo, "Foto de " + a.codigo),
     a.respuesta && a.respuesta.estado === "fallida" ? ojo("No llegó.", punto(a.respuesta.motivo)) : null,
     h("div", { class: "fila" }, a.url ? enlace(a.url, "Leer el artículo", "sec gr") : nota("Sin enlace en Notion.")),
     kv([["Por qué", a.motivo], ["Alternativa", (a.alternativa || "").replace(/^Alternativa: */, "")], ["Piezas", a.piezas], ["Dijiste", a.comentario]]),
@@ -84,6 +85,59 @@ function buscaArticulo() {
   }
   abre("Subir un artículo", lineaDe("cerveza"), [h("label", { class: "sr", for: "mq", text: "Buscar un artículo" }), q, salen]);
   pon();
+}
+
+/* ───────── La foto insignia de una marca (paso 6) ───────── */
+// Si la pieza no tiene foto en la web, no se enseña nada
+const fotoDe = (cod, alt) => h("img", { class: "foto", src: "/api/insignias/foto/" + cod, alt, loading: "lazy", onerror: (e) => e.target.remove() });
+const cambiando = (a) => a.cambio && a.cambio.estado === "enviada";
+const deQuien = (a) => cambiando(a) ? "Cambio en camino" : a.foto === a.articulo ? "Foto del artículo, " + a.foto : "Foto elegida, " + a.foto;
+async function fotosMarcas() {
+  const r = await api("GET", "/api/insignias");
+  if (r.status !== 200) return avisa(motivoDe(r, "No se pudieron leer las fotos"), true);
+  abre("Cambiar la foto de una marca", lineaDe("cerveza"), r.json.datos.length ? r.json.datos.map((a) =>
+    h("button", { type: "button", class: "p li", onclick: () => cambiaFoto(a, r.json.conectado) }, h("span", { class: "q" }, h("b", { text: a.marca }), h("span", { text: deQuien(a) }),
+      a.cambio && a.cambio.estado === "fallida" ? h("span", { class: "mal en", text: "El último cambio no llegó" }) : null), ico("va"))) : nota("Todavía no hay artículos en la web."));
+}
+function cambiaFoto(a, conectado) {
+  const libre = conectado && puedeLanzar() && !cambiando(a), sale = h("div", { "aria-live": "polite" });
+  const cod = h("input", { class: "bus", id: "fCod", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", maxlength: 8, placeholder: "ET-00015", disabled: !libre, oninput: () => { clearTimeout(t); t = setTimeout(mira, 250); } });
+  let t = null, vez = 0;
+  async function mira() {
+    const v = cod.value.trim().toUpperCase(), yo = ++vez;
+    if (!/^[A-Z]{2}-\d{5}$/.test(v)) return vacia(sale, v.length >= 8 ? nota("Un código es como ET-00015.") : null);
+    const r = await api("GET", "/api/insignias/pieza/" + v);
+    if (yo !== vez || !sale.isConnected) return;
+    if (r.status !== 200) return vacia(sale, nota(motivoDe(r, "No se pudo mirar esa pieza")));
+    const p = r.json.datos, ajena = (p.marca || "").trim().toLowerCase() !== a.marca.trim().toLowerCase();
+    vacia(sale, h("div", { class: "col" }, h("p", {}, h("b", { text: p.codigo }), p.nombre ? ", " + p.nombre : ""), p.tiene_foto ? fotoDe(p.codigo, "Foto nueva, " + p.codigo) : null,
+      ajena ? ojo("Es de otra marca.", "Esta pieza es de " + (p.marca || "una marca sin nombre") + ", no de " + a.marca + ".") : null,
+      p.codigo === a.foto ? nota("Es la foto que ya tiene.") : !p.tiene_foto ? nota("Esta pieza no tiene foto en la web.") : h("div", { class: "fila" }, boton("Poner esta foto", "pieza", () => mandaFoto(a, p, ajena), { clase: "gr" }))));
+  }
+  abre(a.marca, [bola("cerveza"), a.articulo], [
+    h("p", { text: deQuien(a) + "." }), fotoDe(a.foto, "Foto de ahora, " + a.foto),
+    a.cambio && a.cambio.estado === "fallida" ? ojo("El último cambio no llegó.", punto(a.cambio.motivo)) : null,
+    cambiando(a) ? nota("Se da por hecho cuando se vea en la web de la colección.") : !libre ? nota(conectado ? "Ahora mismo no se puede cambiar nada." : "Todavía no está conectado con n8n.") : null,
+    h("div", { class: "col" }, h("label", { for: "fCod", text: "Código de la pieza con la foto nueva" }), cod), sale,
+    a.elegida ? h("div", { class: "fila" }, boton("Volver a la foto del artículo", null, () => mandaFoto(a, null, false), { clase: "sec", mas: { disabled: !libre } })) : null]);
+}
+async function mandaFoto(a, p, ajena) {
+  const que = { articulo: a.articulo, foto: p ? p.codigo : "", otra_marca: ajena };
+  const r = await conHuella((x) => api("POST", "/api/insignias/cambiar", que, conPermiso(x)), "Cambiar la foto de " + a.marca, { proyecto: "cerveza",
+    riesgo: ajena ? "La pieza " + p.codigo + " es de " + (p.marca || "una marca sin nombre") + ", no de " + a.marca + "." : null,
+    lista: [p ? "La web enseñará la foto de " + p.codigo + " en " + a.marca + "." : "La web volverá a enseñar la foto de " + a.articulo + ".", "El artículo no cambia, y la foto se queda aunque se vuelva a subir."] });
+  if (!r) return;
+  if ($("hoja").open) cierra();
+  if (r.status !== 202) return avisa(motivoDe(r, "No se pudo cambiar la foto"), true);
+  avisa(a.marca + ": cambiando la foto.");
+  for (let i = 0; i < 20; i++) {
+    await new Promise((ok) => setTimeout(ok, 3000));
+    const v = await api("GET", "/api/insignias"), x = v.status === 200 && v.json.datos.find((y) => y.articulo === a.articulo);
+    if (v.status === 401) return;
+    if (!x || cambiando(x)) continue;
+    return x.cambio ? avisa(a.marca + ": la foto no ha cambiado. " + punto(x.cambio.motivo), true) : avisa(a.marca + ": foto cambiada en la web.");
+  }
+  avisa(a.marca + ": la foto sigue en camino. Si no llega, te aviso.");
 }
 
 /* ───────── La pestaña ───────── */

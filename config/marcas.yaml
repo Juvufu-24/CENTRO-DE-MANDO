@@ -14,3 +14,11 @@ log:
 biblioteca:
   id: 01e04cb9-cc94-41aa-976f-15bfeae00538
   propiedades: {codigo: CODE ITEM, nombre: ITEM, marca: MARCA, pulido: PULIDO, marcado: "¿ARTÍCULO WEB?", publicado: "¿PUBLICADO?"}
+# La foto de cada marca en la web de la colección (paso 6). El Centro solo lee sus archivos; la cambia n8n, por el puente.
+insignia:
+  conectado: true
+  accion_puente: cerveza.marca-insignia
+  espera_min: 10
+  biblioteca: /data/biblioteca.db   # articulos e insignias
+  coleccion: /data/coleccion.db     # items
+  fotos: /data/fotos
