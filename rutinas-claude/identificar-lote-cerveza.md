@@ -16,7 +16,7 @@ nube no tiene. Lo que cambia respecto a ellos, y por qué:
 
 **Ajustes en claude.ai:** disparador API; conector Google Drive; entorno propio con la red en **Limited**, dominio
 `central-juvufu.duckdns.org`, la casilla de los gestores de paquetes marcada (para convertir los HEIC) y la variable
-`CENTRO_TOKEN_RUTINA`, que pone `despliegue/poner_rutina_identificar.sh` en el portapapeles.
+`CENTRO_TOKEN_RUTINA`, que pone `despliegue/poner_rutina.sh identificar` en el portapapeles.
 
 ## Texto para pegar en la rutina
 

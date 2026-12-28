@@ -224,11 +224,20 @@ estas mismas órdenes. Las órdenes del servidor se escriben después de entrar 
      - entorno: uno nuevo, `CM identificar`, con la red en **Limited**, el dominio
        `central-juvufu.duckdns.org` en **Allowed domains** y marcada la casilla de los gestores de paquetes;
      - disparador: **API**. Te da una URL y un token, que se ve una sola vez.
-  2. Lanza `bash despliegue/poner_rutina_identificar.sh`. Te deja en el portapapeles la línea que hay que pegar en
+  2. Lanza `bash despliegue/poner_rutina.sh identificar`. Te deja en el portapapeles la línea que hay que pegar en
      las **Environment variables** de ese entorno. La URL y el token los lee de
      `rutinas-claude/TOKEN RUTINA IDENTIFICACIÓN..txt` (fuera de git); si no está, los pide.
   3. Al final ofrece probarla con la carpeta `CM PRUEBA H2` (tres JPEG y un HEIC). No toca PDT LISTAR.
 - **Hecho cuando:** dice «completado · 4 fotos». Para repetir solo la prueba, el mismo script con `probar`.
+
+### T10 bis · Conectar la rutina «CM · Proponer marcas» · 10 min
+- **Antes:** la versión con el botón «Pedir candidatos», desplegada.
+- **Pasos:**
+  1. En **claude.ai/code/routines**, crea la rutina `CM · Proponer marcas`: el texto de
+     `rutinas-claude/proponer-marcas.md`, desde debajo de `---8<---`; conectores, solo **Notion** y **Google Drive**; el
+     entorno **CERVEZAS JUVUFU NUBE**; disparador, **API**. Copia la URL y el token: el token se ve una sola vez.
+  2. Lanza `bash despliegue/poner_rutina.sh marcas` y sigue lo que dice. La prueba no escribe en Notion.
+- **Hecho cuando:** la prueba dice «completado» y «PRUEBA · », con los candidatos.
 
 ---
 

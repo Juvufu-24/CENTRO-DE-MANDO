@@ -12,3 +12,5 @@ emisores:
     procesos: [transcripciones.formato]
   rutina-identificar-lote:
     procesos: [cerveza.identificar-lote]
+  rutina-proponer-marcas:
+    procesos: [cerveza.protocolo-marcas]

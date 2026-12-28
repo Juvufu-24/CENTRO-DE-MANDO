@@ -1,19 +1,19 @@
 id: cerveza.protocolo-marcas
 proyecto: cerveza
-nombre: Protocolo de marcas semanal
-corto: "Protocolo de marcas"
-para_que: "Claude repasa las marcas cada semana."
-motor: claude-portatil
+nombre: Proponer artículos de marca
+corto: "Proponer marcas"
+para_que: "Claude elige hasta 5 artículos para la web y te los deja para contestar."
+ojo_encender: "Cada vez que sale gasta cuota de tu suscripción de Claude."
+motor: claude-nube
 claude:
-  tarea: protocolo-marcas-semanal
+  tarea: proponer-marcas
+  horario_centro: true   # la lanza centro-tareas a su hora, con interruptor en Mandos (programador.py)
 lanzar:
   parametros: []
   reconfirmar: true
   riesgo: null
 escribe:
-- sheet_maestro
 - notion
-- drive
 gasta:
 - cuota_claude
 confirma:
@@ -24,11 +24,12 @@ confirma:
   - parcial
   fallo:
   - fallido
-  tiempo_max_min: 90
+  tiempo_max_min: 60
 horario:
 - cron: 0 10 * * 2
   zona: Europe/Madrid
 margen_min: 60
 avisos_proximos: []
 ciclo: null
-nota: Necesita archivos locales y la cuenta de servicio del portátil. Hoy enabled:false.
+nota: 'Solo añade filas al LOG DE MARCAS: no toca el Sheet, la Biblioteca ni la web. Texto de la rutina, en
+  rutinas-claude/proponer-marcas.md. Sustituye a la tarea del portátil protocolo-marcas-semanal, que se queda apagada.'

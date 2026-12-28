@@ -7,14 +7,15 @@ const M_FLUJO = "cerveza.marcas", M_PROPONE = "cerveza.protocolo-marcas";
 const sinMarcas = () => !S.marcas || S.marcasFuente === "sin_dato";
 const porDecidir = () => sinMarcas() ? 0 : S.marcas.decidir.filter((a) => !enCamino(a)).length;
 const enCamino = (a) => a.respuesta && a.respuesta.estado === "enviada";
+const propone = (clase) => { const p = X(M_PROPONE); return p && tieneBoton(p) ? boton(p.estado === "en_curso" ? "Proponiendo…" : "Pedir candidatos", "enriquecer", () => lanzar(p), { clase, mas: { title: porqueNo(p), disabled: !puedeLanzar() || Boolean(porqueNo(p)) } }) : null; };
 const deMarca = (a) => a.marca || a.nombre || a.codigo;
 const saleSolo8 = () => { const x = X(M_FLUJO); return x && x.publicado !== false && x.proxima ? nombreDia(x.proxima).replace(/^(\S+), .*/, "el $1") : null; };
 
 /* ───────── La semana, en cuatro fases ───────── */
 function fasesMarcas(d) {
-  const n = porDecidir(), x = X(M_FLUJO) || {}, s = d.semana, sale = saleSolo8();
+  const n = porDecidir(), x = X(M_FLUJO) || {}, p = X(M_PROPONE) || {}, s = d.semana, sale = saleSolo8();
   const subiendo = d.decidir.concat(d.listo, d.mas_adelante, d.rechazado).some((a) => enCamino(a) && a.respuesta.respuesta === "subir");
-  return [{ t: "Proponer", i: "enriquecer", s: s.propuesto ? "ok" : "", d: s.propuesto ? "Hecho esta semana" : s.propuesta_en ? "Última, " + diaCorto(s.propuesta_en + "T12:00:00Z") : "Sin ninguna" },
+  return [{ t: "Proponer", i: "enriquecer", s: p.estado === "en_curso" ? "ya" : p.estado === "error" ? "ko" : s.propuesto ? "ok" : "", d: p.estado === "en_curso" ? "Claude está en ello" : p.estado === "error" ? "Falló" : s.propuesto ? "Hecho esta semana" : s.propuesta_en ? "Última, " + diaCorto(s.propuesta_en + "T12:00:00Z") : "Sin ninguna" },
     { t: "Decidir", i: "revisar", rev: true, s: n ? "te" : s.propuesto ? "ok" : "", d: n ? pl(n, "te espera", "te esperan") : "Nada pendiente" },
     { t: "Publicar", i: "publicar", s: x.estado === "en_curso" || subiendo ? "ya" : x.estado === "error" ? "ko" : "", d: x.estado === "en_curso" || subiendo ? "Subiendo" : x.estado === "error" ? "Falló" : x.publicado === false ? "Apagado, no saldrá" : pl(d.listo.length, "listo", "listos") + (d.listo.length && sale ? ", " + sale : "") },
     { t: "En la web", i: "ok", s: s.publicados ? "ok" : "", d: s.publicados ? pl(s.publicados, "nuevo", "nuevos") + " esta semana" : pl(d.en_web, "en total", "en total") }];
@@ -23,7 +24,7 @@ function campoMarcas(d) {
   const n = porDecidir(), sale = saleSolo8(), x = X(M_FLUJO) || {};
   const t = n ? pl(n, "artículo espera", "artículos esperan") + " tu respuesta" : d.listo.length ? pl(d.listo.length, "artículo listo", "artículos listos") + " para la web" : "Marcas al día";
   const s = n ? "Léelos en Notion y contesta aquí: una respuesta vale para todo." : d.listo.length ? (x.publicado === false ? "El flujo que los sube está apagado: enciéndelo en Flujos." : sale ? "Salen " + sale + "." : "Salen cuando lances Marcas y artículos.") : "No hay nada que contestar.";
-  return [cab(t, s, boton("Subir un artículo", "publicar", () => buscaArticulo(), { clase: "blanco gr" })), h("div", { class: "caja pad" }, ruta(fasesMarcas(d), "c", "ci"))];
+  return [cab(t, s, h("div", { class: "fila" }, propone("blanco gr"), boton("Subir un artículo", "publicar", () => buscaArticulo(), { clase: "blanco gr" }))), h("div", { class: "caja pad" }, ruta(fasesMarcas(d), "c", "ci"))];
 }
 
 /* ───────── Contestar ───────── */
@@ -109,8 +110,8 @@ function vistaMarcas(tabs) {
     d.mas_adelante.length ? plegado("mAdelante", "Más adelante (" + d.mas_adelante.length + ")", reja(d.mas_adelante)) : null,
     d.rechazado.length ? plegado("mNo", "Rechazados (" + d.rechazado.length + ")", reja(d.rechazado)) : null,
     d.publicados.length ? plegado("mWeb", "Publicados hace poco (" + d.publicados.length + ")", reja(d.publicados)) : null),
-  h("aside", {}, sec("Quién hace qué", h("div", { class: "cau" }, h("b", { text: "Proponer" }), h("p", { text: p ? "Claude. " + punto(lineaEstadoTexto(p)) : "Claude." })), h("div", { class: "cau" }, h("b", { text: "Decidir" }), h("p", { text: "Tú, aquí. Se escribe en el LOG y en la Biblioteca a la vez." })),
+  h("aside", {}, sec("Quién hace qué", h("div", { class: "cau" }, h("b", { text: "Proponer" }), h("p", { text: p ? "Claude, en la nube. " + punto(cuandoPropone(p)) : "Claude." }), p && p.sin_conectar ? nota(porqueNo(p), "mt") : null), h("div", { class: "cau" }, h("b", { text: "Decidir" }), h("p", { text: "Tú, aquí. Se escribe en el LOG y en la Biblioteca a la vez." })),
     h("div", { class: "cau" }, h("b", { text: "Publicar" }), h("p", { text: x ? (x.publicado === false ? "n8n. Apagado: no saldrá." : "n8n, " + cuandoSale(x) + ".") : "n8n." }))),
   sec("Notion", h("p", { class: "nota", text: "Leído " + desdeHora(S.marcasLeido) + ". Se lee cada 10 minutos." }), h("div", { class: "fila mt" }, boton(pide ? "Leyendo…" : "Leer Notion ahora", null, () => leeNotion(), { clase: "sec", mas: { disabled: pide || !puedeApuntar() } })))))]];
 }
-const lineaEstadoTexto = (x) => x.motor === "claude-portatil" ? "En el portátil: se lanza desde allí" : mayus(cuandoSale(x));
+const cuandoPropone = (x) => x.programado === false ? "Cuando tú se lo pides: su horario está apagado" : mayus(cuandoSale(x));
