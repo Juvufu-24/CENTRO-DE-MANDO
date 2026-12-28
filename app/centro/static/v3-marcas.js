@@ -99,33 +99,39 @@ async function fotosMarcas() {
     h("button", { type: "button", class: "p li", onclick: () => cambiaFoto(a, r.json.conectado) }, h("span", { class: "q" }, h("b", { text: a.marca }), h("span", { text: deQuien(a) }),
       a.cambio && a.cambio.estado === "fallida" ? h("span", { class: "mal en", text: "El último cambio no llegó" }) : null), ico("va"))) : nota("Todavía no hay artículos en la web."));
 }
+// Vale el código, o el enlace de la pieza en la web. Detrás del «?» el enlace puede llevar otros códigos: no cuentan
+function codigoDe(texto) {
+  const v = texto.trim().toUpperCase(), m = v.match(/\/ITEM\/([A-Z]{2}-\d{5})(?=$|[?#\/\s])/) || v.match(/^([A-Z]{2}-\d{5})$/);
+  return m ? m[1] : null;
+}
+const piezasDe = (a) => DATOS.coleccion ? enlace(DATOS.coleccion + "/?marca=" + encodeURIComponent(a.marca_web) + "#coleccion", "Buscar la pieza en la web") : null;
 function cambiaFoto(a, conectado) {
   const libre = conectado && puedeLanzar() && !cambiando(a), sale = h("div", { "aria-live": "polite" });
-  const cod = h("input", { class: "bus", id: "fCod", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", maxlength: 8, placeholder: "ET-00015", disabled: !libre, oninput: () => { clearTimeout(t); t = setTimeout(mira, 250); } });
+  const cod = h("input", { class: "bus", id: "fCod", autocomplete: "off", autocapitalize: "off", spellcheck: "false", placeholder: "Pega aquí el enlace o el código", disabled: !libre, oninput: () => { clearTimeout(t); t = setTimeout(mira, 250); } });
   let t = null, vez = 0;
   async function mira() {
-    const v = cod.value.trim().toUpperCase(), yo = ++vez;
-    if (!/^[A-Z]{2}-\d{5}$/.test(v)) return vacia(sale, v.length >= 8 ? nota("Un código es como ET-00015.") : null);
+    const v = codigoDe(cod.value), yo = ++vez;
+    if (!v) return vacia(sale, cod.value.trim().length >= 8 ? nota("Ahí no veo ninguna pieza. Pega su enlace, o un código como ET-00015.") : null);
     const r = await api("GET", "/api/insignias/pieza/" + v);
     if (yo !== vez || !sale.isConnected) return;
     if (r.status !== 200) return vacia(sale, nota(motivoDe(r, "No se pudo mirar esa pieza")));
     const p = r.json.datos, ajena = (p.marca || "").trim().toLowerCase() !== a.marca.trim().toLowerCase();
-    vacia(sale, h("div", { class: "col" }, h("p", {}, h("b", { text: p.codigo }), p.nombre ? ", " + p.nombre : ""), p.tiene_foto ? fotoDe(p.codigo, "Foto nueva, " + p.codigo) : null,
-      ajena ? ojo("Es de otra marca.", "Esta pieza es de " + (p.marca || "una marca sin nombre") + ", no de " + a.marca + ".") : null,
-      p.codigo === a.foto ? nota("Es la foto que ya tiene.") : !p.tiene_foto ? nota("Esta pieza no tiene foto en la web.") : h("div", { class: "fila" }, boton("Poner esta foto", "pieza", () => mandaFoto(a, p, ajena), { clase: "gr" }))));
+    vacia(sale, h("div", { class: "col" }, kv([["Pieza", p.nombre || "Sin nombre"], ["Marca", p.marca || "Sin marca"], ["Código", p.codigo]]), p.tiene_foto ? fotoDe(p.codigo, "Foto nueva, " + p.codigo) : null,
+      ajena ? ojo("Es de otra marca.", "Esta pieza es de " + (p.marca || "una marca sin nombre") + ", no de " + a.marca + ". No se puede poner aquí.") : null,
+      ajena ? null : p.codigo === a.foto ? nota("Es la foto que ya tiene.") : !p.tiene_foto ? nota("Esta pieza no tiene foto en la web.") : h("div", { class: "fila" }, boton("Poner esta foto", "pieza", () => mandaFoto(a, p), { clase: "gr" }))));
   }
   abre(a.marca, [bola("cerveza"), a.articulo], [
     h("p", { text: deQuien(a) + "." }), fotoDe(a.foto, "Foto de ahora, " + a.foto),
     a.cambio && a.cambio.estado === "fallida" ? ojo("El último cambio no llegó.", punto(a.cambio.motivo)) : null,
     cambiando(a) ? nota("Se da por hecho cuando se vea en la web de la colección.") : !libre ? nota(conectado ? "Ahora mismo no se puede cambiar nada." : "Todavía no está conectado con n8n.") : null,
-    h("div", { class: "col" }, h("label", { for: "fCod", text: "Código de la pieza con la foto nueva" }), cod), sale,
-    a.elegida ? h("div", { class: "fila" }, boton("Volver a la foto del artículo", null, () => mandaFoto(a, null, false), { clase: "sec", mas: { disabled: !libre } })) : null]);
+    h("div", { class: "col" }, h("label", { for: "fCod", text: "Pieza con la foto nueva" }), h("div", { class: "fila" }, piezasDe(a)),
+      nota("Abre la pieza, copia su enlace y vuelve aquí."), cod), sale,
+    a.elegida ? h("div", { class: "fila" }, boton("Volver a la foto del artículo", null, () => mandaFoto(a, null), { clase: "sec", mas: { disabled: !libre } })) : null]);
 }
-async function mandaFoto(a, p, ajena) {
-  const que = { articulo: a.articulo, foto: p ? p.codigo : "", otra_marca: ajena };
+async function mandaFoto(a, p) {
+  const que = { articulo: a.articulo, foto: p ? p.codigo : "" };
   const r = await conHuella((x) => api("POST", "/api/insignias/cambiar", que, conPermiso(x)), "Cambiar la foto de " + a.marca, { proyecto: "cerveza",
-    riesgo: ajena ? "La pieza " + p.codigo + " es de " + (p.marca || "una marca sin nombre") + ", no de " + a.marca + "." : null,
-    lista: [p ? "La web enseñará la foto de " + p.codigo + " en " + a.marca + "." : "La web volverá a enseñar la foto de " + a.articulo + ".", "El artículo no cambia, y la foto se queda aunque se vuelva a subir."] });
+    lista: [p ? "La web enseñará en " + a.marca + " la foto de " + (p.nombre ? p.nombre + " (" + p.codigo + ")" : p.codigo) + "." : "La web volverá a enseñar la foto de " + a.articulo + ".", "El artículo no cambia, y la foto se queda aunque se vuelva a subir."] });
   if (!r) return;
   if ($("hoja").open) cierra();
   if (r.status !== 202) return avisa(motivoDe(r, "No se pudo cambiar la foto"), true);
