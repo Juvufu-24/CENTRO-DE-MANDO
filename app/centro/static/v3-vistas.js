@@ -232,7 +232,7 @@ function filaFase(f, m, arriba) {
   return h("div", { class: "par bl" }, h("span", { class: "hueco" }, ico(tf(f).i)), h("span", { class: "q" }, h("b", { text: tf(f).t }),
     h("span", { text: FASE[f.estado] + (f.fuente === "confirmado" ? ", lo dijiste tú " + nombreDia(f.en) : f.estado === "en_curso" ? "" : f.en ? ", la última vez " + fecha(f.en) : ", sin lanzar desde el Centro") }), f.nota ? h("span", { text: f.nota }) : null,
     f.bloqueos.filter((b) => b.saltado_hasta).map((b) => h("span", { class: "ojo", text: "Desbloqueado hasta las " + fmtH(b.saltado_hasta) + ", una sola vez" }))),
-  h("span", { class: "fila" }, f.revision ? boton("Revisar", "revisar", () => revision(f.revision), { clase: "sec" }) : f.estado === "en_curso" || bloq.length || !x || arriba.includes(f) ? null : boton(lanza, null, () => lanzaFase(f, m), { clase: "sec", mas: { disabled: !puedeLanzar() || Boolean(porqueNo(x)), "aria-label": lanza + ", " + n } }), suyos));
+  h("span", { class: "fila" }, f.revision ? boton("Revisar", "revisar", () => revision(f.revision), { clase: "sec" }) : f.estado === "en_curso" || bloq.length || !x || f === arriba ? null : boton(lanza, null, () => lanzaFase(f, m), { clase: "sec", mas: { disabled: !puedeLanzar() || Boolean(porqueNo(x)), "aria-label": lanza + ", " + n } }), suyos));
 }
 
 /* ───────── Cerveza: las piezas ───────── */
@@ -354,11 +354,16 @@ const VISTA = {
     if (!d) return cargando();
     const m = mesElegido(), T = titularMes(m), u = d.ultimo_cerrado, act = m && m.juntas, curso = m && m.fases.some((f) => f.estado === "en_curso");
     const rev = m && m.fases.find((f) => f.revision), dos = m && m.fases.filter((x) => x.revision).length > 1, f = m && m.fases.find((x) => x.estado !== "revisada"), g = d.siguiente, rv = rev && (S.revisiones || []).find((x) => x.id === rev.revision);
-    let b = null;
+    // `arriba`: la fase que no lleva botón en su fila, porque lo tiene arriba. Con «Dar por buena» arriba, ninguna:
+    // si se salta el bloqueo de la revisión, se lanza desde su fila.
+    let b = null, arriba = curso ? f : null;
     if (curso) b = boton("En curso", null, () => {}, { clase: "blanco gr", mas: { disabled: true } });
     else if (rev) b = boton("Dar por buena" + (dos ? ": " + tf(rev).t : ""), "ok", async (e) => { e.currentTarget.disabled = true; if (!rv) return revision(rev.revision); const mal = await cierraRevision(rv, "buena"); if (mal) { avisa(mal, true); pinta(); } }, { clase: "blanco gr", mas: { disabled: !puedeApuntar() } });
     else if (m && m.completo && m.acabado) b = boton("Cerrar " + nombreMes(m.mes), "candado", () => cierraMes(m), { clase: "blanco gr", mas: { disabled: !puedeApuntar() } });
-    else if (f && !juntasTocan(m) && (m.acabado || f.estado === "rehacer")) b = boton(f.id === "csv" ? "Subir el CSV" : tf(f).t, tf(f).i, () => lanzaFase(f, m), { clase: "blanco gr", mas: { disabled: !puedeLanzar() } });
+    else if (f && !juntasTocan(m) && (m.acabado || f.estado === "rehacer")) {
+      arriba = f;
+      b = boton(f.id === "csv" ? "Subir el CSV" : tf(f).t, tf(f).i, () => lanzaFase(f, m), { clase: "blanco gr", mas: { disabled: !puedeLanzar() } });
+    }
     const trabado = act && pendientesDe(act).length > 0;
     const bAct = act ? boton("Actualizar" + (b ? "" : " " + nombreMes(m.mes)), trabado ? "candado" : "actualizar", () => lanzaFase(act, m), { clase: (b ? "linea" : "blanco") + " gr", mas: { disabled: curso || !puedeLanzar() } }) : null;
     const c = [cab(T.t, T.s, h("div", { class: "acc" }, b, bAct, DATOS.panel ? enlace(DATOS.panel, "Ver el panel", "linea gr") : null)), m ? h("div", { class: "caja pad" }, rutaMes(m)) : h("div", { class: "caja pad" })];
@@ -370,7 +375,7 @@ const VISTA = {
     return [c, [tabs, h("div", { class: "dos" }, h("div", {},
       d.revision_sin_mes ? h("section", { class: "sec" }, h("h2", { text: "Una revisión sin mes" }), h("div", { class: "par bl" }, h("span", { class: "q" }, h("b", { text: llano(d.revision_sin_mes.titulo) }), h("span", { text: "De algo lanzado por Telegram. No deja lanzar nada hasta que la cierres." })), boton("Revisar", "revisar", () => revision(d.revision_sin_mes.id)))) : null,
       mirar,
-      m ? sec("Las fases de " + nombreMes(m.mes), m.fases.map((x) => filaFase(x, m, [b ? f : null]))) : sec("Nada abierto", nota(g.texto)),
+      m ? sec("Las fases de " + nombreMes(m.mes), m.fases.map((x) => filaFase(x, m, arriba))) : sec("Nada abierto", nota(g.texto)),
       sec(curso ? "Mientras tanto" : "Bloqueado por ahora", curso ? nota(act && act.en_curso ? "Al terminar te deja dos revisiones: la de consolidar y la de exportar." : "Al terminar te deja la revisión.") : bloqs.length ? bloqs.map((z) => h("div", { class: "par bl" }, h("span", { class: "hueco" }, ico("candado")), h("span", { class: "q" }, h("b", { text: tf(z.f).t + ", " + nombreMes(z.m.mes) }), h("span", { text: z.bs.map((x) => x.regla === "revision" && rev ? (dos ? "Espera tus revisiones." : "Espera tu revisión.") : punto(x.motivo)).join(" ") })),
         boton("Ver el riesgo", null, () => bloqueo(X(z.f.proceso), z.bs[0], z.m.mes), { clase: "sec" }))) : nota("Nada está bloqueado.")),
       d.sin_mes.length ? sec("Lanzado por Telegram", nota("n8n no dice de qué mes era, así que no cuenta arriba. Si vale, dilo tú con «Está hecha»."), d.sin_mes.map((x) => h("div", { class: "par" }, h("span", { text: x.fase.split(" · ").pop() + ", " + (EV[x.estado] || x.estado) }), h("span", { class: "nota", text: fecha(x.en) })))) : null),
