@@ -93,23 +93,20 @@ def test_permiso_atado_a_accion_y_parametros_y_de_un_solo_uso(config, app, reloj
         c.close()
 
 
-@pytest.mark.parametrize("ruta, propios", [
-    ("/clasica", ["app.js", "app.css"]),
-    ("/", ["v3.js", "v3-iconos.js", "v3-acceso.js", "v3-dia.js", "v3-hojas.js", "v3-vistas.js", "v3.css"]),
-])
-def test_la_pagina_no_lleva_scripts_en_linea(anonimo, ruta, propios):
+def test_la_pagina_no_lleva_scripts_en_linea(anonimo):
     """§ A20.10: CSP sin unsafe-inline, así que la página no puede llevar <script> ni style en línea."""
-    r = anonimo.get(ruta)
+    r = anonimo.get("/")
     html = r.get_data(as_text=True)
     assert r.status_code == 200 and "<script src=" in html
     assert "unsafe-inline" not in r.headers["Content-Security-Policy"]
     assert "<script>" not in html and "<style" not in html and "style=" not in html and "onclick" not in html
-    for archivo in propios:
+    for archivo in ("v3.js", "v3-iconos.js", "v3-acceso.js", "v3-dia.js", "v3-hojas.js", "v3-marcas.js",
+                    "v3-vistas.js", "v3.css"):
         assert f"/static/{archivo}?v=" in html, archivo
         texto = anonimo.get(f"/static/{archivo}").get_data(as_text=True)
         assert "innerHTML" not in texto and "style=\"" not in texto, archivo
         # Nada de otros dominios (el espacio de nombres de SVG no es una petición)
-        assert "://" not in texto.replace("http://www.w3.org/2000/svg", "") or archivo in ("app.js", "app.css"), archivo
+        assert "://" not in texto.replace("http://www.w3.org/2000/svg", ""), archivo
 
 
 def test_v3_usa_sus_propias_fuentes_y_abre_en_claro(anonimo):
@@ -120,14 +117,22 @@ def test_v3_usa_sus_propias_fuentes_y_abre_en_claro(anonimo):
     for f in fuentes:
         assert anonimo.get(f"/static/{f}").status_code == 200, f
     assert 'data-tema="light"' in anonimo.get("/").get_data(as_text=True)
-    r = anonimo.get("/v3")  # la dirección de cuando crecía al lado
+
+
+@pytest.mark.parametrize("ruta", ["/v3", "/clasica"])
+def test_las_direcciones_viejas_llevan_a_la_portada(anonimo, ruta):
+    r = anonimo.get(ruta)
     assert r.status_code == 302 and r.headers["Location"] == "/"
 
 
-@pytest.mark.parametrize("archivo", ["v3-hojas.js", "app.js"])
-def test_el_selector_de_archivo_no_filtra_por_tipo(anonimo, archivo):
+@pytest.mark.parametrize("archivo", ["app.js", "app.css"])
+def test_la_interfaz_de_antes_ya_no_se_sirve(anonimo, archivo):
+    assert anonimo.get(f"/static/{archivo}").status_code == 404
+
+
+def test_el_selector_de_archivo_no_filtra_por_tipo(anonimo):
     """En el Android, `accept=".csv"` puede dejar en gris un CSV bueno. La extensión se comprueba al seguir."""
-    texto = anonimo.get(f"/static/{archivo}").get_data(as_text=True)
+    texto = anonimo.get("/static/v3-hojas.js").get_data(as_text=True)
     assert 'type: "file"' in texto
     assert "accept:" not in texto
     assert ".toLowerCase().endsWith(p.extension.toLowerCase())" in texto

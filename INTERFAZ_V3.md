@@ -523,7 +523,9 @@ La v3 crece **al lado** de la actual, en `/v3`, con sus propios archivos. Produc
 trozo 9, y volver atrás es volver a la portada de antes. Cada trozo se puede desplegar solo.
 
 **Estado (11/12/2026):** hechos del 1 al 10 (el 10, en `PLAN/02_ARQUITECTURA.md` § A28). Nieto dijo «cambia»: la v3 está en `/`, la de antes en `/clasica` (con enlace en Ajustes) y
-`/v3` lleva a la portada. Queda el 11.
+`/v3` lleva a la portada.
+
+**Hecho el 11 (28/12/2026):** con el OK de Nieto se quitan la interfaz de antes, sus archivos y el enlace de Ajustes; `/clasica` lleva a la portada.
 
 | # | Trozo | Hecho cuando |
 |---|---|---|

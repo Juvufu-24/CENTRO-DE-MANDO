@@ -1,6 +1,6 @@
 # app/ — Centro de mando (solo en local)
 
-Python 3 + Flask, SQLite en modo WAL (§ A1), interfaz v2 (`INTERFAZ_V2.md`). Nada de aquí habla con un
+Python 3 + Flask, SQLite en modo WAL (§ A1), interfaz v3 (`INTERFAZ_V3.md`). Nada de aquí habla con un
 sistema real: n8n, el puente `CM · PUENTE`, las rutinas de Claude y el webhook de la cola de
 Transcripciones son **simulados**, con datos de ejemplo.
 
@@ -117,6 +117,6 @@ Las variables, sin valores, están en `.env.example` (raíz del repositorio). `C
 | `centro/mandos.py` | Lo que pintan Mandos y Registro | interfaz v2 |
 | `centro/salud.py`, `../config/salud.yaml` | Sondas y pie de salud | C-ARM-PIE, A12 |
 | `centro/mantenimiento.py` | Retención y copias | A4, A20.12 |
-| `centro/static/`, `centro/templates/` | La interfaz v2 | `INTERFAZ_V2.md` |
+| `centro/static/`, `centro/templates/` | La interfaz v3 | `INTERFAZ_V3.md` |
 | `centro_n8n/servicio.py`, `centro/n8n_cliente.py` | La clave de n8n, aparte; su cliente | A6.2, A6.4, A20.2 |
 | `simulados/n8n_falso.py`, `simulados/puente_falso.py` | Los simulados | M-17 a M-20 |
