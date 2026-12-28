@@ -37,7 +37,8 @@ programadas de claude.ai y en este repositorio.
 - La fase 1 depende de que el portátil esté abierto, y si no corre nadie se entera.
 - «Aceptado» y «en la recámara» se escriben igual (Carlsberg). Falta un estado «Más adelante».
 - La foto insignia sale del código del artículo. Estrella Damm, Guinness y Stella Artois se cambiaron a mano en la base de
-  la web, y **volverían a la antigua si el artículo se reenvía**. En Paulaner, Nieto también pidió otra.
+  la web. Leído en su código el 28/12: si se reenvía uno de esos tres, la web lo **rechaza** (`marca_ya_publicada`) y el
+  artículo no se actualiza. En Paulaner, Nieto también pidió otra.
 
 **Lo que trae el pulido semanal:** un artículo nuevo puede esperar hasta una semana para poder subirse. «Aceptar» sí se
 puede antes: sale cuando esté pulido. El BARRIDO también corre a las 02:00, así que lo que cree esa noche puede quedar para
@@ -138,6 +139,18 @@ Falta, de Nieto: crear la rutina en claude.ai y `bash despliegue/poner_rutina.sh
   (ET-00076).
 - **Hecho cuando** Nieto cambia la de Paulaner desde el móvil. *Caso de control:* se reenvía el artículo y la foto elegida sigue.
 
+**Construido el 28/12/2026, sin desplegar:**
+
+- **La web de la colección guarda la foto**, en una tabla suya (`insignias`, en `biblioteca.db`), aparte de `articulos`. Se
+  cambia con `POST /internal/insignia`: `articulo`, `foto` (vacía: vuelve a la del artículo) y `otra_marca`. Su rama es
+  `insignia-marca`; su guion `migrar_insignias.py` pasa las tres cambiadas a mano, después de desplegarla.
+- **El Centro** (`app/centro/insignias.py`) lee las dos bases y las fotos de la web en solo lectura, y enseña el cambio como
+  hecho cuando lo ve allí. Si en 10 minutos no lo ve, avisa.
+- **n8n**: `CM · PUENTE` necesita la acción `cerveza.marca-insignia`, con `articulo`, `foto` y `otra_marca` (`si` o `no`). La
+  lleva un subflujo propio, con la credencial de la web que ya tiene n8n. Ni el Centro ni Claude ven ese token.
+- **Orden al desplegar:** la web, sus tres marcas, n8n y, al final, el Centro.
+- De paso, al contestar a un candidato se ve la foto de su pieza.
+
 ### Paso 7 · Cambiar la foto de una pieza
 
 - Pantalla propia: código, foto y «Enviar». El servidor lo manda a 9C (M-27) y lanza 9D, sin esperar a las 00:00 o las 12:00.
@@ -170,7 +183,7 @@ Después del ciclo completo de Nieto y sin ninguna ejecución real de MONEYS sin
 - No deja subir: un artículo sin pulir, uno que ya está, una marca que ya tiene artículo (o ya tiene otro marcado), con el
   flujo 8 apagado o en marcha, ni con una lectura vieja de Notion.
 - Los botones se encienden con `conectado: true` en `config/marcas.yaml` (23/12, con el puente y el flujo 8 ya publicados).
-- No enseña la foto del candidato: Notion no la tiene y el Centro no la lee del Sheet. Va con el paso 6.
+- La foto del candidato sale de la web de la colección (paso 6): si la pieza no está allí, no se ve.
 
 ## Lo que toca desde el portátil
 

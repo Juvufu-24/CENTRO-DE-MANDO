@@ -402,3 +402,4 @@ button.lg{width:100%}
 .res.mala{background:var(--marca)}
 .campo .cab+.caja{margin:0}
 .nota a{color:inherit}
+.foto{display:block;max-width:100%;max-height:min(26vh,300px);border-radius:12px;margin:12px 0;background:var(--tint)}

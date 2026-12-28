@@ -8,7 +8,7 @@ import logging
 import time
 from types import SimpleNamespace
 
-from . import avisos, db, mantenimiento, marcas, notion, programador, protocolo, registro as reg, rutinas, salud, sheets, vigilante
+from . import avisos, db, insignias, mantenimiento, marcas, notion, programador, protocolo, registro as reg, rutinas, salud, sheets, vigilante
 from .config import Config
 
 log = logging.getLogger("centro-tareas")
@@ -61,6 +61,10 @@ def ciclo(config: Config, registro: reg.Registro, ahora, n8n=None, sondas=None, 
                 marcas.pasada(c, marca[0], marca[1], ahora)
             except Exception as ex:
                 log.warning("marcas: %s", type(ex).__name__)
+            try:
+                insignias.pasada(c, insignias.cargar(marca[0]), ahora)
+            except Exception as ex:
+                log.warning("insignias: %s", type(ex).__name__)
         avisos.procesar(c, registro, ahora)
         return {"n8n_leido": leido, "sin_senal": nuevos, "salud": estados_salud}
     finally:

@@ -25,9 +25,13 @@ import json
 import os
 import secrets
 import socket
+import sqlite3
+import struct
 import subprocess
 import sys
 import time
+import zlib
+from contextlib import closing
 from pathlib import Path
 
 APP = Path(__file__).resolve().parent
@@ -59,6 +63,35 @@ def ejemplo_notion() -> Path:
     return destino
 
 
+def _png(color: tuple[int, int, int], ancho=360, alto=480) -> bytes:
+    """Una foto de mentira: un color liso."""
+    def trozo(tipo, datos):
+        return struct.pack(">I", len(datos)) + tipo + datos + struct.pack(">I", zlib.crc32(tipo + datos))
+    return (b"\x89PNG\r\n\x1a\n" + trozo(b"IHDR", struct.pack(">IIBBBBB", ancho, alto, 8, 2, 0, 0, 0))
+            + trozo(b"IDAT", zlib.compress((b"\0" + bytes(color) * ancho) * alto)) + trozo(b"IEND", b""))
+
+
+def ejemplo_coleccion() -> Path:
+    """La web de la colección, de mentira: sus dos bases y unas fotos. El puente falso cambia la insignia aquí."""
+    raiz = APP / "local" / "coleccion"
+    (raiz / "fotos").mkdir(parents=True, exist_ok=True)
+    piezas = json.loads((APP / "simulados" / "notion_marcas.json").read_text(encoding="utf-8"))["biblioteca"]
+    for n in ("biblioteca.db", "coleccion.db"):
+        (raiz / n).unlink(missing_ok=True)
+    with closing(sqlite3.connect(raiz / "coleccion.db")) as c, c:
+        c.execute("CREATE TABLE items (codigo TEXT PRIMARY KEY, nombre TEXT, marca TEXT, ruta_foto TEXT)")
+        for i, p in enumerate(piezas):
+            foto = f"{p['codigo']}.png" if p["codigo"] != "ET-90009" else None  # una sin foto
+            c.execute("INSERT INTO items VALUES (?,?,?,?)", (p["codigo"], p["nombre"], p["marca"], foto))
+            if foto:
+                (raiz / "fotos" / foto).write_bytes(_png((40 + 25 * i, 160 - 12 * i, 90 + 15 * i)))
+    with closing(sqlite3.connect(raiz / "biblioteca.db")) as c, c:
+        c.execute("CREATE TABLE articulos (code_item TEXT PRIMARY KEY, marca TEXT)")
+        c.execute("CREATE TABLE insignias (marca TEXT PRIMARY KEY, code_item TEXT NOT NULL, fecha TEXT NOT NULL)")
+        c.executemany("INSERT INTO articulos VALUES (?,?)", [(p["codigo"], p["marca"]) for p in piezas if p["publicado"]])
+    return raiz
+
+
 def main() -> int:
     sys.stdout.reconfigure(line_buffering=True, encoding="utf-8")
     prueba = "--autenticador-prueba" in sys.argv
@@ -87,6 +120,7 @@ def main() -> int:
         "CENTRO_N8N_URL": f"http://127.0.0.1:{servicio}", "CENTRO_N8N_TOKEN_INTERNO": t["interno"],
         "CENTRO_HOJA_EJEMPLO": str(APP / "simulados" / "hoja_cerveza.json"),
         "CENTRO_NOTION_EJEMPLO": str(ejemplo_notion()),
+        "CENTRO_COLECCION_EJEMPLO": str(ejemplo_coleccion()),
         "CENTRO_SALUD": str(APP.parent / "config" / "salud.local.yaml"),
         "CENTRO_TOKEN_N8N_SHA256": sha(t["emisor_n8n"]),
         "CENTRO_TOKEN_RUTINA_IDENTIFICAR_LOTE_SHA256": sha(t["emisor_rutina_lote"]),

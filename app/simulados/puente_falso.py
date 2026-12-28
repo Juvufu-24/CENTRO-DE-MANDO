@@ -15,9 +15,11 @@ import hmac
 import json
 import os
 import re
+import sqlite3
 import sys
 import threading
 import time
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -30,6 +32,7 @@ from centro.enviar import origen  # noqa: E402  la misma clasificación que el f
 FOTOS = 40
 PIEZAS = 31
 RESPONDER = "cerveza.marcas-responder"  # config/marcas.yaml
+INSIGNIA = "cerveza.marca-insignia"
 
 
 def _iso():
@@ -109,6 +112,8 @@ def crear_app(entorno: dict, registro) -> Flask:
             return
         if accion == RESPONDER:
             return contestar(params)
+        if accion == INSIGNIA:
+            return insignia(params)
         p = por_accion[accion]
         estado, procesados, resumen = guion.resultado(accion, params)
         final = "error" if estado == "fallido" else "success"
@@ -143,6 +148,15 @@ def crear_app(entorno: dict, registro) -> Flask:
         if params["respuesta"] == "subir":
             time.sleep(dura)
             cambia(publicado=True)
+
+    def insignia(params):
+        """La foto de una marca: lo que hará n8n llamando a la web de la colección. Vacía: vuelve a la del artículo."""
+        time.sleep(dura)
+        with closing(sqlite3.connect(Path(entorno["CENTRO_COLECCION_EJEMPLO"]) / "biblioteca.db")) as c, c:
+            marca = c.execute("SELECT marca FROM articulos WHERE code_item = ?", (params["articulo"],)).fetchone()[0]
+            c.execute("DELETE FROM insignias WHERE marca = ?", (marca.strip().casefold(),))
+            if params["foto"]:
+                c.execute("INSERT INTO insignias VALUES (?,?,?)", (marca.strip().casefold(), params["foto"], _iso()))
 
     def proponer():
         """Marcas: lo que hará la rutina de Claude, una fila pendiente en el LOG por cada marca sin artículo."""
@@ -180,7 +194,7 @@ def crear_app(entorno: dict, registro) -> Flask:
             return jsonify(error="no autorizado"), 401
         d = request.get_json(silent=True) or {}
         accion, params, lid = d.get("accion"), d.get("parametros") or {}, d.get("lanzamiento_id")
-        if accion not in {RESPONDER, *por_accion} or not isinstance(lid, str):
+        if accion not in {RESPONDER, INSIGNIA, *por_accion} or not isinstance(lid, str):
             return jsonify(error="acción fuera del catálogo"), 400  # catálogo cerrado, como el de 11.
         threading.Thread(target=ejecutar, args=(accion, params, lid), daemon=True).start()
         return jsonify(aceptado=True, accion=accion), 202
