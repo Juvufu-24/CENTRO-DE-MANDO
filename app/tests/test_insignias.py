@@ -125,13 +125,18 @@ def test_lo_que_no_se_puede_no_llega_al_puente(web, puente, cambia, articulo, fo
     assert puente.recibido == []
 
 
-def test_de_otra_marca_solo_confirmandolo(web, puente, cambia):  # noqa: F811
-    assert cambia("ET-00001", "CP-00003", otra_marca=True).status_code == 202
-    assert puente.recibido[0]["parametros"]["otra_marca"] == "si"
+def test_de_otra_marca_no_ni_pidiendolo(web, puente, cambia):  # noqa: F811
+    assert cambia("ET-00001", "CP-00003", otra_marca=True).status_code == 409
+    assert puente.recibido == []
+
+
+def test_la_marca_para_buscar_en_la_web_es_la_de_sus_piezas(cliente, web):
+    web.sql("UPDATE articulos SET marca = 'ALBA' WHERE code_item = 'ET-00001'")
+    assert (de(cliente, "ET-00001")["marca"], de(cliente, "ET-00001")["marca_web"]) == ("ALBA", "Alba")
 
 
 @pytest.mark.parametrize("cuerpo", [{}, {"articulo": "ET-00001"}, {"articulo": "x", "foto": ""}, {"articulo": "ET-00001", "foto": "x"},
-                                    {"articulo": "ET-00001", "foto": 3}, {"articulo": "ET-00001", "foto": "ET-00002", "otra_marca": "si"}])
+                                    {"articulo": "ET-00001", "foto": 3}])
 def test_cuerpo_mal(cliente, web, puente, cuerpo):  # noqa: F811
     assert cliente.post("/api/insignias/cambiar", json=cuerpo).status_code == 400
 

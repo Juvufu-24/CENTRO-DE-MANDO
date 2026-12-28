@@ -133,7 +133,10 @@ Falta, de Nieto: crear la rutina en claude.ai y `bash despliegue/poner_rutina.sh
 
 - Se elige la marca, se escribe el código y se ven la foto de ahora y la nueva. La foto se guarda **aparte** del código del
   artículo, para que reenviarlo no la cambie.
-- Si la pieza es de otra marca, avisa y pide confirmarlo.
+- Si la pieza es de otra marca, no deja (Nieto, 28/12/2026; antes, avisaba y pedía confirmarlo).
+- **Para no equivocarse de código** (Nieto, 28/12/2026): un enlace abre la web de la colección en las piezas de esa marca; se
+  pega el enlace de la pieza, o su código, y antes de confirmar se ven su nombre, su marca y su foto. Sin galería ni
+  buscador nuevo en el Centro.
 - Toca la web de la colección, que está en otro repositorio. Dónde se guarda se decide con lo que salga del paso 1.
 - De paso se pasan al sistema nuevo las tres cambiadas a mano: Estrella Damm (ET-00003), Guinness (ET-00043) y Stella Artois
   (ET-00076).

@@ -87,7 +87,10 @@ def leer(cfg: dict) -> list[dict]:
     for a in arts:
         elegida = elegidas.get(clave(a["marca"]), "")
         foto = elegida if elegida and _archivo(cfg, piezas.get(elegida)) else a["code_item"]
-        salen.append({"articulo": a["code_item"], "marca": a["marca"], "elegida": elegida, "foto": foto,
+        suya = (piezas.get(a["code_item"]) or {}).get("marca")
+        # El catálogo de la web filtra por la marca exacta de las piezas, con sus mayúsculas
+        salen.append({"articulo": a["code_item"], "marca": a["marca"],
+                      "marca_web": suya if clave(suya) == clave(a["marca"]) else a["marca"], "elegida": elegida, "foto": foto,
                       "tiene_foto": _archivo(cfg, piezas.get(foto)) is not None})
     return salen
 
@@ -177,7 +180,7 @@ def foto(codigo):
     return r
 
 
-def _no_se_puede(cfg: dict, cod: str, nueva: str, otra_marca: bool) -> tuple[dict | None, str | None]:
+def _no_se_puede(cfg: dict, cod: str, nueva: str) -> tuple[dict | None, str | None]:
     a = next((x for x in leer(cfg) if x["articulo"] == cod), None)
     if a is None:
         return None, "Ese artículo no está en la web"
@@ -189,8 +192,8 @@ def _no_se_puede(cfg: dict, cod: str, nueva: str, otra_marca: bool) -> tuple[dic
             return a, "Esa pieza no está en la web de la colección"
         if _archivo(cfg, p) is None:
             return a, "Esa pieza no tiene foto en la web"
-        if clave(p["marca"]) != clave(a["marca"]) and not otra_marca:
-            return a, f"Esa pieza es de {p['marca'] or 'otra marca'}, no de {a['marca']}: hay que confirmarlo"
+        if clave(p["marca"]) != clave(a["marca"]):
+            return a, f"Esa pieza es de {p['marca'] or 'otra marca'}, no de {a['marca']}"
     return a, None
 
 
@@ -199,21 +202,22 @@ def _no_se_puede(cfg: dict, cod: str, nueva: str, otra_marca: bool) -> tuple[dic
 def cambiar():
     app, cuerpo = current_app, request.get_json(silent=True) or {}
     cfg, ahora = app.config["INSIGNIAS"], app.config["RELOJ"]()
-    cod, nueva, otra = cuerpo.get("articulo"), cuerpo.get("foto"), cuerpo.get("otra_marca", False)
+    cod, nueva = cuerpo.get("articulo"), cuerpo.get("foto")
     if (not isinstance(cod, str) or not CODIGO.match(cod) or not isinstance(nueva, str)
-            or (nueva and not CODIGO.match(nueva)) or not isinstance(otra, bool)):
+            or (nueva and not CODIGO.match(nueva))):
         return jsonify(error="di el artículo y el código de la foto"), 400
     if not cfg["conectado"] or app.config.get("PUENTE") is None:
         return jsonify(error="cambiar la foto desde aquí todavía no está conectado con n8n"), 503
     if nueva == cod:
         nueva = ""  # la del propio artículo no se guarda aparte
     try:
-        a, motivo = _no_se_puede(cfg, cod, nueva, otra)
+        a, motivo = _no_se_puede(cfg, cod, nueva)
     except SinColeccion as ex:
         return jsonify(error=str(ex)), 503
     if motivo:
         return jsonify(error=motivo), 409
-    que = {"articulo": cod, "foto": nueva, "otra_marca": "si" if otra else "no"}
+    # La web y el puente admiten una pieza de otra marca si se confirma; el Centro no la deja (Nieto, 28/12/2026)
+    que = {"articulo": cod, "foto": nueva, "otra_marca": "no"}
     c = db.conectar(app.config["CENTRO"].db)
     try:
         if not acceso.consumir_permiso(c, request.headers.get("X-Permiso"), g.usuario, "marcas.insignia", que, ahora):
