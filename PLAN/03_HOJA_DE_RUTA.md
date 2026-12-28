@@ -35,9 +35,9 @@ entregue el documento.
 **Hecho cuando** Nieto hace con ella, en producción, desde el ordenador y desde el Android, lo mismo que
 con la actual: entrar, ver, encender, lanzar, revisar y seguir la guía.
 
-**Dado por bueno por Nieto el 11/12/2026**, en el ordenador y en el Android. Quedan dos cosas que no frenan el tramo 3:
+**Dado por bueno por Nieto el 11/12/2026**, en el ordenador y en el Android. Quedaban dos cosas que no frenan el tramo 3:
 el ciclo completo de MONEYS con las tres revisiones, que hará en unos días, y retirar `/clasica` (trozo 11) desde el
-25/12/2026, con su visto bueno.
+25/12/2026, con su visto bueno. Lo dio el 28/12/2026: `/clasica` se retira y lleva a la portada.
 
 ### Tramo 3 · Mover este proyecto a la nueva versión de Claude para proyectos
 

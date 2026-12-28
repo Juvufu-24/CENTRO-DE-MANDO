@@ -1,5 +1,5 @@
-// Centro de mando · interfaz v3: entrar, confirmar y las llaves. El protocolo WebAuthn es el de app.js, probado con
-// la llave real del Android: se usa tal cual.
+// Centro de mando · interfaz v3: entrar, confirmar y las llaves. El protocolo WebAuthn viene de la
+// interfaz anterior, probado con la llave real del Android: se usa tal cual.
 "use strict";
 
 /* ───────── WebAuthn ───────── */

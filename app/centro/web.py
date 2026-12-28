@@ -32,7 +32,7 @@ def bloqueo_por_modo(modo: str, metodo: str, ruta: str) -> str | None:
 
 
 def version_estaticos() -> str:
-    """Cambia con cada archivo estático nuevo: el navegador no se queda con un app.js viejo."""
+    """Cambia con cada archivo estático nuevo: el navegador no se queda con un v3.js viejo."""
     from pathlib import Path
     carpeta = Path(__file__).parent / "static"
     return str(int(max(f.stat().st_mtime for f in carpeta.iterdir())))
@@ -67,7 +67,6 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
     # Hito 1 (03_HOJA_DE_RUTA): el Centro mira y no toca. Se rechaza en el servidor, no solo en la pantalla.
     from .config import modo_desde_entorno
     app.config["MODO"] = modo_desde_entorno()
-    app.config["SOLO_LECTURA"] = app.config["MODO"] == "lectura"
     db.iniciar(config.db)
 
     from . import (acceso, avisos, ciclo, dia, enviar, estados, eventos, interruptores, lanzar, llaves, mandos, marcas, programador, protocolo, revisiones,
@@ -132,7 +131,7 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
 
     def pagina(plantilla):
         return render_template(plantilla, autenticador_prueba=app.config["AUTENTICADOR_PRUEBA"],
-                               modo_local=app.config["MODO_LOCAL"], solo_lectura=app.config["SOLO_LECTURA"],
+                               modo_local=app.config["MODO_LOCAL"],
                                modo=app.config["MODO"], version=version_estaticos(),
                                enlaces=app.config["ENLACES"])
 
@@ -142,12 +141,9 @@ def crear_app(config: Config | None = None, reloj=db.ahora, tokens: dict[str, st
         return pagina("v3.html")
 
     @app.get("/clasica")
-    def inicio_clasica():
-        """La de antes, para poder volver. Se retira cuando Nieto lo diga (trozo 11)."""
-        return pagina("index.html")
-
     @app.get("/v3")
-    def inicio_v3():
+    def direcciones_viejas():
+        """`/v3`, de cuando crecía al lado, y `/clasica`, la interfaz de antes, retirada el 28/12/2026."""
         return redirect("/")
 
     # Identidad (identidad/ en main): los navegadores piden estos tres en la raíz, sin sesión.
