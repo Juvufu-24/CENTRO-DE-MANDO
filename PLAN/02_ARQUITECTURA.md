@@ -459,7 +459,7 @@ fases:
     hecho_si: {detector: n8n.ejecucion_ok, flujo: Nr7Chj5RIUqzwBvV, despues_de: fin_de_mes}
     revisar: ["Gastos de Trade Republic del mes en «Mismamente Yo Mismo»", "<enlace al grupo>"]
     bloquea:
-      - {regla: ya_hecha, riesgo: "La fase I no comprueba duplicados: importar otra vez duplica los gastos"}
+      - {regla: ya_hecha, riesgo: "La fase I crea solo las compras nuevas (desde el 27/11, `Fase I_Procesados`); lo apuntado a mano solo lo avisa"}
   - id: I-REV
     nombre: Fase I · Revolut (llega solo a Splitwise)
     proceso: null                      # no se lanza: se deduce

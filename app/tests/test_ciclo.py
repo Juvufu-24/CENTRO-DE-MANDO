@@ -173,7 +173,7 @@ def test_ejemplo_de_nieto_no_se_importa_dos_veces_el_mismo_mes(mono, cliente, pu
     mono.hecha("csv")
     r = mono.lanza("csv", DIC)
     assert r.status_code == 409 and r.get_json()["error"] == "Ya se importó un CSV de diciembre 2026"
-    assert "duplica" in r.get_json()["bloqueo"]["riesgo"] and len(puente.recibido) == 1
+    assert "solo las nuevas" in r.get_json()["bloqueo"]["riesgo"] and len(puente.recibido) == 1
     # Saltarlo: con huella, una sola vez, y queda en el registro
     assert cliente.post("/api/ciclo/saltar", json={"proceso": "moneys.fase1", "mes": DIC, "regla": "ya_hecha"}).status_code == 403
     assert mono.salta("moneys.fase1", DIC, "ya_hecha").status_code == 200
@@ -186,7 +186,7 @@ def test_ejemplo_de_nieto_no_se_importa_dos_veces_el_mismo_mes(mono, cliente, pu
     mono.revisa()
     assert mono.lanza("csv", DIC).status_code == 409  # el permiso ya se gastó
     c = db.conectar(config.db)
-    n = c.execute("SELECT COUNT(*) FROM acciones WHERE accion = 'desbloqueo' AND resultado LIKE '%duplica%'").fetchone()[0]
+    n = c.execute("SELECT COUNT(*) FROM acciones WHERE accion = 'desbloqueo' AND resultado LIKE '%solo las nuevas%'").fetchone()[0]
     c.close()
     assert n == 1
     act = [x for x in cliente.get("/api/actividad").get_json()["datos"] if x["tipo"] == "accion"]

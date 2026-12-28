@@ -19,7 +19,7 @@ fases:
     reglas:
       - regla: ya_hecha
         motivo: "Ya se importó un CSV de {mes}"
-        riesgo: "La fase I avisa de posibles duplicados, pero no se salta ninguno: importar otra vez el mismo fichero duplica los gastos en Splitwise."
+        riesgo: "La fase I se salta las compras que ya importó y crea solo las nuevas. Lo que apuntaste a mano en Splitwise no se lo salta: solo te avisa de que puede estar repetido."
       - regla: mes_anterior
         fases: [consolidar, exportar]
         motivo: "{mes_anterior} no está terminado: falta consolidar o exportar, o su revisión"
