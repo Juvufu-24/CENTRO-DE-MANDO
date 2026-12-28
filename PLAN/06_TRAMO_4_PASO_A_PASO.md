@@ -139,16 +139,16 @@ Falta, de Nieto: crear la rutina en claude.ai y `bash despliegue/poner_rutina.sh
   (ET-00076).
 - **Hecho cuando** Nieto cambia la de Paulaner desde el móvil. *Caso de control:* se reenvía el artículo y la foto elegida sigue.
 
-**Construido el 28/12/2026, sin desplegar:**
+**En producción desde el 28/12/2026** (Centro `1eccea4`, web `3a9474f`). Falta que Nieto cambie la de Paulaner:
 
 - **La web de la colección guarda la foto**, en una tabla suya (`insignias`, en `biblioteca.db`), aparte de `articulos`. Se
   cambia con `POST /internal/insignia`: `articulo`, `foto` (vacía: vuelve a la del artículo) y `otra_marca`. Su rama es
   `insignia-marca`; su guion `migrar_insignias.py` pasa las tres cambiadas a mano, después de desplegarla.
 - **El Centro** (`app/centro/insignias.py`) lee las dos bases y las fotos de la web en solo lectura, y enseña el cambio como
   hecho cuando lo ve allí. Si en 10 minutos no lo ve, avisa.
-- **n8n**: `CM · PUENTE` necesita la acción `cerveza.marca-insignia`, con `articulo`, `foto` y `otra_marca` (`si` o `no`). La
+- **n8n**: `CM · PUENTE` tiene la acción `cerveza.marca-insignia`, con `articulo`, `foto` y `otra_marca` (`si` o `no`). La
   lleva un subflujo propio, con la credencial de la web que ya tiene n8n. Ni el Centro ni Claude ven ese token.
-- **Orden al desplegar:** la web, sus tres marcas, n8n y, al final, el Centro.
+- **Orden en que se desplegó:** la web, sus tres marcas, n8n y, al final, el Centro.
 - De paso, al contestar a un candidato se ve la foto de su pieza.
 
 ### Paso 7 · Cambiar la foto de una pieza
